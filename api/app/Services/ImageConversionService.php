@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\UploadedFile;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Exceptions\ImageException;
+use Intervention\Image\Format;
+use Intervention\Image\ImageManager;
+use RuntimeException;
+
+/**
+ * PENJAWAB TUNGGAL untuk "ubah gambar masuk jadi WebP terkompresi di
+ * server" (CLAUDE.md invarian "gambar masuk sebagai WebP terkompresi").
+ *
+ * Dipanggil dari EntityMediaController, bukan dihitung ulang di tempat
+ * lain. Alasan ganda konversi ulang: optimasi (PRD §11.1) DAN keamanan
+ * (PRD §11.2) — decode+re-encode membuang payload apa pun yang
+ * menumpang di dalam byte gambar asli, jadi berkas asli TIDAK PERNAH
+ * disimpan, di R2 maupun di disk lokal.
+ *
+ * Driver GD dipilih eksplisit (bukan auto-detect) karena itu yang
+ * terverifikasi WebP `true` di container Docker API (lihat
+ * Dockerfile); Imagick tidak terpasang di lingkungan ini.
+ */
+class ImageConversionService
+{
+    private const WEBP_QUALITY = 80;
+
+    private ImageManager $manager;
+
+    public function __construct()
+    {
+        $this->manager = ImageManager::usingDriver(GdDriver::class);
+    }
+
+    /**
+     * Decode isi berkas (dari BYTE, bukan dari ekstensi nama/klaim
+     * mime klien) dan encode ulang sebagai WebP. Melempar
+     * ImageConversionException kalau isinya bukan gambar raster yang
+     * bisa didekode GD — ini sekaligus validasi mime berbasis konten,
+     * sejalan dengan "validasi tipe nyata (mime/magic byte)".
+     *
+     * @return array{bytes: string, width: int, height: int}
+     */
+    public function convertToWebp(UploadedFile $file): array
+    {
+        $raw = file_get_contents($file->getRealPath());
+
+        if ($raw === false || $raw === '') {
+            throw new RuntimeException('Berkas tidak bisa dibaca.');
+        }
+
+        try {
+            $image = $this->manager->decodeBinary($raw);
+        } catch (ImageException $e) {
+            // Mencakup DecoderException (byte tidak bisa didekode) dan
+            // NotSupportedException (mime terdeteksi tapi tidak
+            // didukung, misal SVG) — keduanya berarti "bukan gambar
+            // raster yang valid", bukan error sistem.
+            throw new ImageConversionException(
+                'Berkas bukan gambar yang valid.',
+                previous: $e
+            );
+        }
+
+        $encoded = $image->encodeUsingFormat(Format::WEBP, quality: self::WEBP_QUALITY);
+
+        return [
+            'bytes' => (string) $encoded,
+            'width' => $image->width(),
+            'height' => $image->height(),
+        ];
+    }
+}

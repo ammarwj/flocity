@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUlid;
 use App\Support\PermissionResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,10 +14,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * (PRD §3.3) dan kebalikannya. Setiap query data entitas yang perlu tahu
  * "apakah user ini anggota entitas X dan dengan role apa" lewat tabel
  * ini, bukan `where('user_id', ...)` manual di controller.
+ *
+ * `ulid` ditambahkan migration 000071 (kontrak API §6 — endpoint member
+ * mengembalikan dan menerima `memberUlid`, bukan PK auto-increment).
  */
 class EntityMember extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUlid;
 
     protected $fillable = ['entity_id', 'user_id', 'entity_role_id', 'invited_by', 'accepted_at'];
 

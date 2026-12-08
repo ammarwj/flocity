@@ -24,7 +24,7 @@ class EntityPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        if (in_array($ability, ['viewAny', 'viewAnyAsAdmin', 'suspend', 'unsuspend'], true)) {
+        if (in_array($ability, ['viewAny', 'viewAnyAsAdmin', 'suspend', 'unsuspend', 'manageStatus'], true)) {
             if ($user->hasPlatformPermission('entities.manage')) {
                 return true;
             }
@@ -105,6 +105,18 @@ class EntityPolicy
     }
 
     public function viewAnyAsAdmin(User $user): bool
+    {
+        return false;
+    }
+
+    /**
+     * Admin platform mengubah status entitas (`draft`/`published`/
+     * `unpublished`/`suspended`) lewat endpoint #6 admin. Dijawab
+     * `before()` lewat `entities.manage`; member entitas (termasuk
+     * owner) TIDAK pernah boleh lewat jalur ini — publikasi normal
+     * tetap lewat `publish()`/`unpublish()` di dashboard entitas.
+     */
+    public function manageStatus(User $user, Entity $entity): bool
     {
         return false;
     }

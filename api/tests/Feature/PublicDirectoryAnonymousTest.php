@@ -13,6 +13,14 @@ use Tests\TestCase;
  * keanggotaan apa pun) tetap melihat entitas published milik orang
  * lain, dan entitas draft/unpublished tidak pernah muncul. Membuktikan
  * Entity::scopePublished() bukan Entity::scopeAccessibleBy().
+ *
+ * Diperbarui Phase 1: `/api/directory` sekarang dilayani
+ * `DirectoryController` dan membungkus koleksi sebagai
+ * `{data: [...], meta: {...}}` (docs/api-contract.md §2 "Sukses —
+ * koleksi berhalaman") — sebelumnya array JSON mentah dari controller
+ * minimal Phase 0. Assersi dipindah ke `response.json('data')`, bukan
+ * `response.json()`; perilaku yang diuji (published vs draft) tidak
+ * berubah.
  */
 class PublicDirectoryAnonymousTest extends TestCase
 {
@@ -27,7 +35,7 @@ class PublicDirectoryAnonymousTest extends TestCase
         // Tidak ada actingAs() -> sesi benar-benar anonim (PRD §14).
         $response = $this->getJson('/api/directory')->assertOk();
 
-        $slugs = collect($response->json())->pluck('slug')->all();
+        $slugs = collect($response->json('data'))->pluck('slug')->all();
 
         $this->assertContains($published->slug, $slugs);
         $this->assertNotContains($draft->slug, $slugs);

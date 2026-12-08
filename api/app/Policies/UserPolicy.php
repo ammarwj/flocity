@@ -29,4 +29,20 @@ class UserPolicy
     {
         return $user->hasPlatformPermission('users.manage');
     }
+
+    /**
+     * Memberi/mencabut role platform user lain — privilese Super Admin
+     * MURNI (keputusan user, CLAUDE.md tugas admin: "JANGAN hanya
+     * andalkan permission check"). `users.platform_role.manage` tetap
+     * diperiksa supaya gate punya nama yang konsisten dengan permission
+     * lain, tapi `hasPlatformRole('super_admin')` adalah syarat yang
+     * sesungguhnya membatasi — override lewat `user_platform_permissions`
+     * tidak bisa membuat admin biasa lolos dari sini, karena kondisinya
+     * `&&`, bukan permission sendirian.
+     */
+    public function managePlatformRole(User $user, User $target): bool
+    {
+        return $user->hasPlatformRole('super_admin')
+            && $user->hasPlatformPermission('users.platform_role.manage');
+    }
 }

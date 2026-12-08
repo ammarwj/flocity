@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Entity;
+use App\Models\EntityMember;
+use App\Models\EntityRole;
+use App\Models\MediaFile;
+use App\Models\Permission;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
+use Tests\TestCase;
+
+/**
+ * CLAUDE.md invarian "gambar masuk sebagai WebP terkompresi" dan
+ * "batas 10MB per berkas, ditegakkan server" — upload galeri lewat
+ * `POST /api/entities/{ulid}/media`.
+ *
+ * `Storage::fake('r2')` dipakai di sebagian besar test di sini supaya
+ * tidak menyentuh bucket dev nyata tiap jalan; satu test terpisah
+ * (lihat laporan tugas) dijalankan manual terhadap R2 nyata untuk
+ * membuktikan content-type dan path, TIDAK ikut dalam suite ini.
+ */
+class EntityMediaUploadTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function ownerFor(Entity $entity): User
+    {
+        $role = EntityRole::firstOrCreate(['slug' => 'owner'], ['name' => 'Owner']);
+
+        $permission = Permission::firstOrCreate(
+            ['slug' => 'entity.gallery.manage'],
+            ['scope' => 'entity', 'description' => 'Kelola galeri']
+        );
+
+        DB::table('role_permissions')->insertOrIgnore([
+            'role_id' => $role->id,
+            'role_scope' => 'entity',
+            'permission_id' => $permission->id,
+            'created_at' => now(),
+        ]);
+
+        $user = User::factory()->create();
+
+        EntityMember::create([
+            'entity_id' => $entity->id,
+            'user_id' => $user->id,
+            'entity_role_id' => $role->id,
+            'accepted_at' => now(),
+        ]);
+
+        return $user;
+    }
+
+    private function tokenFor(User $user): string
+    {
+        return JWTAuth::fromUser($user);
+    }
+
+    /**
+     * Menghasilkan byte PNG valid dipadatkan sampai mendekati ukuran
+     * target (default 9MB) — fixture PROGRAMATIK, bukan file besar di
+     * repo. Padding ditempel SETELAH chunk PNG penuh (termasuk IEND),
+     * yang diabaikan decoder GD, jadi berkasnya tetap PNG valid yang
+     * bisa didekode sekaligus berukuran sesuai target.
+     */
+    private function fakePngBytes(int $targetBytes): string
+    {
+        $im = imagecreatetruecolor(50, 50);
+        imagefill($im, 0, 0, imagecolorallocate($im, 120, 180, 40));
+        ob_start();
+        imagepng($im);
+        $base = ob_get_clean();
+        imagedestroy($im);
+
+        $padding = max(0, $targetBytes - strlen($base));
+
+        return $base.random_bytes($padding);
+    }
+
+    public function test_uploaded_png_is_stored_as_smaller_webp_than_the_original(): void
+    {
+        Storage::fake('r2');
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+
+        $originalBytes = $this->fakePngBytes(9 * 1024 * 1024);
+        $tmp = tempnam(sys_get_temp_dir(), 'png');
+        file_put_contents($tmp, $originalBytes);
+        $file = new UploadedFile($tmp, 'foto.png', 'image/png', null, true);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/media", ['file' => $file])
+            ->assertCreated()
+            ->assertJsonStructure(['data' => ['id', 'url', 'mime', 'width', 'height']]);
+
+        $this->assertSame('image/webp', $response->json('data.mime'));
+
+        $storedPath = MediaFile::first()->path;
+
+        Storage::disk('r2')->assertExists($storedPath);
+
+        $storedBytes = Storage::disk('r2')->get($storedPath);
+
+        // PEMBANDING: ukuran tersimpan vs ukuran asli, bukan hanya
+        // "upload sukses". Kalau konversi tidak jalan, byte yang
+        // tersimpan akan IDENTIK dengan PNG 9MB asli.
+        $this->assertLessThan(strlen($originalBytes), strlen($storedBytes));
+        $this->assertNotSame($originalBytes, $storedBytes);
+
+        // Verifikasi lewat isi berkas (magic byte), bukan ekstensi.
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $this->assertSame('image/webp', finfo_buffer($finfo, $storedBytes));
+    }
+
+    public function test_file_larger_than_10mb_is_rejected_with_422(): void
+    {
+        Storage::fake('r2');
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+
+        $tooLarge = $this->fakePngBytes(11 * 1024 * 1024);
+        $tmp = tempnam(sys_get_temp_dir(), 'png');
+        file_put_contents($tmp, $tooLarge);
+        $file = new UploadedFile($tmp, 'besar.png', 'image/png', null, true);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/media", ['file' => $file]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('file');
+
+        // PEMBANDING: tidak ada baris media_files yang tercatat sama
+        // sekali — penolakan terjadi SEBELUM konversi/penyimpanan.
+        $this->assertSame(0, MediaFile::count());
+    }
+
+    public function test_text_file_renamed_with_image_extension_is_rejected(): void
+    {
+        Storage::fake('r2');
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'txt');
+        file_put_contents($tmp, str_repeat('ini bukan gambar sama sekali. ', 100));
+        $file = new UploadedFile($tmp, 'foto.webp', 'image/webp', null, true);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/media", ['file' => $file])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+
+        $this->assertSame(0, MediaFile::count());
+    }
+
+    public function test_svg_upload_is_rejected(): void
+    {
+        Storage::fake('r2');
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'svg');
+        file_put_contents($tmp, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $file = new UploadedFile($tmp, 'logo.svg', 'image/svg+xml', null, true);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/media", ['file' => $file])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+
+        $this->assertSame(0, MediaFile::count());
+    }
+
+    /**
+     * SVG disamarkan dengan ekstensi `.png` — membuktikan penolakan
+     * berbasis ISI berkas (magic byte), bukan ekstensi nama file.
+     */
+    public function test_svg_disguised_as_png_extension_is_still_rejected(): void
+    {
+        Storage::fake('r2');
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'svg');
+        file_put_contents($tmp, '<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>');
+        $file = new UploadedFile($tmp, 'logo.png', 'image/png', null, true);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/media", ['file' => $file])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+    }
+}

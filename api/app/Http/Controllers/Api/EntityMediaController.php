@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Media\StoreEntityMediaRequest;
+use App\Http\Resources\MediaResource;
+use App\Models\Entity;
+use App\Models\EntityMedia;
+use App\Models\MediaFile;
+use App\Services\ImageConversionException;
+use App\Services\ImageConversionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Galeri/logo/cover entitas (ERD §3 `entity_media`). Gate wewenang
+ * SATU-SATUNYA: `EntityMediaPolicy` (`entity.gallery.manage`), dipanggil
+ * lewat `$this->authorize()` — tidak ada `if` role di sini
+ * (CLAUDE.md "Authorization lewat Policy").
+ *
+ * Urutan otorisasi per permintaan tugas: (1) keanggotaan entitas —
+ * dijawab `EntityMediaPolicy::viewAny()`/implisit lewat route binding
+ * ulid (akun yang BUKAN anggota tidak pernah lolos ke titik ini kalau
+ * `{ulid}` bukan entitas yang dia punya akses — lihat catatan di
+ * `resolveEntity()`), (2) izin `entity.gallery.manage` — dijawab
+ * `EntityMediaPolicy::create()`/`delete()`. Gagal di salah satu = 403,
+ * bukan 404, karena ini konteks dashboard (api-contract.md §403 vs
+ * 404).
+ */
+class EntityMediaController extends Controller
+{
+    public function __construct(
+        private readonly ImageConversionService $imageConversion,
+    ) {}
+
+    /**
+     * Resolve entitas dari `{ulid}` TANPA menyaring keanggotaan di
+     * level query (beda dari `Entity::accessibleBy()`) — isolasi
+     * antarentitas di sini ditegakkan oleh Policy
+     * (`EntityMediaPolicy::create`/`delete`, yang memanggil
+     * `hasEntityPermission()` dan mengembalikan false kalau pemanggil
+     * bukan anggota sama sekali), bukan oleh scope query. Ini sengaja
+     * memakai jalur yang sama dengan `EntityController` yang sudah ada
+     * (route model binding by `slug`/`ulid`) supaya 403-nya konsisten
+     * dengan `EntityIsolationTest`.
+     */
+    private function resolveEntity(string $ulid): Entity
+    {
+        return Entity::where('ulid', $ulid)->firstOrFail();
+    }
+
+    public function store(StoreEntityMediaRequest $request, string $ulid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('create', [EntityMedia::class, $entity]);
+
+        $file = $request->file('file');
+
+        try {
+            $converted = $this->imageConversion->convertToWebp($file);
+        } catch (ImageConversionException $e) {
+            // Byte lolos validasi `mimes:` (ekstensi terdeteksi benar)
+            // tapi ternyata tidak bisa didekode sebagai gambar raster
+            // yang didukung driver GD — tetap kesalahan INPUT, 422.
+            throw ValidationException::withMessages([
+                'file' => [$e->getMessage()],
+            ]);
+        }
+
+        $checksum = hash('sha256', $converted['bytes']);
+        $path = 'entities/'.$entity->ulid.'/gallery/'.(string) Str::ulid().'.webp';
+
+        // Hanya hasil KONVERSI yang disimpan — berkas asli dari klien
+        // tidak pernah ditulis ke disk mana pun, di sini maupun
+        // sebelumnya (seluruh pemrosesan di atas murni in-memory).
+        Storage::disk('r2')->put($path, $converted['bytes'], [
+            'ContentType' => 'image/webp',
+        ]);
+
+        // Klien yang mengaku sudah upload bisa berbohong — verifikasi
+        // objeknya benar-benar ada di R2 sebelum mencatat barisnya
+        // (CLAUDE.md "Upload & storage").
+        if (! Storage::disk('r2')->exists($path)) {
+            Storage::disk('r2')->delete($path);
+
+            return response()->json([
+                'message' => 'Gagal menyimpan berkas ke penyimpanan. Coba lagi.',
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        $mediaFile = MediaFile::create([
+            'disk' => 'r2',
+            'path' => $path,
+            'mime' => 'image/webp',
+            'size_bytes' => strlen($converted['bytes']),
+            'width' => $converted['width'],
+            'height' => $converted['height'],
+            'checksum' => $checksum,
+            'uploaded_by' => $request->user()->id,
+        ]);
+
+        $entityMedia = EntityMedia::create([
+            'entity_id' => $entity->id,
+            'media_file_id' => $mediaFile->id,
+            'collection' => $request->validated('collection', 'gallery'),
+            'caption' => $request->validated('caption'),
+            'sort_order' => (int) $entity->entityMedia()->max('sort_order') + 1,
+        ]);
+
+        $entityMedia->setRelation('mediaFile', $mediaFile);
+
+        return (new MediaResource($entityMedia))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    public function destroy(string $ulid, string $mediaUlid): Response
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $mediaFile = MediaFile::where('ulid', $mediaUlid)->firstOrFail();
+
+        $entityMedia = EntityMedia::where('entity_id', $entity->id)
+            ->where('media_file_id', $mediaFile->id)
+            ->firstOrFail();
+
+        $this->authorize('delete', $entityMedia);
+
+        $path = $mediaFile->path;
+        $disk = $mediaFile->disk;
+
+        $entityMedia->delete();
+        $mediaFile->delete();
+
+        Storage::disk($disk)->delete($path);
+
+        return response()->noContent();
+    }
+}

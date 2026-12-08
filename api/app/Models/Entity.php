@@ -41,6 +41,32 @@ class Entity extends Model
         return 'slug';
     }
 
+    /**
+     * Route model binding menerima SLUG (publik, PRD §9.2 aturan 9) ATAU
+     * ULID (kontrak API §3: "Entitas di API dashboard | ulid") pada
+     * parameter route YANG SAMA. Dua alasan dipertahankan sekaligus,
+     * bukan satu:
+     *
+     * - Test yang sudah ada (`EntityIsolationTest`,
+     *   `EntityIsolationViaJwtTest`, `PublicRouteNoGuardTest` — 27 test
+     *   baseline tugas ini) memanggil `/api/entities/{slug}` dan WAJIB
+     *   tidak berubah hasilnya (instruksi tugas: "jangan memerahkan satu
+     *   pun").
+     * - docs/api-contract.md §3 menetapkan identifier dashboard adalah
+     *   `ulid`, bukan slug — klien baru (web) memakainya.
+     *
+     * Dicatat di laporan tugas sebagai keputusan yang disengaja, bukan
+     * tebakan diam-diam.
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        if ($field !== null) {
+            return parent::resolveRouteBindingQuery($query, $value, $field);
+        }
+
+        return $query->where('slug', $value)->orWhere('ulid', $value);
+    }
+
     public function primaryCategory(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'primary_category_id');
@@ -127,5 +153,59 @@ class Entity extends Model
         return $query->whereHas('entityMembers', function (Builder $q) use ($user): void {
             $q->where('user_id', $user->id);
         });
+    }
+
+    /**
+     * docs/api-contract.md §7 Search — PostgreSQL FTS kolom
+     * `search_vector` (tsvector tersimpan+generated, migration 000072)
+     * dengan config `simple`, OR trigram similarity pada `name` untuk
+     * toleransi salah ketik ringan, OR nama kategori primer (kontrak
+     * §7: "yang dicari: nama entitas, deskripsi singkat, nama
+     * kategori"). TIDAK memanggil `published()` sendiri — pemanggil
+     * (SearchController/DirectoryController) WAJIB merangkainya,
+     * supaya search dashboard admin (yang boleh melihat draft) tidak
+     * diam-diam tersaring kalau suatu hari dipakai di sana. Lihat
+     * peringatan kontrak §7: "Query search yang lupa published()
+     * membocorkan draft".
+     */
+    public function scopeMatching(Builder $query, string $term): Builder
+    {
+        $term = trim($term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        $tsQuery = self::toTsQuery($term);
+
+        return $query->where(function (Builder $q) use ($term, $tsQuery): void {
+            if ($tsQuery !== '') {
+                $q->whereRaw("search_vector @@ to_tsquery('simple', ?)", [$tsQuery]);
+            }
+
+            $q->orWhereRaw('name % ?', [$term])
+                ->orWhereHas('primaryCategory', function (Builder $categoryQuery) use ($term): void {
+                    $categoryQuery->where('name', 'ILIKE', "%{$term}%");
+                });
+        });
+    }
+
+    /**
+     * Ubah input pengguna bebas jadi query `to_tsquery` yang aman:
+     * setiap kata digabung `&` (AND), karakter yang bisa diartikan
+     * operator tsquery (`&`, `|`, `!`, `:`, `(`, `)`) dibuang supaya
+     * pengguna yang mengetik simbol tidak membuat `to_tsquery`
+     * melempar syntax error (yang akan jadi 500, bukan hasil kosong).
+     */
+    private static function toTsQuery(string $term): string
+    {
+        $words = preg_split('/\s+/', preg_replace('/[&|!:()]/', ' ', $term) ?? '') ?: [];
+        $words = array_values(array_filter($words, fn ($w) => $w !== ''));
+
+        if ($words === []) {
+            return '';
+        }
+
+        return implode(' & ', array_map(fn ($w) => $w.':*', $words));
     }
 }

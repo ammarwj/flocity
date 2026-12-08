@@ -1,0 +1,84 @@
+# Development only. Web (Next.js) TIDAK ada di sini — dijalankan user di host.
+# Lihat CLAUDE.md section "Development environment".
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: flocity-postgres
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-flocity}
+      POSTGRES_USER: ${DB_USERNAME:-flocity}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      # Ter-expose ke host supaya tooling lokal bisa connect.
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-flocity} -d ${DB_DATABASE:-flocity}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: flocity-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: flocity-api
+    environment:
+      CONTAINER_ROLE: app
+    env_file: ./api/.env
+    ports:
+      # Web jalan di host, jadi port API wajib ter-expose.
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./api:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  queue:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: flocity-queue
+    environment:
+      CONTAINER_ROLE: queue
+    env_file: ./api/.env
+    volumes:
+      - ./api:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: flocity-scheduler
+    environment:
+      CONTAINER_ROLE: scheduler
+    env_file: ./api/.env
+    volumes:
+      - ./api:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

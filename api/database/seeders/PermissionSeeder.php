@@ -1,0 +1,255 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ERD §2 — `permissions` (kolom `scope`) + `role_permissions` (kolom
+ * `role_scope`). Permission ber-scope 'entity' TIDAK dilekatkan ke role
+ * platform, dan sebaliknya — itu alasan `role_scope` ada di pivot.
+ *
+ * Daftar permission diturunkan dari:
+ * - PRD §8 (Admin Dashboard: §8.2 user, §8.3 entity, §8.4 verification,
+ *   §8.5 plan, §8.6 payment, §8.7 public services, §8.8 advertising)
+ *   → scope 'platform', dipasangkan ke `platform_roles`.
+ * - PRD §6 (Entity Dashboard: §6.4 profile, §6.5 gallery, §6.6
+ *   product/service, §6.7 article, §6.8 form, §6.9 QR code,
+ *   §6.10 analytics) → scope 'entity', dipasangkan ke `entity_roles`.
+ *
+ * Pembagian wewenang antar role platform mengikuti deskripsi role di
+ * PRD §3.1 secara harfiah:
+ * - super_admin  "Akses penuh seluruh sistem"            → semua
+ * - admin        "Pengelolaan operasional platform"      → operasional saja
+ * - content_operator "Mengelola direktori dan informasi publik"
+ * - verification_officer "Memeriksa dan memverifikasi entitas"
+ *
+ * Tiga konsekuensi yang mengikat, masing-masing dari pasal lain:
+ * 1. §5.6 — layanan darurat wajib terverifikasi SEBELUM dipublikasikan.
+ *    Maka `public_services.publish` terpisah dari `public_services.manage`
+ *    dan hanya dipegang verification_officer + super_admin. Content
+ *    operator boleh menyusun datanya, tidak menerbitkannya.
+ * 2. §3.1 — memberi/mencabut role platform bukan "operasional", ia bagian
+ *    dari "akses penuh seluruh sistem". Maka `users.platform_role.manage`
+ *    terpisah dari `users.manage` dan hanya milik super_admin.
+ * 3. §8.6 — refund butuh "prosedur yang sesuai" yang belum ada. Sampai
+ *    prosedurnya ditetapkan, `payments.manage` hanya super_admin.
+ *
+ * Granularitas slug di bawah adalah keputusan dekomposisi kode; PRD tidak
+ * menetapkannya dan tidak perlu.
+ *
+ * LINGKUP: hanya modul Phase 1 (CLAUDE.md §"Checklist implementasi").
+ * Permission untuk plan, payment, refund, advertising, article, form,
+ * product, dan analytics SENGAJA belum ada di sini — modulnya belum
+ * ditulis, jadi pembagian wewenangnya cuma bisa ditebak, dan tebakan itu
+ * akan direview ulang nanti. Ia ditambahkan oleh seeder fase masing-masing
+ * saat modulnya mendarat. Seeder ini idempotent dan memangkas baris
+ * `role_permissions` yang tidak lagi ada di map, jadi menambah nanti aman.
+ *
+ * DB::table(), bukan Model.
+ */
+class PermissionSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $now = now();
+
+        $platformPermissions = [
+            'users.view' => 'Melihat daftar dan detail pengguna',
+            'users.manage' => 'Mengubah status akun pengguna',
+            'users.platform_role.manage' => 'Memberi dan mencabut role platform pengguna (PRD §3.1 — akses penuh sistem)',
+            'entities.view' => 'Melihat seluruh entitas dan detail profilnya',
+            'entities.manage' => 'Mengubah status publikasi, menonaktifkan profil entitas',
+            'categories.manage' => 'Mengelola kategori entitas',
+            'regions.manage' => 'Mengelola data wilayah (provinsi, kabupaten, kecamatan, desa)',
+            'verifications.manage' => 'Memeriksa dokumen dan memutuskan status verifikasi entitas',
+            'audit_logs.view' => 'Melihat audit log platform',
+            // Dua slug berikut sudah dibaca PublicServicePolicy, jadi bukan
+            // tebakan fase depan. Dipisah karena PRD §5.6.
+            'public_services.manage' => 'Menyusun dan mengubah data layanan publik, kategori, kontak, dan lokasi',
+            'public_services.publish' => 'Menerbitkan layanan publik sesudah terverifikasi (PRD §5.6)',
+        ];
+
+        $entityPermissions = [
+            'entity.profile.manage' => 'Mengubah nama, deskripsi, logo, cover, kontak, alamat, media sosial, jam operasional',
+            'entity.publish' => 'Mengatur status publikasi profil entitas',
+            'entity.gallery.manage' => 'Mengunggah, menghapus, mengubah keterangan dan urutan foto',
+            'entity.members.manage' => 'Mengelola anggota dan role pengelola entitas',
+            'entity.qrcode.view' => 'Melihat dan mengunduh QR Code entitas',
+        ];
+
+        $this->upsertPermissions('platform', $platformPermissions, $now);
+        $this->upsertPermissions('entity', $entityPermissions, $now);
+
+        $permissionIds = DB::table('permissions')->pluck('id', 'slug');
+        $platformRoleIds = DB::table('platform_roles')->pluck('id', 'slug');
+        $entityRoleIds = DB::table('entity_roles')->pluck('id', 'slug');
+
+        $platformRoleMap = [
+            'super_admin' => array_keys($platformPermissions),
+            /*
+             * Admin platform mulai dengan LANTAI, bukan dengan wewenang
+             * penuh: cukup untuk membuka dashboard dan melihat, tidak
+             * cukup untuk mengubah apa pun yang penting.
+             *
+             * Wewenang sisanya diberikan super admin satu per satu lewat
+             * `user_platform_permissions` — "admin konten" dapat
+             * `categories.manage` + `public_services.manage`, "admin
+             * verifikasi" dapat `verifications.manage` +
+             * `public_services.publish`. Keduanya role `admin` yang sama.
+             *
+             * Lantai dipilih sempit dengan sengaja. Admin baru yang
+             * langsung bisa menonaktifkan entitas berarti setiap akun
+             * admin adalah akun berisiko penuh sejak dibuat, dan izin
+             * per-anggota jadi hiasan.
+             *
+             * `users.platform_role.manage` TIDAK pernah bisa diberikan ke
+             * admin — PermissionOverrideService menolak admin memberi
+             * izin, jadi memberinya pun tidak membuat admin bisa
+             * mengangkat admin lain. Ia tetap di sini sebagai permission
+             * super admin supaya gate-nya punya nama.
+             */
+            'admin' => [
+                'users.view',
+                'entities.view',
+                'audit_logs.view',
+            ],
+        ];
+
+        $entityRoleMap = [
+            'owner' => array_keys($entityPermissions),
+            /*
+             * Role `operator`, bukan `admin` — keputusan user 2026-12-08
+             * menghapus tabrakan nama dengan admin platform.
+             *
+             * Operator entitas mulai dengan LANTAI yang sama sempitnya:
+             * melihat QR Code, tidak lebih. Owner lalu memilih —
+             * "kelola profil", "kelola konten", atau akses penuh — lewat
+             * `entity_member_permissions`.
+             *
+             * Inilah jawaban frasa "sesuai izin" di PRD §3.2 yang
+             * sebelumnya jadi gap di docs/erd.md §14: izinnya per-ANGGOTA,
+             * jadi satu role `admin` melayani semua kombinasi.
+             *
+             * Yang menjaga owner tetap owner tidak ada di tabel ini:
+             *   - EntityPolicy::delete / transferOwnership → isRole('owner')
+             *   - EntityMemberPolicy → operator tidak boleh menyentuh baris owner
+             *   - PermissionOverrideService → owner saja yang memberi izin
+             * Jadi memberi operator seluruh permission pun tidak
+             * membuatnya owner.
+             */
+            'operator' => [
+                'entity.qrcode.view',
+            ],
+        ];
+
+        $this->upsertRolePermissions('platform', $platformRoleMap, $platformRoleIds, $permissionIds, array_keys($platformPermissions), $now);
+        $this->upsertRolePermissions('entity', $entityRoleMap, $entityRoleIds, $permissionIds, array_keys($entityPermissions), $now);
+    }
+
+    /**
+     * @param  array<string, string>  $permissions
+     */
+    private function upsertPermissions(string $scope, array $permissions, \DateTimeInterface $now): void
+    {
+        $rows = [];
+
+        foreach ($permissions as $slug => $description) {
+            $rows[] = [
+                'slug' => $slug,
+                'scope' => $scope,
+                'description' => $description,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('permissions')->upsert(
+            $rows,
+            ['slug'],
+            ['scope', 'description', 'updated_at']
+        );
+    }
+
+    /**
+     * @param  array<string, array<int, string>>  $roleMap
+     * @param  Collection<string, int>  $roleIds
+     * @param  Collection<string, int>  $permissionIds
+     * @param  array<int, string>  $ownedSlugs  slug yang seeder ini deklarasikan — batas prune
+     */
+    private function upsertRolePermissions(
+        string $roleScope,
+        array $roleMap,
+        $roleIds,
+        $permissionIds,
+        array $ownedSlugs,
+        \DateTimeInterface $now
+    ): void {
+        $rows = [];
+
+        $owned = [];
+        foreach ($ownedSlugs as $slug) {
+            if (isset($permissionIds[$slug])) {
+                $owned[] = $permissionIds[$slug];
+            }
+        }
+
+        foreach ($roleMap as $roleSlug => $permissionSlugs) {
+            if (! isset($roleIds[$roleSlug])) {
+                continue;
+            }
+
+            $roleId = $roleIds[$roleSlug];
+            $keep = [];
+
+            foreach ($permissionSlugs as $permissionSlug) {
+                if (! isset($permissionIds[$permissionSlug])) {
+                    continue;
+                }
+
+                $keep[] = $permissionIds[$permissionSlug];
+
+                $rows[] = [
+                    'role_id' => $roleId,
+                    'role_scope' => $roleScope,
+                    'permission_id' => $permissionIds[$permissionSlug],
+                    'created_at' => $now,
+                ];
+            }
+
+            /*
+             * Prune. `upsert` saja membuat seeder hanya bisa MENAMBAH
+             * wewenang: mencabut satu permission dari map tidak akan
+             * terlihat sampai `migrate:fresh`, dan di production itu
+             * berarti role lama diam-diam menyimpan hak yang sudah
+             * dicabut.
+             *
+             * Dibatasi ke `$owned` — permission yang seeder INI
+             * deklarasikan. Tanpa batas itu, seeder fase depan yang
+             * memberi `plans.manage` ke super_admin akan dicabut lagi
+             * setiap kali seeder ini jalan.
+             */
+            $prune = array_values(array_diff($owned, $keep));
+
+            if ($prune !== []) {
+                DB::table('role_permissions')
+                    ->where('role_id', $roleId)
+                    ->where('role_scope', $roleScope)
+                    ->whereIn('permission_id', $prune)
+                    ->delete();
+            }
+        }
+
+        if ($rows === []) {
+            return;
+        }
+
+        DB::table('role_permissions')->upsert(
+            $rows,
+            ['role_id', 'role_scope', 'permission_id'],
+            ['created_at']
+        );
+    }
+}

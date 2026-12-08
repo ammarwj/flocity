@@ -1,0 +1,26 @@
+.DS_Store
+node_modules/
+vendor/
+.env
+.env.*
+!.env.example
+/web/.next/
+/web/out/
+/api/storage/*.key
+/api/public/storage
+/api/bootstrap/cache/*.php
+*.log
+
+# --- Tidak masuk Git (keputusan user 2026-12-08) ---
+#
+# Bahan kerja internal, bukan kode aplikasi. Keempatnya tetap hidup di
+# disk dan tetap dipakai sehari-hari — hanya tidak ikut ter-push.
+#
+# Konsekuensi yang perlu diingat: siapa pun yang meng-clone repo ini
+# TIDAK mendapat aturan project, PRD, agent, maupun skill
+# `design-system`. Kalau nanti ada orang kedua yang mengerjakan repo ini,
+# keempatnya harus dikirim di luar Git atau keputusan ini ditinjau ulang.
+/referensi/
+/CLAUDE.md
+/.claude/
+/PRD_Flo_City.md

@@ -1,0 +1,197 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Flo City — design system belum punya dark mode (lihat skill design-system §7).
+ * `.dark` dan @custom-variant dark sengaja TIDAK ditambahkan di sini supaya
+ * tidak ada jalan setengah untuk menyalakannya per halaman.
+ */
+
+@theme inline {
+  /* --- shadcn plumbing (dipetakan ke token Flo City di bawah) --- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-heading: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* --- radius bertingkat, skill design-system §3 --- */
+  --radius-pill: 99px; /* tombol, input pencarian, tag, badge */
+  --radius-panel-lg: 32px; /* panel CTA besar */
+  --radius-panel: 28px; /* panel section (layanan darurat) */
+  --radius-card: 22px; /* kartu, tile kategori */
+  --radius-float: 16px; /* kartu mengapung di atas peta */
+  --radius-icon: 14px; /* kotak ikon fitur 48x48 */
+  --radius-dot: 10px; /* titik warna kecil 36x36 */
+
+  /* shadcn plumbing radius, diturunkan dari --radius-card supaya konsisten */
+  --radius-sm: calc(var(--radius-card) * 0.45);
+  --radius-md: calc(var(--radius-card) * 0.65);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-panel);
+  --radius-2xl: var(--radius-panel-lg);
+
+  /* --- token warna inti, skill design-system §1 --- */
+  --color-fc-primary: #004aad;
+  --color-fc-primary-ink: #1d4f9c;
+  --color-fc-accent: #f0a500;
+  --color-fc-ink: #1b2a47;
+  --color-fc-ink-soft: #3d4f70;
+  --color-fc-muted: #5b6b85;
+  --color-fc-surface: #ffffff;
+  --color-fc-bg: #f4f8fc;
+  --color-fc-bg-hero: #e9f1fb;
+  --color-fc-line: #dbe5f2;
+  --color-fc-danger: #b3261e;
+  --color-fc-danger-cta: #c73a4b;
+  --color-fc-danger-bg: #fdecef;
+  --color-fc-ok-bg: #ddf3e6;
+  --color-fc-ok-ink: #14612c;
+  --color-fc-sponsor-bg: #fff1d2;
+  --color-fc-sponsor-ink: #6b4a00;
+
+  /* --- tint kategori, skill design-system §1 (kategori sendiri dinamis dari API) --- */
+  --color-fc-tint-pendidikan: #e3f1ff;
+  --color-fc-tint-kesehatan: #fde8ec;
+  --color-fc-tint-pariwisata: #ddf3e6;
+  --color-fc-tint-olahraga: #fff1d2;
+  --color-fc-tint-perusahaan: #eae4fa;
+  --color-fc-tint-organisasi: #ddf3e6;
+  --color-fc-tint-pemerintahan: #e3f1ff;
+  --color-fc-tint-yayasan: #fde8ec;
+  --color-fc-tint-default: #e3edfa;
+
+  /* --- tint ikon fitur, berulang berurutan --- */
+  --color-fc-icon-tint-1: #ffe3a8;
+  --color-fc-icon-tint-2: #cfe0fa;
+  --color-fc-icon-tint-3: #cdeeda;
+  --color-fc-icon-tint-4: #fad2da;
+  --color-fc-icon-tint-5: #ddd3f7;
+  --color-fc-icon-tint-6: #c6ede7;
+
+  /* --- bayangan biru-dingin, skill design-system §3 --- */
+  --shadow-fc-card: 0 10px 30px rgba(20, 60, 120, 0.07);
+  --shadow-fc-tile: 0 10px 30px rgba(20, 60, 120, 0.06);
+  --shadow-fc-btn: 0 6px 16px rgba(0, 74, 173, 0.2);
+  --shadow-fc-btn-accent: 0 6px 16px rgba(240, 165, 0, 0.3);
+  --shadow-fc-btn-outline: 0 2px 8px rgba(20, 60, 120, 0.1);
+  --shadow-fc-float: 0 14px 34px rgba(20, 60, 120, 0.16);
+  --shadow-fc-search: 0 16px 40px rgba(20, 60, 120, 0.14);
+  --shadow-fc-panel: 0 20px 50px rgba(20, 60, 120, 0.12);
+  --shadow-fc-featured: 0 18px 44px rgba(0, 74, 173, 0.18);
+
+  /* --- tipografi, skill design-system §2 --- */
+  --text-fc-display: 66px;
+  --text-fc-display--line-height: 1.02;
+  --text-fc-display--letter-spacing: -2.5px;
+  --text-fc-h2: 38px;
+  --text-fc-h2--line-height: 1.15;
+  --text-fc-h2--letter-spacing: -0.8px;
+  --text-fc-h2-lg: 46px;
+  --text-fc-h2-lg--line-height: 1.15;
+  --text-fc-h2-lg--letter-spacing: -0.8px;
+  --text-fc-h3-card: 17px;
+  --text-fc-stat: 34px;
+  --text-fc-lead: 18px;
+  --text-fc-lead--line-height: 1.6;
+  --text-fc-body: 15px;
+  --text-fc-body--line-height: 1.6;
+  --text-fc-body-sm: 13px;
+  --text-fc-body-sm--line-height: 1.6;
+  --text-fc-eyebrow: 13px;
+  --text-fc-eyebrow--letter-spacing: 1.4px;
+  --text-fc-tag: 12px;
+  --text-fc-nav: 14px;
+  --text-fc-btn: 14px;
+  --text-fc-footer: 14px;
+  --text-fc-footer--line-height: 2.1;
+}
+
+:root {
+  /* shadcn plumbing mapped to Flo City tokens */
+  --background: var(--color-fc-bg);
+  --foreground: var(--color-fc-ink);
+  --card: var(--color-fc-surface);
+  --card-foreground: var(--color-fc-ink);
+  --popover: var(--color-fc-surface);
+  --popover-foreground: var(--color-fc-ink);
+  --primary: var(--color-fc-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-fc-tint-default);
+  --secondary-foreground: var(--color-fc-primary-ink);
+  --muted: var(--color-fc-bg-hero);
+  --muted-foreground: var(--color-fc-muted);
+  /* shadcn "accent" = tint hover netral di menu/dropdown, BUKAN aksen kuning
+     Flo City (itu tetap --color-fc-accent, dipakai lewat variant="accent"
+     pada Button). Memetakan dua hal ini ke token sama akan mengecat setiap
+     hover dropdown jadi kuning. */
+  --accent: var(--color-fc-bg-hero);
+  --accent-foreground: var(--color-fc-primary-ink);
+  --destructive: var(--color-fc-danger-cta);
+  --border: var(--color-fc-line);
+  --input: var(--color-fc-line);
+  --ring: var(--color-fc-primary);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/*
+ * Display hero butuh breakpoint eksplisit 66px → 44px (skill design-system
+ * §2 "Display (hero)"), jadi nilainya ditulis sekali di sini sebagai utility
+ * gabungan — bukan ditebak ulang sebagai arbitrary value di komponen.
+ */
+@utility text-fc-display-hero {
+  font-size: var(--text-fc-display);
+  line-height: var(--text-fc-display--line-height);
+  letter-spacing: var(--text-fc-display--letter-spacing);
+
+  @media (max-width: 900px) {
+    font-size: 44px;
+    letter-spacing: -1.5px;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-fc-primary);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fc-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

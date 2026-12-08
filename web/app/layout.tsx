@@ -14,7 +14,27 @@ const inter = Inter({
   display: "swap",
 });
 
+/**
+ * `metadataBase` membuat Next.js mengubah path relatif di `alternates`
+ * dan `openGraph` jadi URL absolut sendiri. Tanpa ini, canonical terbit
+ * sebagai `/kategori/slug` — path relatif yang tidak berguna sebagai
+ * canonical, sementara og:url harus absolut atau diabaikan crawler.
+ *
+ * Diambil dari env, BUKAN hardcode `https://flocity.id`. Base URL yang
+ * ter-commit berarti staging menerbitkan canonical dan og:url yang
+ * menunjuk production — crawler akan mengindeks production dari halaman
+ * staging, dan itu baru terlihat sesudah deploy.
+ */
+const baseUrl = process.env.NEXT_PUBLIC_WEB_BASE_URL;
+
+if (!baseUrl) {
+  throw new Error(
+    "NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example."
+  );
+}
+
 export const metadata: Metadata = {
+  metadataBase: new URL(baseUrl),
   title: {
     default: "Flo City",
     template: "%s | Flo City",

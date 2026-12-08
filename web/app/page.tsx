@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { HeroReveal } from "@/components/site/reveal";
 import { HeroSearchBar } from "@/components/site/hero-search-bar";
 import { HeroMap } from "@/components/site/hero-map";
+import { CategoryGrid } from "@/components/site/category-grid";
 import { HERO_UP_DELAYS } from "@/lib/motion";
 import { tempTrustRow } from "@/lib/temp-landing-data";
+import { getCategories } from "@/lib/api/categories";
 
 export const metadata: Metadata = {
   title: "Flo City — Satu Platform, Semua Informasi",
@@ -15,7 +18,7 @@ export const metadata: Metadata = {
     title: "Flo City — Satu Platform, Semua Informasi",
     description:
       "Cari bisnis, sekolah, klub, dan layanan publik dari Sabang sampai Merauke.",
-    url: "https://flocity.id",
+    url: "/",
     siteName: "Flo City",
     locale: "id_ID",
     type: "website",
@@ -28,9 +31,10 @@ export const metadata: Metadata = {
  * Motion), dan pembungkus reveal hero. Judul, lead, dan markup sekitarnya
  * tetap HTML dari server.
  *
- * Bagian ini membuktikan hero referensi/landing-page.html saja (judul, lead, bar
- * pencarian, peta, kartu lokasi, baris kepercayaan) — kategori, paket, FAQ,
- * dan section lain BELUM diport, menyusul saat API kategori/paket siap.
+ * Hero (judul, lead, bar pencarian, peta, kartu lokasi, baris kepercayaan)
+ * diport dari referensi/landing-page.html. Section kategori diport dan
+ * dibaca dari `GET /api/categories` (PRD §5.2). Paket, FAQ, dan section
+ * lain BELUM diport, menyusul saat API paket siap.
  */
 export default function Home() {
   return (
@@ -79,6 +83,42 @@ export default function Home() {
           ))}
         </HeroReveal>
       </div>
+
+      <div className="mx-auto max-w-[1280px] px-16 py-18 max-[900px]:px-6 max-[900px]:py-12">
+        <div className="text-fc-eyebrow font-bold uppercase tracking-[1.4px] text-fc-primary">
+          Kategori
+        </div>
+        <h2 className="mb-3 text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
+          Jelajahi semua yang ada di sekitar Anda
+        </h2>
+        <p className="mb-8 text-fc-body text-fc-muted">
+          Kategori dikelola admin dan terus bertambah.
+        </p>
+
+        <Suspense fallback={<CategoryGridFallback />}>
+          <CategorySection />
+        </Suspense>
+      </div>
     </div>
   );
+}
+
+function CategoryGridFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid gap-[18px] max-[900px]:grid-cols-2"
+      style={{ gridTemplateColumns: "repeat(4, 1fr)", gridAutoRows: "150px" }}
+    >
+      <div className="col-span-2 row-span-2 rounded-card bg-fc-bg-hero" />
+      {[0, 1, 2, 3, 4, 5].map((item) => (
+        <div key={item} className="rounded-card bg-fc-bg-hero" />
+      ))}
+    </div>
+  );
+}
+
+async function CategorySection() {
+  const categories = await getCategories();
+  return <CategoryGrid categories={categories} />;
 }

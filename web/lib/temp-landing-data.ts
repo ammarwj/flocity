@@ -5,36 +5,22 @@
  * entitas contoh TIDAK boleh hardcode di produksi (PRD §2.2 aturan 4, §5.2,
  * §8.7). Isi di file ini meniru `referensi/landing-page.html` (mockup statis yang
  * disetujui) hanya supaya halaman beranda punya konten sebelum backend
- * kategori/paket/direktori ada.
+ * paket ada.
  *
- * Saat API tersedia:
- * - categories  → GET kategori dinamis (termasuk tint per baris, PRD §5.2)
- * - plans       → GET paket aktif dengan harga & fitur (PRD §2.2 aturan 4)
- * - featuredEntities / floatingEntities → GET direktori/entitas unggulan
+ * Kategori beranda SUDAH dipindah ke `GET /api/categories` lewat
+ * `lib/api/categories.ts` + `components/site/category-grid.tsx` — jangan
+ * tambah lagi daftar kategori hardcode di sini atau di komponen lain.
+ *
+ * Yang masih sementara di sini:
+ * - floatingEntities / mapPins → ilustrasi dekoratif peta hero (posisi &
+ *   warna titik), bukan data entitas sungguhan yang dibaca dari direktori.
+ *   Entitas pilihan/unggulan beneran menyusul saat endpoint "featured"
+ *   direktori ada.
+ * - plans → GET paket aktif dengan harga & fitur (PRD §2.2 aturan 4)
  *
  * Jangan menambah konstanta hardcode baru di komponen lain — tambahkan di
  * sini, lalu tandai bagian mana yang menggantikannya nanti.
  */
-
-export type TempCategory = {
-  name: string;
-  tint: string; // dari skill design-system §1, akan datang dari kolom DB kategori
-  textOnTint: "white" | "ink";
-  featured?: boolean;
-};
-
-export const tempCategories: TempCategory[] = [
-  { name: "Bisnis & UMKM", tint: "#004AAD", textOnTint: "white", featured: true },
-  { name: "Pendidikan", tint: "#E3F1FF", textOnTint: "ink" },
-  { name: "Kesehatan", tint: "#FDE8EC", textOnTint: "ink" },
-  { name: "Pariwisata", tint: "#DDF3E6", textOnTint: "ink" },
-  { name: "Olahraga", tint: "#FFF1D2", textOnTint: "ink" },
-  { name: "Perusahaan", tint: "#EAE4FA", textOnTint: "ink" },
-  { name: "Organisasi & Komunitas", tint: "#DDF3E6", textOnTint: "ink" },
-  { name: "Pemerintahan", tint: "#E3F1FF", textOnTint: "ink" },
-  { name: "Yayasan & Sosial", tint: "#FDE8EC", textOnTint: "ink" },
-  { name: "Lainnya", tint: "#E3EDFA", textOnTint: "ink" },
-];
 
 export type TempFloatingEntity = {
   name: string;

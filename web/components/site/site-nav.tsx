@@ -13,9 +13,15 @@ const navLinks = [
 export function SiteNav() {
   return (
     <nav className="relative z-[3] mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-16 py-6 max-[900px]:px-6 max-[900px]:py-4">
+      {/*
+        `min-h-11` (44px) wajib: CLAUDE.md "target sentuh ≥44px".
+        Tinggi alaminya hanya 36px — cukup di mouse, terlalu kecil di
+        ibu jari, dan ini tiga elemen yang paling sering disentuh di
+        ponsel. Diukur lewat CDP di 390px, bukan ditaksir.
+      */}
       <Link
         href="/"
-        className="text-[24px] font-extrabold tracking-[-0.5px] text-fc-primary"
+        className="flex min-h-11 items-center text-[24px] font-extrabold tracking-[-0.5px] text-fc-primary"
       >
         Flo City
       </Link>
@@ -31,10 +37,25 @@ export function SiteNav() {
         ))}
       </div>
       <div className="flex gap-2.5">
-        <Button variant="outline" size="sm" render={<Link href="/masuk" />}>
+        {/*
+          `min-h-11` menimpa tinggi `size="sm"` (36px) tanpa mengubah
+          padding horizontalnya, jadi proporsi nav di desktop tetap
+          seperti mockup sementara targetnya memenuhi 44px.
+        */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          render={<Link href="/masuk" />}
+        >
           Masuk
         </Button>
-        <Button variant="accent" size="sm" render={<Link href="/daftar" />}>
+        <Button
+          variant="accent"
+          size="sm"
+          className="min-h-11"
+          render={<Link href="/daftar" />}
+        >
           Daftar Gratis
         </Button>
       </div>

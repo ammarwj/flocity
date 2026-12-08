@@ -1,0 +1,61 @@
+import { apiGet } from "@/lib/api/client";
+import type { ApiCollection, ApiResource, PublicEntity } from "@/lib/api/types";
+import type { DirectoryEntity } from "@/lib/api/types";
+
+export type DirectoryQuery = {
+  q?: string;
+  category?: string;
+  province?: string;
+  regency?: string;
+  page?: number;
+};
+
+function buildQuery(query: DirectoryQuery): string {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.category) params.set("category", query.category);
+  if (query.province) params.set("province", query.province);
+  if (query.regency) params.set("regency", query.regency);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+/**
+ * GET /api/directory — daftar entitas terpublikasi, publik tanpa token.
+ * Dipanggil langsung dari page (bukan "use cache") karena bergantung pada
+ * `searchParams` per request — dibungkus `<Suspense>` di halaman pemanggil
+ * (lihat app/direktori/page.tsx) supaya shell tetap bisa diprerender.
+ */
+export async function getDirectory(query: DirectoryQuery): Promise<ApiCollection<DirectoryEntity>> {
+  return apiGet<ApiCollection<DirectoryEntity>>(`/api/directory${buildQuery(query)}`);
+}
+
+/**
+ * GET /api/entities/{slug}/public — profil publik satu entitas.
+ * 404 kalau belum terpublikasi (docs/api-contract.md §6) — pemanggil
+ * menangkap `isNotFound` dan memanggil `notFound()` Next.js.
+ */
+export async function getPublicEntity(slug: string): Promise<PublicEntity> {
+  const res = await apiGet<ApiResource<PublicEntity>>(`/api/entities/${slug}/public`);
+  return res.data;
+}
+
+/**
+ * Mengambil seluruh halaman `/api/directory` untuk sitemap. Dibatasi
+ * `maxPages` sebagai pengaman — direktori Phase 1 masih kecil, tapi ini
+ * mencegah sitemap generation memanggil API tanpa henti kalau `meta.last_page`
+ * pernah salah hitung di backend.
+ */
+export async function getAllPublishedEntities(maxPages = 50): Promise<DirectoryEntity[]> {
+  const first = await getDirectory({ page: 1 });
+  const entities = [...first.data];
+  const lastPage = Math.min(first.meta.last_page, maxPages);
+
+  for (let page = 2; page <= lastPage; page += 1) {
+    const next = await getDirectory({ page });
+    entities.push(...next.data);
+  }
+
+  return entities;
+}

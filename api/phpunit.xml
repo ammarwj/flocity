@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
-         bootstrap="vendor/autoload.php"
+         bootstrap="tests/bootstrap-testing-env.php"
          colors="true"
 >
     <testsuites>
@@ -18,26 +18,57 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="testing"/>
-        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
-        <env name="BCRYPT_ROUNDS" value="4"/>
-        <env name="BROADCAST_CONNECTION" value="null"/>
-        <env name="CACHE_STORE" value="array"/>
+        <!--
+          DUA lapis diperlukan, satu tidak cukup (ditemukan 2026-12-09,
+          Phase 2 Tahap 4, diperbaiki lagi sesudah QA membuktikan lapis
+          pertama bocor):
+
+          1. `force="true"` di setiap baris `<env>` — mengisi `$_ENV` dan
+             `putenv()`. Tanpa ini PHPUnit hanya mengisi var yang BELUM ada.
+          2. `bootstrap="tests/bootstrap-testing-env.php"` (bukan
+             `vendor/autoload.php` langsung) — menimpa `$_SERVER` SEBELUM
+             PHPUnit/Laravel start. `force="true"` TIDAK menyentuh
+             `$_SERVER`, dan `Illuminate\Support\Env`/`env()` Laravel
+             membaca `$_SERVER` dengan presedensi DI ATAS `$_ENV`.
+             Container `api` (docker-compose.yml, `env_file: ./api/.env`)
+             sudah mengisi `$_SERVER['DB_DATABASE']='flocity'`,
+             `MAIL_MAILER=smtp`, `QUEUE_CONNECTION=database`,
+             `APP_ENV=local` sebelum proses PHP manapun jalan — lapis 1
+             saja membuat `config('database...')` masih membalas
+             `flocity` (DB DEV), terbukti lewat
+             `DB::connection()->getDatabaseName()` di dalam test.
+
+          Baris di `tests/bootstrap-testing-env.php` WAJIB sinkron
+          persis dengan `<env>` di bawah ini.
+        -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="BROADCAST_CONNECTION" value="null" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
         <!-- PostgreSQL, bukan sqlite: model pakai jsonb/citext yang sqlite
              tidak dukung. DB testing TERPISAH dari DB dev (lihat .env.testing),
              supaya RefreshDatabase tidak menyentuh data seeder paralel. -->
-        <env name="DB_CONNECTION" value="pgsql"/>
-        <env name="DB_HOST" value="127.0.0.1"/>
-        <env name="DB_PORT" value="5432"/>
-        <env name="DB_DATABASE" value="flocity_testing"/>
-        <env name="DB_USERNAME" value="flocity"/>
-        <env name="DB_PASSWORD" value="secret"/>
-        <env name="DB_URL" value=""/>
-        <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
-        <env name="PULSE_ENABLED" value="false"/>
-        <env name="TELESCOPE_ENABLED" value="false"/>
-        <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <!-- `postgres`, nama service docker-compose — BUKAN `127.0.0.1`.
+             Test dijalankan DI DALAM container `api` (docker compose exec),
+             dan di dalam container tidak ada apa pun yang mendengarkan di
+             127.0.0.1:5432; itu port host. `127.0.0.1` di sini terlihat
+             benar sampai lapis 1 (lihat komentar di atas `<php>`) ditutup
+             dan nilai ini akhirnya benar-benar terpakai — sebelum itu,
+             kebocoran `$_SERVER['DB_HOST']=postgres` dari container diam-diam
+             menutupi bug ini. -->
+        <env name="DB_HOST" value="postgres" force="true"/>
+        <env name="DB_PORT" value="5432" force="true"/>
+        <env name="DB_DATABASE" value="flocity_testing" force="true"/>
+        <env name="DB_USERNAME" value="flocity" force="true"/>
+        <env name="DB_PASSWORD" value="secret" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="PULSE_ENABLED" value="false" force="true"/>
+        <env name="TELESCOPE_ENABLED" value="false" force="true"/>
+        <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>

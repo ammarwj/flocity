@@ -56,4 +56,23 @@ class Plan extends Model
     {
         return $query->where('is_default', true);
     }
+
+    /**
+     * Nominal paket ini untuk satu `billing_period` ('monthly'/'yearly').
+     * SATU-SATUNYA tempat yang memutuskan kolom harga mana yang dipakai
+     * untuk perbandingan "lebih mahal" (docs/phase2-progress.md Tahap 6
+     * KEPUTUSAN MENGIKAT) — dipanggil dari `SubscriptionChangeService`
+     * (gerbang 1, saat `POST .../downgrade`) DAN `ExpireSubscriptions`
+     * (gerbang 2, saat jadwal diterapkan), supaya kedua gerbang
+     * membandingkan angka dengan cara yang SAMA persis, bukan dua
+     * pembaca satu aturan yang diam-diam berbeda.
+     *
+     * `price_yearly` nullable di skema — paket berbayar yang belum
+     * diisi harga tahunannya dibaca sebagai `0`, bukan `null`, supaya
+     * perbandingan numerik tidak pernah gagal diam-diam.
+     */
+    public function priceFor(string $billingPeriod): int
+    {
+        return (int) ($billingPeriod === 'yearly' ? $this->price_yearly : $this->price_monthly);
+    }
 }

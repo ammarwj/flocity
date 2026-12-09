@@ -135,6 +135,28 @@ class Entity extends Model
     }
 
     /**
+     * Pemilik entitas ini — anggota ber-role `owner` yang undangannya
+     * SUDAH diterima (`accepted_at` terisi; undangan tertunda bukan
+     * keanggotaan, lihat `User::entityMembershipFor()`). Dipakai untuk
+     * MENGIRIM notifikasi penagihan (Phase 2 Tahap 6) — owner yang
+     * bertanggung jawab atas pembayaran paket, bukan setiap anggota.
+     *
+     * Ini SALAH SATU tempat sah yang boleh memeriksa `slug` role
+     * (CLAUDE.md: "soal kepemilikan" boleh, "soal wewenang" tidak) —
+     * mencari SIAPA pemiliknya, bukan memutuskan wewenang berdasarkan
+     * nama role.
+     */
+    public function ownerUser(): ?User
+    {
+        return $this->entityMembers()
+            ->whereNotNull('accepted_at')
+            ->whereHas('entityRole', fn (Builder $q) => $q->where('slug', 'owner'))
+            ->with('user')
+            ->first()
+            ?->user;
+    }
+
+    /**
      * Konteks PUBLIK — siapapun boleh panggil, tidak menyaring
      * keanggotaan sama sekali. Dipakai direktori & profil publik.
      * Lihat CLAUDE.md "setiap akses ke data entitas tersaring

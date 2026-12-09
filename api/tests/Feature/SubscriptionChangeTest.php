@@ -419,6 +419,160 @@ class SubscriptionChangeTest extends TestCase
     }
 
     /**
+     * GERBANG 1 (docs/phase2-progress.md Tahap 6, KEPUTUSAN MENGIKAT):
+     * `POST .../downgrade` ke paket LEBIH MAHAL dari paket aktif → 422,
+     * TANPA menulis `scheduled_plan_id` apa pun. Ini lubang uang yang
+     * audit keamanan Tahap 5 temukan (temuan #2): tanpa gerbang ini,
+     * "downgrade" ke paket mahal menulis jadwal tanpa pembayaran, dan
+     * Tahap 6 (`ExpireSubscriptions`) akan menerapkannya sebagai upgrade
+     * gratis saat grace habis.
+     */
+    public function test_downgrade_to_more_expensive_plan_is_rejected_with_422(): void
+    {
+        $cheapPlan = Plan::factory()->create(['price_monthly' => 20000]);
+        $expensivePlan = Plan::factory()->create(['price_monthly' => 100000]);
+
+        $entity = Entity::factory()->create();
+        $subscription = Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $cheapPlan->id,
+            'billing_period' => 'monthly',
+        ]);
+
+        $owner = $this->ownerFor($entity);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $expensivePlan->ulid])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('plan');
+
+        $this->assertNull(
+            $subscription->refresh()->scheduled_plan_id,
+            'Paket lebih mahal seharusnya ditolak SEBELUM menulis scheduled_plan_id apa pun.'
+        );
+
+        // Pembanding: target yang BUKAN paket aktif dan LEBIH MURAH
+        // pada endpoint yang sama → 200. Paket di test ini sengaja
+        // BUKAN `$cheapPlan` (itu = paket aktif, kasus NO-OP yang diuji
+        // terpisah di `test_downgrade_to_current_plan_is_a_noop_without_history_row`),
+        // supaya 422 di atas terbukti karena HARGA, bukan karena
+        // endpointnya rusak untuk semua input.
+        $evenCheaperPlan = Plan::factory()->create(['price_monthly' => 10000]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $evenCheaperPlan->ulid])
+            ->assertOk();
+
+        $this->assertSame($evenCheaperPlan->id, $subscription->refresh()->scheduled_plan_id);
+    }
+
+    /**
+     * Pembanding harga yang lebih lengkap: downgrade ke paket SEDIKIT
+     * lebih murah (bukan sama, bukan jauh lebih mahal) tetap diterima
+     * 200 dan menulis jadwal — gerbang 1 membandingkan NOMINAL, bukan
+     * `sort_order` atau nama.
+     */
+    public function test_downgrade_to_cheaper_plan_is_accepted(): void
+    {
+        $expensivePlan = Plan::factory()->create(['price_monthly' => 100000, 'sort_order' => 0]);
+        $cheapPlan = Plan::factory()->create(['price_monthly' => 50000, 'sort_order' => 99]);
+
+        $entity = Entity::factory()->create();
+        $subscription = Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $expensivePlan->id,
+            'billing_period' => 'monthly',
+        ]);
+
+        $owner = $this->ownerFor($entity);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $cheapPlan->ulid])
+            ->assertOk();
+
+        $this->assertSame($cheapPlan->id, $subscription->refresh()->scheduled_plan_id);
+    }
+
+    /**
+     * Downgrade ke paket yang SAMA dengan paket aktif saat ini — KEPUTUSAN
+     * yang diambil tugas ini: NO-OP (200), BUKAN 422. Ditulis eksplisit
+     * di sini karena backend Tahap 5/`security` mencatatnya sebagai
+     * perilaku AMBIGU yang menunggu keputusan; tahap ini memutuskannya.
+     * Alasan NO-OP (bukan 422): akibatnya nol (dikonfirmasi audit Tahap
+     * 5 — paket "ditukar" dengan dirinya sendiri), dan 422 untuk aksi
+     * yang tidak merusak apa pun memaksa frontend menangani error untuk
+     * sesuatu yang tidak salah. TIDAK menulis `scheduled_plan_id`
+     * (tetap NULL) dan TIDAK menambah baris `subscription_history`.
+     */
+    public function test_downgrade_to_current_plan_is_a_noop_without_history_row(): void
+    {
+        $plan = $this->planWithGalleryLimit(30);
+
+        $entity = Entity::factory()->create();
+        $subscription = Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $plan->id,
+            'billing_period' => 'monthly',
+        ]);
+
+        $owner = $this->ownerFor($entity);
+
+        $historyBefore = DB::table('subscription_history')->where('entity_id', $entity->id)->count();
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $plan->ulid])
+            ->assertOk();
+
+        $this->assertNull($subscription->refresh()->scheduled_plan_id);
+        $this->assertSame(
+            $historyBefore,
+            DB::table('subscription_history')->where('entity_id', $entity->id)->count(),
+            'Downgrade ke paket aktif sendiri seharusnya NO-OP, tidak menambah baris subscription_history.'
+        );
+    }
+
+    /**
+     * Dedup: DUA `POST .../downgrade` berturut-turut ke TARGET YANG
+     * SAMA (bukan ke paket aktif) → hanya SATU baris `subscription_history`
+     * untuk jadwal itu. `subscription_history` append-only tidak boleh
+     * menumpuk baris yang tidak mengubah apa pun — ini temuan QA Tahap 5
+     * ("3 baris untuk 3 panggilan POST, termasuk yang tidak berlaku")
+     * yang tugas ini diminta menutup secara eksplisit.
+     */
+    public function test_repeated_downgrade_to_same_target_writes_history_once(): void
+    {
+        $currentPlan = $this->planWithGalleryLimit(30);
+        $targetPlan = $this->planWithGalleryLimit(10);
+
+        $entity = Entity::factory()->create();
+        Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $currentPlan->id,
+            'billing_period' => 'monthly',
+        ]);
+
+        $owner = $this->ownerFor($entity);
+        $token = $this->tokenFor($owner);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $targetPlan->ulid])
+            ->assertOk();
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson("/api/entities/{$entity->ulid}/subscription/downgrade", ['plan' => $targetPlan->ulid])
+            ->assertOk();
+
+        $this->assertSame(
+            1,
+            DB::table('subscription_history')
+                ->where('entity_id', $entity->id)
+                ->where('to_plan_id', $targetPlan->id)
+                ->count(),
+            'Dua POST berturut ke target yang SAMA seharusnya menulis satu baris history, bukan dua.'
+        );
+    }
+
+    /**
      * Helper: buat N baris `entity_media` collection gallery dengan
      * `sort_order` berurutan, media_file yang valid.
      */

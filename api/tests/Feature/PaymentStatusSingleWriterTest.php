@@ -279,6 +279,11 @@ class PaymentStatusSingleWriterTest extends TestCase
      * sama sekali, lihat docblock-nya). Dua class, dua konteks berbeda,
      * keduanya tetap satu-satunya di konteks masing-masing — bukan dua
      * pembaca satu aturan yang sama.
+     *
+     * Phase 2 Tahap 6: `ExpireSubscriptions` ikut masuk daftar —
+     * konteks SCHEDULER (grace/expired/penerapan `scheduled_plan_id`),
+     * konteks ketiga yang berbeda lagi dari pembayaran dan
+     * downgrade/cancel manual.
      */
     public function test_only_one_writer_of_subscription_rows_in_payment_context(): void
     {
@@ -317,6 +322,7 @@ class PaymentStatusSingleWriterTest extends TestCase
 
         $this->assertSame(
             [
+                'Console/Commands/ExpireSubscriptions.php',
                 'Services/SubscriptionActivationService.php',
                 'Services/SubscriptionChangeService.php',
             ],

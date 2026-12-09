@@ -340,6 +340,42 @@ class VerifiedNotPurchasableProbeTest extends TestCase
     }
 
     /**
+     * Phase 2 Tahap 6: `ExpireSubscriptions` adalah file dengan MOTIF
+     * terbesar sejauh ini untuk menulis verifikasi sebagai efek samping
+     * — ia yang menukar `plan_id` secara otomatis tanpa interaksi
+     * manusia sama sekali (tabel ketiga transisinya), jadi "sekalian
+     * verifikasi otomatis juga" adalah godaan paling masuk akal di
+     * seluruh codebase ini. Pola pindaian sama persis dengan dua
+     * service di atas (instruksi tugas Tahap 6, "tambahkan file baru
+     * command ini ke cakupan pindaiannya").
+     */
+    public function test_expire_subscriptions_command_is_actually_scanned_and_clean(): void
+    {
+        $path = base_path('app/Console/Commands/ExpireSubscriptions.php');
+
+        $this->assertFileExists(
+            $path,
+            'ExpireSubscriptions tidak ada di tempat yang dipindai.'
+        );
+
+        $this->assertStringStartsWith(base_path('app').'/', $path);
+
+        $code = $this->stripComments(file_get_contents($path));
+
+        $this->assertStringNotContainsString(
+            'entity_verifications',
+            $code,
+            'Scheduler kedaluwarsa menyentuh tabel verifikasi — Verified jadi efek samping jatuh tempo/downgrade otomatis.'
+        );
+
+        $this->assertStringNotContainsString(
+            'EntityVerification',
+            $code,
+            'Scheduler kedaluwarsa memuat model verifikasi — Premium ≠ Verified (PRD §8.4).'
+        );
+    }
+
+    /**
      * Buang komentar/docblock lewat `token_get_all()`, bukan regex.
      */
     private function stripComments(string $code): string

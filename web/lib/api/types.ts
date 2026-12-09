@@ -22,10 +22,20 @@ export type ApiResource<T> = {
   data: T;
 };
 
+/**
+ * `tint` NULLABLE — `categories.tint` nullable di migration, dan
+ * `StoreCategoryRequest`/`UpdateCategoryRequest` mengizinkan admin
+ * mengosongkannya. Type ini sebelumnya `string` dan membuat
+ * `textColorForTint(category.tint)` melempar saat prerender beranda
+ * ("Cannot read properties of null"), yaitu `bun run build` GAGAL
+ * total karena satu baris data — bukan error tipe, jadi `tsc` hijau.
+ * Pemakainya WAJIB memakai `tintOrDefault()` (lib/tint-contrast.ts),
+ * bukan nilai ini apa adanya.
+ */
 export type CategorySummary = {
   slug: string;
   name: string;
-  tint: string;
+  tint: string | null;
 };
 
 /** GET /api/categories — pohon kategori aktif (docs/api-contract.md §6). */
@@ -119,6 +129,16 @@ export type AuthTokenResponse = {
  * `api/app/Http/Resources/EntityResource.php`. Flag `can_*` dan
  * `gallery_*` adalah turunan server (CLAUDE.md "klien tidak menyusun
  * ulang aturan server") — dipakai untuk gating UI, tidak dihitung ulang.
+ *
+ * `plan`, `subscription_active`, `subscription_ends_at` ditambahkan
+ * Phase 2 Tahap 2 (2026-12-09) — field BARU, bukan breaking change
+ * (docs/api-contract.md §4). `gallery_limit` sekarang dari
+ * `FeatureResolver`/`plan_features`, bukan nilai Free tetap, tapi
+ * tipenya tetap `number`.
+ *
+ * Jangan tulis `if (plan.slug === 'premium')` di komponen manapun yang
+ * memakai tipe ini — `plan.slug` hanya untuk TAMPILAN nama paket,
+ * aturan batas selalu lewat flag turunan lain di tipe ini.
  */
 export type EntityDashboard = {
   id: string;
@@ -136,6 +156,17 @@ export type EntityDashboard = {
   can_manage_members: boolean;
   gallery_limit: number;
   gallery_used: number;
+  /**
+   * `null` kalau pemanggil BUKAN anggota entitas ini. `EntityPolicy::view()`
+   * meloloskan siapa pun yang login untuk entitas `published`, jadi API
+   * menahan kolom komersial (paket, tanggal langganan, batas galeri) dari
+   * non-anggota — lihat `EntityResource`. Komponen dashboard selalu
+   * dipanggil untuk entitas milik sendiri, jadi ini praktis selalu terisi
+   * di sana; tetap tangani `null` kalau ulid-nya datang dari luar.
+   */
+  plan: { slug: string; name: string } | null;
+  subscription_active: boolean;
+  subscription_ends_at: string | null;
   created_at: string;
   updated_at: string;
 };

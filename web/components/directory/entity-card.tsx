@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { DirectoryEntity } from "@/lib/api/types";
+import { tintOrDefault } from "@/lib/tint-contrast";
 
 /**
  * Kartu entitas direktori — server component murni, tanpa interaksi.
@@ -26,7 +27,7 @@ export function EntityCard({ entity }: { entity: DirectoryEntity }) {
       <div
         aria-hidden="true"
         className="h-[130px]"
-        style={{ backgroundColor: entity.category.tint }}
+        style={{ backgroundColor: tintOrDefault(entity.category.tint) }}
       />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>

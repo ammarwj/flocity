@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Category } from "@/lib/api/types";
-import { textColorForTint } from "@/lib/tint-contrast";
+import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
 
 /**
  * Grid kategori beranda — server component murni. Kategori dari
@@ -43,7 +43,7 @@ function CategoryTile({
         primary ? "col-span-2 row-span-2 text-[28px] max-[900px]:col-span-2 max-[900px]:row-span-1" : "text-fc-h3-card"
       }`}
       style={{
-        backgroundColor: category.tint,
+        backgroundColor: tintOrDefault(category.tint),
         color: textColorForTint(category.tint),
       }}
     >

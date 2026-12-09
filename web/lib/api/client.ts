@@ -12,13 +12,36 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly errors: Record<string, string[]> | undefined;
+  /**
+   * Hadir HANYA pada 403 batas paket (`FeatureLimitException::toArray()`,
+   * docs/api-contract.md §4, docs/phase2-progress.md §0.4) — 403 izin/role
+   * polos tidak pernah menyertakan ini. Frontend membedakan dua 403 itu
+   * dari ada-tidaknya field ini, BUKAN dari angka status: "Anda tidak
+   * berhak" tidak dapat tombol apa pun, "paket Anda belum mencakup ini"
+   * dapat tombol "Lihat paket" ke `/paket`.
+   */
+  readonly feature: string | undefined;
+  readonly limit: number | undefined;
 
-  constructor(status: number, message: string, errors?: Record<string, string[]>) {
+  constructor(
+    status: number,
+    message: string,
+    errors?: Record<string, string[]>,
+    feature?: string,
+    limit?: number
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.feature = feature;
+    this.limit = limit;
   }
+}
+
+/** `true` kalau error ini 403 batas PAKET (ada `feature`), bukan izin/role. */
+export function isFeatureLimit(error: unknown): error is ApiError & { feature: string } {
+  return error instanceof ApiError && error.status === 403 && error.feature !== undefined;
 }
 
 function getApiBaseUrl(): string {
@@ -52,14 +75,23 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let message = `Permintaan ke API gagal (${res.status}).`;
     let errors: Record<string, string[]> | undefined;
+    let feature: string | undefined;
+    let limit: number | undefined;
     try {
-      const body = (await res.json()) as { message?: string; errors?: Record<string, string[]> };
+      const body = (await res.json()) as {
+        message?: string;
+        errors?: Record<string, string[]>;
+        feature?: string;
+        limit?: number;
+      };
       if (body?.message) message = body.message;
       errors = body?.errors;
+      feature = body?.feature;
+      limit = body?.limit;
     } catch {
       // Badan error bukan JSON — pakai message generik di atas.
     }
-    throw new ApiError(res.status, message, errors);
+    throw new ApiError(res.status, message, errors, feature, limit);
   }
 
   return (await res.json()) as T;

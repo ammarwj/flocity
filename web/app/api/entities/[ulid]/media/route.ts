@@ -51,8 +51,19 @@ export async function POST(request: Request, props: { params: Promise<{ ulid: st
   }
 
   if (!res.ok) {
+    // `feature`/`limit` hadir HANYA pada 403 batas paket
+    // (`FeatureLimitException::toArray()`, docs/api-contract.md §4) —
+    // diteruskan apa adanya supaya `GalleryManager` bisa membedakannya
+    // dari 403 izin/role polos (CLAUDE.md "klien tidak menyusun ulang
+    // aturan server": pembeda datang dari server, tidak ditebak di sini).
     return NextResponse.json(
-      { ok: false, message: (payload.message as string) ?? "Gagal mengunggah berkas.", errors: payload.errors },
+      {
+        ok: false,
+        message: (payload.message as string) ?? "Gagal mengunggah berkas.",
+        errors: payload.errors,
+        feature: payload.feature,
+        limit: payload.limit,
+      },
       { status: res.status }
     );
   }

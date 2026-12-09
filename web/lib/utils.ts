@@ -15,3 +15,19 @@ export function formatRupiah(amount: number): string {
     .format(amount)
     .replace(/[\s ]/g, "")
 }
+
+/**
+ * Tanggal panjang Indonesia ("10 Desember 2026") — dipakai di langganan,
+ * invoice, dan riwayat (Phase 2 Tahap 8), di mana tanggal berarti
+ * konsekuensi nyata (kapan akses berakhir, kapan paket turun) dan wajib
+ * tidak ambigu. `null`/`undefined` membalas "—", bukan string kosong,
+ * supaya kolom tabel tidak collapse.
+ */
+export function formatTanggal(value: string | null | undefined): string {
+  if (!value) return "—"
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value))
+}

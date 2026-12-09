@@ -8,6 +8,8 @@ const tabs = [
   { slug: "galeri", label: "Galeri" },
   { slug: "anggota", label: "Anggota" },
   { slug: "qr", label: "QR Code" },
+  { slug: "langganan", label: "Langganan" },
+  { slug: "tagihan", label: "Tagihan" },
 ] as const;
 
 /** Navigasi sub-halaman satu entitas. Server component, tanpa state aktif JS. */

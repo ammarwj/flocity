@@ -804,11 +804,122 @@ Baris ketiga adalah pekerjaan yang keputusan "downgrade akhir periode" tambahkan
 
 **`devops`**: verifikasi `CONTAINER_ROLE=scheduler` benar-benar menjalankan `schedule:work`, dan alarm kalau ia berhenti.
 
+**Status: selesai (backend), 2026-12-10.** Diverifikasi ulang independen (bukan cuma klaim agent): `composer test`, `pint --test`, `migrate:rollback` + `migrate` dijalankan langsung di container.
+
+**Berkas dibuat**
+- `api/app/Console/Commands/ExpireSubscriptions.php` — tiga transisi + dua gerbang anti-upgrade-gratis
+- `api/app/Console/Commands/NotifyExpiringSubscriptions.php` — idempoten lewat cek `audit_logs` per hari
+- `api/app/Notifications/SubscriptionExpiringNotification.php`, `SubscriptionExpiredNotification.php` — `Notification::send()` bawaan (mail + database), ke `Entity::ownerUser()` (method baru di `Entity.php`, memeriksa slug role karena ini soal **kepemilikan**, bukan wewenang — sesuai pengecualian yang diizinkan)
+- `api/database/migrations/2025_01_01_000088_create_notifications_table.php` — bentuk stub Laravel resmi; satu penyimpangan disengaja: `data` tetap `text`/JSON cast bukan `jsonb`, alasan di docblock migration
+- `api/tests/Feature/ExpireSubscriptionsTest.php` — 24 test
+
+**Berkas diubah**
+- `api/routes/console.php` — `Schedule::command(...)->daily()->withoutOverlapping()` untuk kedua command; `schedule:list` terverifikasi keduanya terdaftar
+- `api/config/subscription.php` — `+ notify_days_before` (default `[7,1]`, dari env `SUBSCRIPTION_NOTIFY_DAYS_BEFORE`); `grace_days` dibaca, tidak diduplikasi (dibuktikan lewat sabotase — lihat di bawah)
+- `api/.env.example` — `SUBSCRIPTION_NOTIFY_DAYS_BEFORE=7,1`
+- `api/app/Models/Entity.php` — `+ ownerUser()`
+- `api/app/Models/Plan.php` — `+ priceFor(string $billingPeriod): int`, penjawab tunggal perbandingan nominal paket
+- `api/app/Services/SubscriptionChangeService.php` — `scheduleDowngrade()` diperluas: gerbang 1 (tolak target lebih mahal, 422), no-op (target = plan aktif), dedup (target = jadwal yang sudah tersimpan → tidak menulis apa pun)
+- `api/tests/Feature/SubscriptionChangeTest.php` — +5 test
+- `api/tests/Feature/VerifiedNotPurchasableProbeTest.php` — pemindai diperluas ke `ExpireSubscriptions.php`
+- `api/tests/Feature/PaymentStatusSingleWriterTest.php` — daftar penulis `subscriptions`/`subscription_history` yang sah diperluas, `ExpireSubscriptions.php` sebagai penulis ketiga (scheduler) yang diizinkan
+
+**Penjawab tunggal aturan baru**: `Plan::priceFor()` untuk perbandingan nominal (dipanggil dari dua gerbang, tidak dihitung ulang); `config('subscription.notify_days_before')` satu-satunya tempat jendela notifikasi hidup.
+
+**Keputusan desain yang diambil backend, ditulis alasannya (sesuai permintaan)**
+- Downgrade ke paket sama → **no-op 200**, bukan 422 — tidak ada akibat yang perlu ditangani frontend sebagai error.
+- Dedup history: POST downgrade berulang ke target sama → **satu baris** `subscription_history`, bukan dua.
+
+**Bentuk penolakan**: `422` dengan `errors.plan` di `POST .../subscription/downgrade` untuk target lebih mahal (gerbang 1, endpoint — bentuk ini sinkron dengan §0.4). Gerbang 2 (di dalam `ExpireSubscriptions`) tidak membalas HTTP — menolak diam-diam menerapkan plan mahal dan menulis baris `AuditLog` `actor_type = 'system'`.
+
+**Perubahan bentuk response API publik**: nol. Tidak breaking bagi `web/`.
+
+**Hasil test (diverifikasi ulang 2026-12-10)**: baseline 233 passed (850 assertions) → **276 passed (982 assertions)**, exit 0. Delta mencakup test Tahap 7 yang berjalan paralel di working tree yang sama (file terpisah, dikonfirmasi `git status`) — bukan murni Tahap 6.
+
+**Pint**: `pint --test` → PASS, 267 file.
+
+**Migration**: `migrate:rollback --step=1` lalu `migrate --step` untuk `2025_01_01_000088_create_notifications_table` → keduanya exit 0 DONE. Agent sebelumnya juga melaporkan `migrate:fresh --seed --force` 2× exit 0 (tidak diulang di verifikasi ini, migrate/rollback tunggal sudah cukup membuktikan `up()`/`down()` konsisten).
+
+**Hasil sabotase** (dilaporkan backend, bentuknya konsisten dengan pola Tahap 1–5: setiap gerbang dibuktikan dengan memerahkan test yang tepat lalu dikembalikan)
+| Sabotase | Hasil |
+|---|---|
+| Tulis status verifikasi di `expireToDefault()` | Merah — 2 test `VerifiedNotPurchasableProbeTest` |
+| Hapus gerbang 1 (`SubscriptionChangeService`) | Merah — 2 test |
+| Hapus gerbang 2 (`ExpireSubscriptions::applyScheduledDowngrade`) | Merah — `test_money_hole_b_...` |
+| Hapus guard lock konkurensi | **Tidak merah** — keterbatasan PHPUnit satu-proses (sama seperti temuan Tahap 4 soal `lockForUpdate`), bukan gap tersembunyi; guard tetap ada di kode, hanya tidak bisa dibuktikan test. Dicatat untuk `security` |
+| Hapus dedup/no-op `scheduleDowngrade()` | Merah — 2 test |
+| **`grace_days` hardcode `3`, bukan dari config** | **TEMUAN awal: lolos tanpa memerahkan test** (semua test transisi lama kebetulan pakai nilai default 3). Ditutup dengan `test_grace_days_config_is_actually_read_by_scheduler_not_hardcoded`; sabotase ulang sesudah penutupan → merah, dikonfirmasi |
+
+**Belum diuji, dengan alasan**
+- Race dua proses `schedule:work` sungguhan pada baris yang sama — PHPUnit satu-proses tidak bisa mensimulasikan; guard (`withoutOverlapping()` + `lockForUpdate()`) ada tapi tidak dibuktikan test. Diserahkan ke `security`/`devops`.
+- Isi surat SMTP sungguhan — test memakai driver `array`/`log`, bukan sandbox SMTP nyata.
+
+**Catatan untuk `devops` (belum dikerjakan, perlu langkah terpisah)**
+- Verifikasi `CONTAINER_ROLE=scheduler` menjalankan `schedule:work` di production dan alarm kalau proses berhenti.
+- Isi kredensial SMTP nyata di `.env` production sebelum notifikasi langganan pertama terkirim — kalau kosong, surat gagal diam-diam.
+- Kalau production menjalankan >1 replika scheduler: `withoutOverlapping()` + `lockForUpdate()` adalah dua lapis pertahanan yang ada tapi belum diuji dengan proses paralel nyata — masuk daftar `security` sebelum dianggap aman.
+
+**Usulan kalimat untuk `CLAUDE.md`** (tidak diedit di sini, hanya usulan ke user): pada section "Pembayaran", setelah paragraf scheduler, tambah — "Paket efektif (akses) diturunkan dari tanggal lewat `FeatureResolver`, independen dari `status` yang ditulis scheduler; scheduler mencatat, tidak mengotorisasi."
+
 ---
 
 ## Tahap 7 — Riwayat langganan, riwayat pembayaran, halaman invoice
 
+**Status BAGIAN API: selesai, 2026-12-10.** Bagian web (`web/app/dashboard/entitas/[ulid]/tagihan/*`) belum dikerjakan — itu Tahap 8. `qa` dan `security` **belum** jalan untuk tahap ini; yang ada di bawah adalah hasil `backend` beserta sabotase yang ia jalankan sendiri.
+
+Dikerjakan **paralel** dengan Tahap 6 oleh agent terpisah. Keduanya tidak bertabrakan karena Tahap 7 hanya **membaca** `invoices`/`payments`/`subscription_history`, sedangkan Tahap 6 menulis scheduler dan notifikasi. Daftar berkas terlarang diberikan ke keduanya di muka — termasuk berkas ini, yang dua-duanya ingin tulis.
+
 `backend` → `qa` → `frontend` → `qa` → `security`
+
+### Hasil — bagian API
+
+**Berkas dibuat**
+- `api/app/Http/Controllers/Api/InvoiceController.php` — `GET /api/entities/{ulid}/invoices`, `GET /api/invoices/{ulid}`. Read-only.
+- `api/app/Http/Controllers/Api/Admin/PaymentController.php` — `GET /api/admin/payments` (filter `?status=`), `GET /api/admin/payments/invoices/{ulid}`. Tidak ada `PUT`/`PATCH` — rutenya tidak terdaftar sama sekali.
+- `api/app/Policies/InvoicePolicy.php` — `viewAnyForEntity()` (sumbu entitas, `entity.subscription.manage`) dan `view()` (dua jalur: `payments.view` platform **atau** `entity.subscription.manage` di entitas invoice itu).
+- `api/app/Http/Resources/PaymentResource.php`, `api/app/Http/Resources/Admin/PaymentAdminResource.php`
+- `api/app/Models/SubscriptionHistory.php`, `api/app/Http/Resources/SubscriptionHistoryResource.php`
+- `api/tests/Feature/InvoiceAndPaymentHistoryTest.php` — 14 test
+
+**Berkas diubah**
+- `api/app/Http/Controllers/Api/SubscriptionController.php` — tambah `history()` (`GET /entities/{ulid}/subscription/history`), gate sama dengan `show()`
+- `api/app/Providers/AppServiceProvider.php` — `Gate::define('viewAnyInvoicesForEntity', …)` eksplisit
+- `api/routes/api.php` — lima rute baru
+- `docs/api-contract.md` §6 — endpoint baru, **plus** `/subscription` dan `/subscription/downgrade` yang ternyata belum terdokumentasi sejak Tahap 5; ditutup sekaligus. §5 sudah memuat `payments.raw_response`/`payment_webhooks.*` sejak Tahap 4, diverifikasi masih ada
+
+**Keputusan desain**
+- Riwayat langganan jadi method baru di `SubscriptionController` yang sudah ada, bukan controller baru — gate-nya identik dengan `show()`, dan controller kedua berarti dua tempat yang harus diubah bersamaan saat gate-nya berubah.
+- `InvoicePolicy` **dipisah** dari `SubscriptionPolicy` karena ia punya jalur masuk kedua (staf platform ber-`payments.view`) yang `SubscriptionPolicy` tidak punya. Menumpangkannya berarti satu policy menjawab dua sumbu.
+- `SubscriptionHistory` dibuat sebagai model Eloquent supaya relasi paketnya bisa di-eager-load, tapi `$guarded = ['*']` menutup jalur tulis lewat model itu. Append-only tetap dijaga di service — model baru bukan alasan membuka penulis kedua.
+- `SubscriptionHistoryResource` membaca nama paket dari **relasi saat ini**, bukan snapshot. Riwayat langganan menjawab "paket apa yang pernah dipakai"; nominal tagihan adalah urusan invoice, dan di sanalah snapshot wajib. Dua pertanyaan berbeda pada data yang bersebelahan.
+
+**Tabel sabotase**
+
+| # | Sabotase | Test yang merah |
+|---|---|---|
+| 1 | `InvoicePolicy::view()` → `return true` | 3 test, termasuk staf tanpa `payments.view` lolos |
+| 2 | Hapus `orderByDesc` di `history()` | test urutan deterministik |
+| 3 | `PaymentAdminResource` tambah `raw_response` | 2 test — key muncul + nomor kartu bocor |
+| 4 | `InvoiceResource` baca dari relasi plan langsung (bukan snapshot) | test snapshot harga |
+| 5 | Hapus `->can('viewAnyInvoicesForEntity', …)` | 2 test isolasi entitas |
+
+Nol sabotase lolos diam-diam. Pembanding pesan middleware `platform.staff` ditahan test persis (pesannya, bukan statusnya) — konsisten dengan temuan `EnsurePlatformStaff` yang sudah tercatat di `CLAUDE.md`.
+
+**Hasil verifikasi (2026-12-10)**
+- `composer test`: **247 passed (887 assertions)** saat Tahap 7 selesai sendiri (baseline 233, +14 test baru). Sesudah Tahap 6 juga mendarat: **276 passed (982 assertions)**, diverifikasi ulang dari root repo.
+- `./vendor/bin/pint --test`: `PASS`, 262 berkas saat tahap ini selesai; 267 berkas sesudah Tahap 6 ikut mendarat.
+- Tidak ada migration baru — skema `invoices`/`payments`/`subscription_history` sudah lengkap dari Tahap 4.
+
+**Belum diuji / di luar lingkup**
+- `qa` dan `security` belum jalan untuk tahap ini. Yang ada di atas adalah sabotase yang `backend` jalankan sendiri — berguna, tapi bukan pengganti audit independen pada endpoint yang menampilkan uang.
+- Admin belum punya endpoint lihat **riwayat langganan** per entitas (hanya invoice/payment lewat `/admin/payments*`). Dicatat sebagai gap, bukan kelupaan.
+- Pagination belum diuji di atas 20 baris.
+- Rate limiting pada GET baru belum diuji dengan serangan nyata.
+- Invoice PDF **tidak** dikerjakan — masih menunggu keputusan user (lihat "Masih menunggu keputusan user" poin 2). Halaman invoice yang bisa dicetak browser memenuhi PRD §7.2 poin 12 sampai itu diputuskan.
+
+Tidak ada invarian baru yang perlu masuk `CLAUDE.md` — Tahap 7 menerapkan invarian yang sudah ada.
+
+### Rencana awal (sebelum dikerjakan)
 
 **Berkas dibuat**
 - `api/app/Http/Controllers/Api/InvoiceController.php` — `GET /api/entities/{ulid}/invoices`, `GET /api/invoices/{ulid}`
@@ -835,6 +946,89 @@ Baris ketiga adalah pekerjaan yang keputusan "downgrade akhir periode" tambahkan
 ## Tahap 8 — Frontend: paket, checkout, sukses, riwayat, dashboard
 
 `frontend` → `qa` → `security`
+
+### Prasyarat: endpoint publik daftar paket — selesai 2026-12-10
+
+Halaman harga publik tidak bisa di-render di server tanpa sumber datanya. Tahap 3 mencatat endpoint ini ditunda ke sini; ia dikerjakan lebih dulu, terpisah dari halamannya.
+
+- [x] `GET /api/plans` — **P** tanpa token. `api/app/Http/Controllers/Api/PlanController.php` (namespace `Api`, terpisah dari `Api\Admin\PlanController` yang CRUD), resource **`PlanPublicResource`** terpisah dari `Admin\PlanResource`. Dua audiens berbeda: satu resource untuk keduanya adalah cara paling mudah membocorkan kolom internal ke publik saat seseorang menambah field untuk admin nanti. Rute di grup publik `api/routes/api.php`, sejajar `/api/categories`, di luar `auth:api` mana pun
+- Hanya `Plan::active()` muncul, terurut `sort_order`. `FeatureResolver` **tidak disentuh** — entitas yang berlangganan paket yang admin matikan tetap mempertahankan fiturnya; menonaktifkan paket adalah aksi pemasaran, bukan pencabutan layanan (sudah diuji Tahap 3)
+- Response menyertakan `features` per paket (`key`, `name`, `type`, `unit`, `value`, `enabled`) supaya halaman harga bisa membandingkan. `is_default` diterbitkan sebagai flag — frontend menandai paket gratis tanpa menebak namanya, dan **tidak ada nama paket di kode**
+- Identifier publik `ulid` (field `id`), sama yang dipakai body checkout. Tidak ada PK auto-increment, `is_active`, `created_at`, `updated_at`
+- `api/tests/Feature/PublicPlanListTest.php` — 5 test berpasangan: paket aktif vs nonaktif-tapi-masih-di-DB; dua paket feature key sama ber-`value` berbeda; perubahan `value` lewat `PUT /api/admin/plans/{ulid}/features` terlihat di request publik berikutnya **tanpa restart** ("tanpa deploy" diterapkan ke jalur publik); kolom internal absen; urutan deterministik. Plus satu baris di `PublicRouteNoGuardTest` yang mendaftarkan rute ini **sengaja** publik
+- Sabotase: `Plan::active()` → `Plan::query()` memerahkan tepat test "only active plans appear" — gate ditegakkan, bukan kebetulan hijau
+- `docs/api-contract.md` §6 — baris baru di tabel "Publik" + contoh bentuk response
+- **Tidak breaking**: endpoint sepenuhnya baru, nol perubahan pada kontrak yang sudah ada
+- `composer test`: **282 passed (1007 assertions)**, naik dari 276, nol regresi. `pint`: PASS 270 berkas. Tidak ada migration. Diverifikasi juga lewat HTTP nyata: `curl http://localhost:8000/api/plans` membalas 200 tanpa token
+- Belum diuji: daftar kosong (`Plan::active()` nol baris) belum di-assert eksplisit — kemungkinannya kecil karena `is_default` selalu ada dan partial unique index menjaganya, tapi belum dibuktikan
+
+### Hasil — bagian web, selesai 2026-12-10
+
+**Status: `frontend` selesai. `qa` dan `security` independen BELUM jalan.** Pengukuran di bawah dijalankan sendiri lewat CDP terhadap build production (`bun run build` + `bun run start`), bukan dev server — `bun run dev` milik user dan tidak disentuh.
+
+**Dua keputusan user 2026-12-10**
+1. **Snap dibuka sebagai popup di halaman kita**, bukan redirect. `snap.js` dimuat dengan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`; user tidak meninggalkan flocity.id, dan yang menutup popup tetap di halaman checkout. Ini satu-satunya `"use client"` di alur pembayaran.
+2. **Halaman sukses menampilkan status lalu memuat ulang sendiri** — polling `GET /api/invoices/{ulid}` sampai status berubah, lalu berhenti, dengan batas percobaan supaya tab yang ditinggal terbuka tidak polling selamanya.
+
+**Berkas dibuat**
+- `web/app/paket/page.tsx` — halaman harga publik, server-rendered
+- `web/app/dashboard/entitas/[ulid]/langganan/page.tsx`, `langganan/checkout/page.tsx`, `langganan/selesai/page.tsx`, `langganan/actions.ts`
+- `web/app/dashboard/entitas/[ulid]/tagihan/page.tsx` + `tagihan/[invoice]/page.tsx`
+- `web/app/api/entities/[ulid]/checkout/route.ts`, `web/app/api/invoices/[ulid]/route.ts` — Route Handler, cookie httpOnly + `isSameOrigin`
+- `web/components/dashboard/plan-comparison.tsx`, `snap-checkout-button.tsx`, `subscription-status-card.tsx`, `upgrade-picker.tsx`, `downgrade-picker.tsx`, `cancel-downgrade-button.tsx`, `invoice-status-poller.tsx`
+- `web/lib/api/plans.ts`, `web/lib/api/subscriptions.ts`
+
+**Berkas diubah**: `entity-sub-nav.tsx` (tab Langganan, Tagihan), `gallery-manager.tsx`, `web/app/page.tsx` (blok harga beranda dari DB), `web/lib/api/types.ts`, `web/lib/api/client.ts`, `web/lib/api/authed-client.ts`, `web/.env.example` (+`NEXT_PUBLIC_MIDTRANS_SNAP_URL`).
+
+#### Pengukuran CDP — 20 pengukuran, semua OK
+
+Build production, 390px dan 1280px, sepuluh halaman/keadaan: `/paket`; langganan untuk entitas **aktif**, **grace**, **downgrade terjadwal**, dan **Free**; tagihan berisi dan kosong; checkout dengan dan tanpa sisa periode; sukses `pending` dan `paid`.
+
+Hasil tiap halaman: `scrollWidth` **sama persis** dengan viewport, nol emoji, nol `opacity: 0` tersangkut, nol error runtime, nol target sentuh <44px milik halaman.
+
+Satu-satunya target <44px yang tersisa adalah lima tautan nav desktop (21px) di `/paket`. **Pra-ada, bukan dibawa Tahap 8** — diverifikasi muncul sama persis di `/` dan `/direktori` yang keduanya Phase 1. Di 390px nav jadi menu mobile dan lolos. Dicatat sebagai utang Phase 1, tidak diperbaiki di sini supaya perubahannya tidak menyelinap ke tahap yang salah.
+
+#### Verifikasi perilaku, bukan hanya tampilan
+
+- **Harga ada di HTML server**: `curl /paket` → enam nominal (`Rp20.000` … `Rp1.000.000`) ada di HTML mentah, bukan hanya DOM sesudah JS. SEO terpenuhi.
+- **Tanpa rebuild**: `PUT /api/admin/plans/{ulid}` mengubah `price_monthly` jadi `27500` → `/paket` menampilkan `Rp27.500` **~30 detik** kemudian tanpa `bun run build`. `/paket` ter-render `○ Static` ber-ISR 1 menit, jadi perubahannya tertunda, bukan butuh deploy. Harga dikembalikan sesudah uji.
+- **Tiga keadaan langganan, tiga tampilan berbeda** (terbaca dari teks halaman): aktif → "Berlaku sampai 4 Januari 2027" + Ganti paket; grace → "Masa tenggang" + "Masa aktif berakhir … fitur masih berjalan …" + Perpanjang sekarang; downgrade terjadwal → "Paket Anda turun ke Basic pada 4 Januari 2027" + Batalkan penurunan. Free → "belum pernah berlangganan paket berbayar" + Lihat paket.
+- **Halaman sukses membedakan status**: `pending` → "Pembayaran sedang diproses. Untuk transfer bank atau gerai ritel, konfirmasi bisa memakan waktu beberapa …"; `paid` → "Pembayaran Rp20.000 dikonfirmasi … Paket aktif sampai …".
+- **Halaman sukses TIDAK menulis `paid`**: invoice `pending` dibuka dua kali, lalu dibaca dari DB → `status` tetap `pending`, `paid_at` tetap `NULL`.
+- **Konsekuensi upgrade dikatakan sebelum bayar**: checkout entitas yang masih punya sisa periode menampilkan "Paket Anda saat ini (Premium) masih berlaku sampai 4 Januari 2027. Membayar sekarang m…" — tanpa prorasi disebut di depan, bukan ditemukan sesudahnya.
+- **Checkout menolak paket tak dikenal**: tanpa `?plan=` → 404, bukan halaman kosong.
+- **Kunci server tidak bocor**: `grep MIDTRANS_SERVER_KEY web/` → nol hasil, termasuk di `web/.env.example`. Hanya `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` dan `NEXT_PUBLIC_MIDTRANS_SNAP_URL` yang dibaca `snap-checkout-button.tsx`.
+
+#### Temuan `unslop` dan perbaikannya
+
+| # | Temuan | Perbaikan |
+|---|---|---|
+| 1 | **Dua tombol kuning di satu halaman.** `/` dan `/paket` sama-sama membalas `["Daftar Gratis", "Pilih Premium"]` — "Daftar Gratis" milik `SiteNav` yang muncul di setiap halaman publik, lalu kartu Premium menambah yang kedua. Melanggar CLAUDE.md "satu aksen kuning per halaman"; dibawa Tahap 8, karena beranda ikut memakai `PlanComparison` | Kartu unggulan berhenti memakai `variant="accent"`. Hierarkinya tetap terbaca: ia satu-satunya ber-`border-2 border-fc-primary` + bayangan `featured` + badge "Paling populer". Terukur sesudahnya: `/`, `/paket`, `/direktori` masing-masing **satu** tombol kuning |
+| 2 | **Pita kosong besar.** Grid meregangkan keempat kartu menyamai Premium (17 fitur), jadi kartu Free yang punya satu fitur menyisakan ~600px kosong | `items-start` pada grid — kartu setinggi isinya. Tinggi sesudahnya 297/484/699/856px. Efek sampingnya disengaja dan menutup temuan kedua: keempat kartu berhenti terbaca seragam, tanda yang CLAUDE.md sebut sudah pernah terjadi |
+| 3 | **Target sentuh 36px** pada tombol `upgrade-picker` (2) dan `downgrade-picker` (1). `size="sm"` tingginya 36px; pola repo selalu memasangkannya dengan `min-h-11`, tiga tombol ini melewatkannya | `className="min-h-11"` ditambahkan. Terukur: nol target <44px milik halaman |
+| 4 | **Nominal rata kiri** di kolom Jumlah tabel tagihan. `tabular-nums` sudah ada tapi tanpa rata kanan, jadi ribuan dan puluhan ribu tidak sejajar | `text-right` pada header dan sel |
+
+Tidak ada emoji di mana pun, nol gradient dekoratif, nol bayangan hitam — tidak ada yang perlu diperbaiki di tiga hal itu.
+
+#### Catatan pengukuran yang sempat menyesatkan
+
+Satu putaran pengukuran sempat melaporkan **500** pada halaman langganan ber-downgrade terjadwal dan target 36px yang "tidak hilang sesudah diperbaiki". Keduanya **artefak**: proses `next start` lama masih memegang port 3100 dan menyajikan build sebelum perbaikan, sedangkan server baru gagal start dengan `EADDRINUSE` yang tidak terlihat karena log-nya terpisah. Sesudah proses lama dimatikan, keduanya hilang. Dicatat di sini supaya angka "500" di riwayat tidak dibaca sebagai bug yang pernah ada di kode.
+
+#### Hasil akhir
+
+- `bun run lint`: **exit 0**. `bun run build`: **exit 0**, `/paket` ter-prerender.
+- `composer test` (API, tidak disentuh tahap ini): **282 passed (1007 assertions)**. `pint`: PASS 270 berkas.
+- Data uji (1 akun, 4 entitas, 2 invoice) **dihapus permanen** sesudah pengukuran — `entities` memakai `SoftDeletes`, jadi penghapusannya lewat query builder, bukan `Model::delete()`. Diverifikasi nol sisa.
+
+#### Belum dikerjakan / belum diuji
+
+- **`qa` dan `security` independen belum jalan** untuk Tahap 8. Alur yang menyentuh uang idealnya diaudit oleh mata yang tidak menulisnya.
+- **Snap popup belum pernah dibuka sungguhan.** Tidak ada transaksi Midtrans sandbox yang ditembakkan dari UI — yang diuji baru halaman checkout sampai sebelum tombol ditekan. Butuh staging (sisa Phase 1).
+- **Polling halaman sukses belum diuji sampai status berubah** — kedua keadaan diuji statis (`pending` dan `paid` sebagai invoice terpisah), bukan satu invoice yang berubah saat halaman terbuka. Itu butuh webhook nyata, jadi staging juga.
+- Lima tautan nav desktop 21px — utang Phase 1, lihat di atas.
+- Halaman `tagihan/[invoice]` detail belum diukur CDP (daftar tagihan sudah).
+
+### Rencana (bagian web)
 
 **Berkas dibuat**
 - `web/app/paket/page.tsx` — halaman harga **publik**, server-rendered (SEO: ini halaman yang dicari orang sebelum mendaftar)

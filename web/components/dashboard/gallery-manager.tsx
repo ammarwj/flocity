@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
+import Link from "next/link";
 import { Trash2Icon, UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EntityDashboard, MediaItem } from "@/lib/api/types";
@@ -24,9 +25,18 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export function GalleryManager({ entity }: { entity: EntityDashboard }) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [pending, setPending] = useState(false);
+  /**
+   * Reaktif, bukan hanya proaktif (CLAUDE.md "Gate proaktif + reaktif").
+   * `atLimit` di bawah menyembunyikan tombol SEBELUM user mencoba
+   * (dihitung dari flag server `gallery_used`/`gallery_limit`, tidak
+   * pernah dari nama paket) — ini menangkap 403 `feature` yang server
+   * tolak REAKTIF kalau batasnya berubah di antara render dan klik
+   * (tab lain, downgrade yang baru diterapkan scheduler, dll).
+   */
+  const [limitHit, setLimitHit] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const atLimit = entity.gallery_used >= entity.gallery_limit;
+  const atLimit = limitHit || entity.gallery_used >= entity.gallery_limit;
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -48,6 +58,11 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
     setPending(false);
 
     if (!payload.ok) {
+      // 403 + `feature` = batas PAKET (bukan izin) — pesan server sudah
+      // berbahasa pemilik warung ("Paket Anda mencakup N foto..."),
+      // dan `limitHit` menukar tombol jadi pesan + tautan ke /paket
+      // alih-alih membiarkan user menekan tombol yang sama lagi.
+      if (payload.feature) setLimitHit(true);
       toast.error(payload.message ?? "Gagal mengunggah foto.");
       return;
     }
@@ -99,9 +114,21 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
         tombolnya hilang karena bug.
       */}
       {atLimit ? (
-        <p className="rounded-float bg-fc-danger-bg px-4 py-3 text-fc-body-sm text-fc-danger-cta">
-          Batas galeri paket Anda sudah tercapai.
-        </p>
+        <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
+          <p className="text-fc-body-sm text-fc-danger-cta">
+            Batas galeri paket Anda sudah tercapai. Hapus satu foto atau tingkatkan paket untuk
+            menambah lebih banyak.
+          </p>
+          {/*
+            Tautan "Tingkatkan paket" sebagai TOMBOL, bukan tautan inline
+            16px — target sentuh ≥44px (CLAUDE.md), ditemukan lewat
+            pengukuran CDP di 1280px (laporan: `h: 16` pada tautan inline
+            sebelum perbaikan ini).
+          */}
+          <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
+            Tingkatkan paket
+          </Button>
+        </div>
       ) : entity.can_upload_photo ? (
         <div>
           <input

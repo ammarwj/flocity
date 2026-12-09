@@ -245,3 +245,93 @@ export type PermissionSetResult = {
 export type PermissionClearResult = {
   data: { permission: string; cleared: true };
 };
+
+// --- Phase 2 Tahap 8: paket, checkout, langganan, invoice --------------
+
+/** `features.type` — satu fitur boolean, satu fitur angka, dua kontrol UI berbeda. */
+export type PlanFeatureType = "boolean" | "limit";
+
+/** Satu baris `plan_features`, cerminan `PlanPublicResource`/`SubscriptionHistoryResource`. */
+export type PublicPlanFeature = {
+  key: string;
+  name: string;
+  type: PlanFeatureType;
+  unit: string | null;
+  value: number | null;
+  enabled: boolean;
+};
+
+/**
+ * GET /api/plans — **publik**, tanpa token (docs/api-contract.md §6
+ * "Publik", cerminan `PlanPublicResource`). Hanya paket `is_active`.
+ * `price_yearly` nullable — paket berbayar bulanan bisa belum punya
+ * harga tahunan (`StoreCheckoutRequest::after()` menolaknya saat
+ * checkout, halaman harga tidak boleh menawarkan tombol untuk itu).
+ */
+export type PublicPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  price_monthly: number;
+  price_yearly: number | null;
+  is_default: boolean;
+  sort_order: number;
+  features: PublicPlanFeature[];
+};
+
+export type BillingPeriod = "monthly" | "yearly";
+
+/** `subscriptions.status` — dipakai untuk TAMPILAN keadaan saja, bukan
+ * untuk menghitung ulang akses (itu wewenang `FeatureResolver` di server,
+ * `gallery_limit` dkk sudah mencerminkannya). */
+export type SubscriptionStatus = "active" | "grace" | "expired" | "cancelled";
+
+/**
+ * GET /api/entities/{ulid}/subscription — cerminan `SubscriptionResource`.
+ * Field tanggal semuanya `null` kalau entitas belum pernah berlangganan
+ * (paket default/Free) — `plan` dan `gallery_limit` TETAP terisi karena
+ * paket default bukan "tidak ada paket" (docblock PHP).
+ */
+export type EntitySubscription = {
+  plan: { slug: string; name: string };
+  gallery_limit: number;
+  started_at: string | null;
+  ends_at: string | null;
+  status: SubscriptionStatus | null;
+  scheduled_plan: { slug: string; name: string } | null;
+};
+
+/** GET /api/entities/{ulid}/subscription/history — cerminan `SubscriptionHistoryResource`. */
+export type SubscriptionHistoryEntry = {
+  id: string;
+  from_plan: { slug: string; name: string } | null;
+  to_plan: { slug: string; name: string };
+  reason: "upgrade" | "downgrade" | "renewal" | "expiration" | "admin" | string;
+  changed_by: string | null;
+  created_at: string;
+};
+
+export type InvoiceStatus = "pending" | "paid" | "failed" | "expired" | "refunded";
+
+/** Cerminan `InvoiceResource` — dirender dari kolom `_snapshot`, bukan join `plans`. */
+export type Invoice = {
+  id: string;
+  number: string;
+  plan_name: string;
+  billing_period: BillingPeriod;
+  amount: number;
+  status: InvoiceStatus;
+  period_start: string;
+  period_end: string;
+  issued_at: string;
+  due_at: string;
+  paid_at: string | null;
+};
+
+/** Balasan 201 `POST /api/entities/{ulid}/checkout` (docs/api-contract.md §6). */
+export type CheckoutResult = {
+  snap_token: string;
+  redirect_url: string;
+  invoice: Invoice;
+};

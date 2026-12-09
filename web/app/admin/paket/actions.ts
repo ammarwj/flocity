@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   createAdminPlan,
   updateAdminPlan,
@@ -40,6 +40,7 @@ export async function createPlanAction(
       sort_order: formData.get("sort_order") ? Number(formData.get("sort_order")) : 0,
     });
     revalidatePath("/admin/paket");
+    updateTag("plans"); // /paket publik membaca tag ini (lib/api/plans.ts) — harus ikut berubah TANPA rebuild, read-your-own-writes (Next.js 16 updateTag).
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -66,6 +67,7 @@ export async function updatePlanAction(
       sort_order: formData.get("sort_order") ? Number(formData.get("sort_order")) : 0,
     });
     revalidatePath("/admin/paket");
+    updateTag("plans");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -94,6 +96,7 @@ export async function syncPlanFeaturesAction(
   try {
     await syncAdminPlanFeatures(ulid, rows);
     revalidatePath("/admin/paket");
+    updateTag("plans");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {

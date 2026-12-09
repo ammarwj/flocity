@@ -63,17 +63,23 @@ export async function apiFetchAuthed<T>(
   if (!res.ok) {
     let message = `Permintaan ke API gagal (${res.status}).`;
     let errors: Record<string, string[]> | undefined;
+    let feature: string | undefined;
+    let limit: number | undefined;
     try {
       const parsed = (await res.json()) as {
         message?: string;
         errors?: Record<string, string[]>;
+        feature?: string;
+        limit?: number;
       };
       if (parsed?.message) message = parsed.message;
       errors = parsed?.errors;
+      feature = parsed?.feature;
+      limit = parsed?.limit;
     } catch {
       // Badan bukan JSON — pakai message generik di atas.
     }
-    throw new ApiError(res.status, message, errors);
+    throw new ApiError(res.status, message, errors, feature, limit);
   }
 
   if (res.status === 204) return undefined as T;

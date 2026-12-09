@@ -23,4 +23,33 @@ class PublicRouteNoGuardTest extends TestCase
 
         $this->getJson('/api/entities/some-slug')->assertUnauthorized();
     }
+
+    /**
+     * Webhook Midtrans (Phase 2 Tahap 4) terdaftar SENGAJA sebagai rute
+     * publik di sini — Midtrans tidak punya token kita, dan yang
+     * mengotentikasinya adalah `signature_key` di dalam payload, bukan
+     * `auth:api`. Tanpa test ini, audit keamanan berikutnya akan
+     * membaca rute publik yang menerima uang sebagai kebocoran.
+     *
+     * Status yang di-assert adalah **422** — payload tidak dikenali
+     * (tanpa `order_id`/`transaction_status`). Yang penting: BUKAN 401.
+     * 401 di sini berarti guard global terpasang dan Midtrans tidak akan
+     * pernah bisa memberi tahu kita bahwa pelanggan sudah membayar.
+     *
+     * Pembandingnya ada di baris sebelumnya: `/api/entities/{slug}`
+     * TANPA token membalas 401 pada request yang sama-sama tanpa header
+     * `Authorization`.
+     */
+    public function test_midtrans_webhook_is_reachable_without_token(): void
+    {
+        $response = $this->postJson('/api/webhooks/midtrans', ['halo' => 'dunia']);
+
+        $response->assertStatus(422);
+
+        $this->assertNotSame(
+            401,
+            $response->status(),
+            'Rute webhook terkunci auth — Midtrans tidak akan pernah bisa mengabarkan pembayaran.'
+        );
+    }
 }

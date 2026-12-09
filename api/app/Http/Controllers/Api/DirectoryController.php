@@ -40,7 +40,7 @@ class DirectoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Entity::published()->with(['primaryCategory', 'entityVerification']);
+        $query = Entity::published()->with(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile']);
 
         if ($request->filled('q')) {
             $query->matching($request->string('q')->toString());
@@ -86,7 +86,7 @@ class DirectoryController extends Controller
     {
         $entity = Entity::published()
             ->where('slug', $slug)
-            ->with(['primaryCategory', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks'])
+            ->with(['primaryCategory', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile'])
             ->first();
 
         if ($entity) {

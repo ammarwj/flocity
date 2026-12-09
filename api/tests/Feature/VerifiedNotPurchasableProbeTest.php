@@ -126,6 +126,15 @@ class VerifiedNotPurchasableProbeTest extends TestCase
      * Hanya SATU tempat di seluruh aplikasi yang boleh menulis status
      * verifikasi. Test ini membaca kode, bukan menjalankannya — ia
      * menangkap jalur baru yang ditambahkan nanti tanpa sadar.
+     *
+     * Phase 2 Tahap 4: cakupannya diperiksa mencakup
+     * `SubscriptionActivationService` — file yang paling punya MOTIF
+     * menulis status verifikasi, karena ia satu-satunya kode yang tahu
+     * "entitas ini baru saja membayar". Lihat
+     * `test_subscription_activation_service_is_actually_scanned()` di
+     * bawah: tanpa itu, pindaian ini akan terus hijau sambil
+     * melewatkan file tersebut kalau suatu saat ia pindah direktori
+     * atau pemindainya dipersempit.
      */
     public function test_only_one_writer_of_verification_status_exists(): void
     {
@@ -160,17 +169,7 @@ class VerifiedNotPurchasableProbeTest extends TestCase
                     continue;
                 }
 
-                $writesVerificationRow =
-                    // $verification->update(...) / ->forceFill(...) / ->save()
-                    preg_match('/\$verification\w*\s*->\s*(update|forceFill|save|fill)\s*\(/', $line)
-                    // $x->entityVerification->update(...)
-                    || preg_match('/entityVerification\s*->\s*(update|forceFill|save|fill)\s*\(/', $line)
-                    // EntityVerification::create/updateOrCreate/insert
-                    || preg_match('/EntityVerification::\s*(create|updateOrCreate|insert|upsert)\s*\(/', $line)
-                    // DB::table('entity_verifications')->update/insert
-                    || preg_match('/[\'"]entity_verifications[\'"]\s*\)\s*->\s*\w*\s*\(?.*(update|insert|upsert)/', $line);
-
-                if ($writesVerificationRow) {
+                if ($this->lineWritesVerificationRow($line)) {
                     $writers[] = str_replace($appPath.'/', '', $file->getPathname());
                     break;
                 }
@@ -182,5 +181,187 @@ class VerifiedNotPurchasableProbeTest extends TestCase
             $writers,
             'Ada penulis status verifikasi di luar EntityVerificationController: '.implode(', ', $writers)
         );
+    }
+
+    /**
+     * Apakah satu baris kode MENULIS baris verifikasi?
+     *
+     * Dipisah jadi method sendiri supaya pembandingnya
+     * (`test_the_verification_detector_actually_flags_a_writer`) bisa
+     * memanggil pemindai yang SAMA yang test di atas pakai. Pemindai
+     * yang tidak punya pembanding adalah pemindai yang bisa berhenti
+     * cocok dengan apa pun tanpa ada test yang merah.
+     */
+    private function lineWritesVerificationRow(string $line): bool
+    {
+        return (bool) (
+            // $verification->update(...) / ->forceFill(...) / ->save()
+            preg_match('/\$verification\w*\s*->\s*(update|forceFill|save|fill)\s*\(/', $line)
+            // $x->entityVerification->update(...)
+            || preg_match('/entityVerification\s*->\s*(update|forceFill|save|fill)\s*\(/', $line)
+            // EntityVerification::create/updateOrCreate/insert
+            || preg_match('/EntityVerification::\s*(create|updateOrCreate|insert|upsert)\s*\(/', $line)
+            /*
+             * EntityVerification::where(…)->update([…]) — bentuk tanpa
+             * variabel `$verification` sama sekali. Terbukti LOLOS saat
+             * audit keamanan 2026-12-09 menyabotase `SubscriptionPolicy`
+             * dengan satu baris
+             * `EntityVerification::where('entity_id', …)->update(['status' => 'verified'])`:
+             * pindaian ini tetap hijau, dan 202 test juga. Jalur
+             * "verified sebagai efek samping pembayaran" paling mungkin
+             * ditulis persis seringkas itu.
+             */
+            || preg_match('/EntityVerification::\s*(where\w*|query|find\w*)\s*\(.*->\s*(update|upsert|delete)\s*\(/', $line)
+            // DB::table('entity_verifications')->update/insert
+            || preg_match('/[\'"]entity_verifications[\'"]\s*\)\s*->\s*\w*\s*\(?.*(update|insert|upsert)/', $line)
+        );
+    }
+
+    /**
+     * Pemindai di atas memang MENANDAI penulis. Tanpa ini, regex yang
+     * berhenti cocok dengan apa pun membuat
+     * `test_only_one_writer_of_verification_status_exists` hijau
+     * selamanya — termasuk saat jalur pembayaran mulai menulis
+     * `verified`.
+     *
+     * Ditambahkan audit keamanan 2026-12-09, setelah sabotase
+     * membuktikan satu bentuk penulisan lolos tanpa memerahkan satu
+     * test pun.
+     */
+    public function test_the_verification_detector_actually_flags_a_writer(): void
+    {
+        $writers = [
+            "\$verification->update(['status' => 'verified']);",
+            "\$entity->entityVerification->update(['status' => 'verified']);",
+            "EntityVerification::updateOrCreate(['entity_id' => 1], ['status' => 'verified']);",
+            "EntityVerification::where('entity_id', \$entity->id)->update(['status' => 'verified']);",
+            "DB::table('entity_verifications')->where('entity_id', 1)->update(['status' => 'verified']);",
+        ];
+
+        foreach ($writers as $line) {
+            $this->assertTrue(
+                $this->lineWritesVerificationRow($line),
+                "Pemindai tidak menandai penulis yang jelas: {$line}"
+            );
+        }
+
+        $benign = [
+            "if (\$entity->entityVerification?->status === 'verified') {",
+            '$status = $verification->status;',
+            "\$query->with('entityVerification');",
+        ];
+
+        foreach ($benign as $line) {
+            $this->assertFalse(
+                $this->lineWritesVerificationRow($line),
+                "Pemindai menandai baris yang hanya MEMBACA: {$line}"
+            );
+        }
+    }
+
+    /**
+     * Pindaian di atas benar-benar MEMBACA
+     * `SubscriptionActivationService` — ia tidak lolos karena terlewat,
+     * ia lolos karena memang tidak menulis `entity_verifications`.
+     *
+     * Dua assert, dua alasan gagal:
+     *   1. Berkasnya ada di tempat yang dijangkau pindaian.
+     *   2. Isinya tidak menyebut `entity_verifications`/
+     *      `EntityVerification` sama sekali.
+     *
+     * Yang kedua lebih keras dari yang pindaian umum tuntut (pindaian
+     * itu mencari STATEMENT TULIS), dan itu disengaja: file ini tidak
+     * punya alasan sah untuk menyentuh verifikasi bahkan untuk DIBACA.
+     * Premium ≠ Verified (PRD §8.4) — kode yang membaca status
+     * verifikasi di jalur pembayaran adalah langkah pertama menuju kode
+     * yang menuliskannya.
+     */
+    public function test_subscription_activation_service_is_actually_scanned_and_clean(): void
+    {
+        $path = base_path('app/Services/SubscriptionActivationService.php');
+
+        $this->assertFileExists(
+            $path,
+            'SubscriptionActivationService tidak ada di tempat yang dipindai — pindaian di atas hijau karena tidak membacanya.'
+        );
+
+        // Pindaian di atas berjalan atas `base_path('app')`; buktikan
+        // berkas ini benar-benar di bawahnya.
+        $this->assertStringStartsWith(base_path('app').'/', $path);
+
+        // Komentar dibuang: docblock file itu MENJELASKAN invarian ini
+        // dan menyebut nama tabelnya, dan sebuah penjelasan bukan
+        // sebuah jalur kode.
+        $code = $this->stripComments(file_get_contents($path));
+
+        $this->assertStringNotContainsString(
+            'entity_verifications',
+            $code,
+            'Jalur aktivasi pembayaran menyentuh tabel verifikasi — Verified jadi efek samping pembayaran.'
+        );
+
+        $this->assertStringNotContainsString(
+            'EntityVerification',
+            $code,
+            'Jalur aktivasi pembayaran memuat model verifikasi — Premium ≠ Verified (PRD §8.4).'
+        );
+    }
+
+    /**
+     * Phase 2 Tahap 5: `SubscriptionChangeService` (downgrade/cancel)
+     * punya MOTIF yang sama dengan `SubscriptionActivationService` — ia
+     * tahu "entitas ini baru mengubah paketnya". Pola pindaian sama
+     * persis.
+     */
+    public function test_subscription_change_service_is_actually_scanned_and_clean(): void
+    {
+        $path = base_path('app/Services/SubscriptionChangeService.php');
+
+        $this->assertFileExists(
+            $path,
+            'SubscriptionChangeService tidak ada di tempat yang dipindai.'
+        );
+
+        $this->assertStringStartsWith(base_path('app').'/', $path);
+
+        $code = $this->stripComments(file_get_contents($path));
+
+        $this->assertStringNotContainsString(
+            'entity_verifications',
+            $code,
+            'Jalur downgrade/cancel menyentuh tabel verifikasi — Verified jadi efek samping perubahan paket.'
+        );
+
+        $this->assertStringNotContainsString(
+            'EntityVerification',
+            $code,
+            'Jalur downgrade/cancel memuat model verifikasi — Premium ≠ Verified (PRD §8.4).'
+        );
+    }
+
+    /**
+     * Buang komentar/docblock lewat `token_get_all()`, bukan regex.
+     */
+    private function stripComments(string $code): string
+    {
+        $out = '';
+
+        foreach (token_get_all($code) as $token) {
+            if (is_array($token)) {
+                if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                    $out .= ' ';
+
+                    continue;
+                }
+
+                $out .= $token[1];
+
+                continue;
+            }
+
+            $out .= $token;
+        }
+
+        return $out;
     }
 }

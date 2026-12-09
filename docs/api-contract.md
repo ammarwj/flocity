@@ -90,9 +90,16 @@ API menerbitkan hasil keputusannya, bukan bahan mentah untuk dihitung ulang fron
 | `is_published` | profil tampil di direktori |
 | `verification_status` | `unverified` / `pending` / `verified` / `rejected` |
 | `can_edit`, `can_publish`, `can_upload_photo`, `can_manage_members` | hasil policy untuk pemanggil **ini** |
-| `gallery_limit`, `gallery_used` | batas paket; Phase 2 mengisinya dari `plan_features`, Phase 1 memakai nilai Free |
+| `gallery_limit`, `gallery_used` | batas paket, dibaca `FeatureResolver::limit($entity, 'gallery_max_photos')` dari `plan_features` (Phase 2 Tahap 2, 2026-12-09) — bukan lagi nilai Free tetap |
+| `plan` | `{slug, name}` — paket EFEKTIF entitas saat ini (`FeatureResolver::plan()`), dari tanggal `subscriptions.ends_at` + grace, bukan dari kolom `status` mentah. Frontend membaca `plan.slug` hanya untuk tampilan (nama paket), **tidak pernah** untuk `if (plan.slug === 'premium')` — aturan batas selalu lewat flag turunan lain (`gallery_limit`, dll), tidak pernah dihitung ulang dari nama paket ini |
+| `subscription_active` | `true` kalau entitas punya baris `subscriptions` (apa pun statusnya — aktif, grace, bahkan yang sudah lewat grace tapi baris-nya masih ada). **Bukan** flag "paket berbayar masih berlaku" — itu sudah tercermin di `gallery_limit` dkk. Dipakai UI untuk membedakan "belum pernah berlangganan" dari "pernah berlangganan" |
+| `subscription_ends_at` | tanggal akhir periode baris `subscriptions` saat ini, `null` kalau `subscription_active` `false` |
 
 Frontend **tidak pernah** menulis `if (role === 'owner')`. Role bukan wewenang — wewenang datang dari izin per-anggota (PRD §3.4), jadi satu-satunya pembaca yang benar adalah flag di atas.
+
+**Bentuk penolakan gate paket** (Phase 2 Tahap 2, docs/phase2-progress.md §0.4): upload yang melewati batas paket membalas `403` dengan body `{"message": "...", "feature": "<key>", "limit": <int>}`. Beda dari 403 izin/role polos (`{"message": "..."}` saja, tanpa `feature`) — frontend membedakan dua 403 ini dari ada-tidaknya key `feature`, bukan dari angka status. `402 Payment Required` TIDAK dipakai di mana pun.
+
+**Perubahan ini HANYA menambah field** (`plan`, `subscription_active`, `subscription_ends_at`) dan mengubah ISI `gallery_limit` (tetap integer, sebelumnya selalu bernilai batas Free) — tidak menghapus atau mengubah tipe field yang sudah ada. **Tidak breaking** bagi web yang sudah ter-deploy; web lama yang belum membaca field baru tetap jalan.
 
 ---
 
@@ -105,6 +112,9 @@ Serializer yang mengembalikan seluruh model adalah kebocoran yang menunggu (CLAU
 - kolom internal: `created_by`, `deleted_at`, `*_id` numerik
 - apa pun dari `form_submissions`
 - `platform_role_id` mentah — pakai flag `is_platform_staff`
+- **`payments.raw_response`** (Phase 2 Tahap 4) — payload gateway mentah: data VA, nomor telepon, identitas pembayar. Ia `JSONB`, jadi tidak bisa diaudit sekali lihat
+- **`payment_webhooks.*` seluruhnya** — termasuk `signature_key` dan `payload`
+- `invoices.plan_id` dan PK auto-increment invoice/payment — `InvoiceResource` mengekspos `ulid` sebagai `id` dan membaca kolom `_snapshot`
 
 ---
 
@@ -143,6 +153,68 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | GET/PUT | `/api/entities/{ulid}/links` | **A** kontak & media sosial |
 | GET/POST/DELETE | `/api/entities/{ulid}/members` | **A** butuh `entity.members.manage` |
 | PUT/DELETE | `/api/entities/{ulid}/members/{memberUlid}/permissions` | **A** owner saja (PRD §3.4) |
+| POST | `/api/entities/{ulid}/checkout` | **A** butuh `entity.subscription.manage` — Phase 2 Tahap 4. Entitas orang lain → **403**, bukan 404. Staf platform ber-`entities.manage` **juga 403**: `SubscriptionPolicy` sengaja tanpa `before()`, membelanjakan uang entitas bukan wewenang moderasi |
+
+**`POST /api/entities/{ulid}/checkout`** — body: `{"plan": "<ulid paket>", "billing_period": "monthly"|"yearly"}`. Paket dirujuk **ulid**, dan `exists` menyaring `is_active` (paket yang admin matikan tidak bisa dibeli walau klien masih menyimpan ulid-nya dari halaman harga lama → 422).
+
+> **Tidak ada field nominal di body ini, dan itu disengaja.** Tidak ada `amount`, `price`, maupun `gross_amount` — harga dibaca `InvoiceService` dari `plans` saat penerbitan, satu kali, lalu dibekukan ke invoice. Field harga di body checkout adalah cara paling langsung untuk membeli paket Premium seharga seribu rupiah; field semacam itu yang menumpang **diabaikan total** (diuji).
+
+Balasan **201**:
+
+```json
+{
+  "snap_token": "…",
+  "redirect_url": "https://app.sandbox.midtrans.com/snap/v2/vtweb/…",
+  "invoice": {
+    "id": "01J…",
+    "number": "INV-202612-0A1B2C3D4E",
+    "plan_name": "Paket Lanjutan",
+    "billing_period": "monthly",
+    "amount": 50000,
+    "status": "pending",
+    "period_start": "…", "period_end": "…",
+    "issued_at": "…", "due_at": "…", "paid_at": null
+  }
+}
+```
+
+`invoice.plan_name` dan `invoice.amount` adalah **snapshot** — dibaca dari kolom `_snapshot` invoice, tidak pernah dari join ke `plans` (PRD §2.2 aturan 10). Harga paket yang admin ubah sesudahnya **tidak** mengubah invoice ini. `plan_id`, `entity_id`, `user_id`, dan PK auto-increment tidak pernah ada di response (§3).
+
+Checkout **tidak** mengaktifkan langganan. Invoice lahir `pending` dan hanya webhook terverifikasi yang mengubahnya.
+
+### Webhook pembayaran
+
+| Method | Path | Catatan |
+|---|---|---|
+| POST | `/api/webhooks/midtrans` | **P** — publik sepenuhnya, di luar seluruh grup `auth:api`, `throttle:60,1` |
+
+> **Rute publik yang menerima uang, dan itu benar.** Midtrans tidak punya token kita; yang mengotentikasi request ini adalah `signature_key` di dalam payload — `sha512(order_id + status_code + gross_amount + server_key)`, dibandingkan `hash_equals()`. `gross_amount` masuk hash **apa adanya sebagai string** (`"20000.00"`); cast ke int/float menghasilkan hash berbeda dan menolak setiap notifikasi yang sah. Rute ini terdaftar **sengaja** sebagai publik di `PublicRouteNoGuardTest` supaya audit berikutnya tidak membacanya sebagai kebocoran.
+
+Balasan:
+
+| Keadaan | Status | Body |
+|---|---|---|
+| Tanda tangan valid, notifikasi baru | `200` | `{"message": "Notifikasi diterima."}` — job pemrosesan di-dispatch |
+| Notifikasi **kembar** (sudah pernah tiba) | `200` | `{"message": "Notifikasi sudah diterima."}` — **tanpa** dispatch ulang |
+| Tanda tangan **tidak valid** | `403` | `{"message": "Tanda tangan notifikasi tidak valid."}` — baris tetap disimpan (jejak audit), job **tidak** dijalankan |
+| Payload tak dikenali (tanpa `order_id`/`transaction_status`) | `422` | `{"message": "Notifikasi tidak dikenali."}` — **tidak** disimpan |
+
+Notifikasi kembar dibalas **200, bukan 500**: idempotensinya dari `UNIQUE (gateway, order_id, transaction_status)` di database, dan Midtrans yang menerima 500 akan mengirim lagi selamanya.
+
+Pemetaan status Midtrans → status internal, **eksplisit**, tanpa `else` yang menelan:
+
+| Midtrans | Internal | Aktivasi |
+|---|---|---|
+| `settlement`, atau `capture` + `fraud_status=accept` | `paid` | **ya** |
+| `capture` + `fraud_status=challenge` | `pending` (+ `fraud_status=challenge`) | tidak |
+| `capture` + `fraud_status=deny` | `failed` | tidak |
+| `pending` | `pending` | tidak |
+| `deny`, `cancel` | `failed` | tidak |
+| `expire` | `expired` | tidak |
+| `refund`, `partial_refund` | `refunded` | tidak (alur refund sengaja di luar Phase 2) |
+| **apa pun yang lain** | **tidak diubah** | tidak — dicatat sebagai warning |
+
+Nominal dan paket yang diaktifkan dibaca dari **invoice milik sistem**, tidak pernah dari payload. `gross_amount` payload yang **lebih kecil** dari `invoices.amount` → ditolak (`failed`), langganan tidak aktif, selisih dicatat di audit log.
 
 #### Body request — diverifikasi dari `app/Http/Requests/Entity/`, 2026-12-09
 
@@ -197,6 +269,13 @@ Tabel path di atas pernah dipakai tanpa bagian ini dan menghasilkan dua kesalaha
 | GET/POST/PUT | `/api/admin/categories` | **A** `categories.manage` |
 | GET/PUT | `/api/admin/verifications` | **A** `verifications.manage` |
 | GET | `/api/admin/audit-logs` | **A** `audit_logs.view` |
+| GET | `/api/admin/plans` | **A** `plans.view` — Phase 2 Tahap 3 |
+| POST | `/api/admin/plans` | **A** `plans.manage` |
+| PUT | `/api/admin/plans/{ulid}` | **A** `plans.manage`. `is_default = true` memindahkan default dari paket lama dalam satu transaction (`PlanConfigurationService`) |
+| PUT | `/api/admin/plans/{ulid}/features` | **A** `plans.manage`. Sync (bukan merge) seluruh `plan_features` milik paket ini — `{"features": [{"key": "...", "value": 10}]}`. Perubahan terlihat di `GET /api/entities/{ulid}` pada request berikutnya tanpa deploy (`FeatureResolver` membaca `plan_features` langsung dari DB) |
+| GET | `/api/admin/features` | **A** `plans.view` |
+| POST | `/api/admin/features` | **A** `plans.manage` |
+| PUT | `/api/admin/features/{ulid}` | **A** `plans.manage`. `key` tidak bisa diubah lewat endpoint ini |
 
 ---
 
@@ -214,9 +293,24 @@ Pencarian **hanya** menjangkau entitas terpublikasi. Query search yang lupa `pub
 
 ## 8. Audit log
 
-`AuditLog::record()` adalah penulis tunggal. Wajib dicatat beserta **aktornya**: verifikasi, perubahan role & izin, publikasi, perubahan status akun, dan nanti pembayaran & refund.
+`AuditLog::record()` adalah penulis tunggal. Wajib dicatat beserta **aktornya**: verifikasi, perubahan role & izin, publikasi, perubahan status akun, pembayaran, dan nanti refund.
 
 `actor_id` NULL hanya untuk aksi sistem, dan saat itu `actor_type` = `'system'`.
+
+Action yang ada per Phase 2 Tahap 4:
+
+| Action | Aktor | Subject | Kapan |
+|---|---|---|---|
+| `plan.created`, `plan.updated`, `plan.features.synced` | `user` | `plan` | admin mengubah paket/fitur (Tahap 3) |
+| `invoice.issued` | `user` | `invoice` | checkout — aktornya pengelola yang menekan bayar |
+| `payment.paid` | `system` | `invoice` | webhook terverifikasi, pembayaran lunas |
+| `payment.failed` | `system` | `invoice` | `deny`/`cancel`, atau `gross_amount` < invoice (`changes.rejected_reason`) |
+| `payment.expired` | `system` | `invoice` | `expire` |
+| `payment.pending` | `system` | `invoice` | `pending`, atau `capture` + fraud `challenge` |
+| `payment.refunded` | `system` | `invoice` | `refund`/`partial_refund` |
+| `subscription.activated` | `system` | `entity` | aktivasi; `changes` memuat `from_plan_id`, `to_plan_id`, `reason`, `ends_at` |
+
+Lima action `payment.*` beraktor `system` karena pemicunya webhook, bukan orang — `changed_by` di `subscription_history` juga NULL di jalur ini, dan aktornya tercatat di sini.
 
 ---
 

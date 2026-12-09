@@ -229,18 +229,24 @@ Tabel ini **tidak** punya `deleted_at` — wilayah yang dimekarkan diurus lewat 
 
 ## 5. Paket & langganan
 
-### `plans`
-`id`, `slug UNIQUE`, `name`, `description`, `price_monthly BIGINT`, `price_yearly BIGINT`, `is_active BOOLEAN`, `sort_order INT`.
+### `plans` — terpasang Phase 2 Tahap 1 (2026-12-09)
+`id`, `ulid CHAR(26) UNIQUE`, `slug UNIQUE`, `name`, `description`, `price_monthly BIGINT`, `price_yearly BIGINT NULL`, `is_active BOOLEAN`, `is_default BOOLEAN NOT NULL DEFAULT false`, `sort_order INT`, timestamps.
 
-### `features`
-`id`, `key TEXT UNIQUE`, `name`, `type TEXT CHECK ('boolean','limit')`, `unit TEXT NULL`.
+`ulid` ditambahkan karena paket muncul di URL admin dan body checkout (konvensi §Konvensi: identifier publik pada tabel yang idnya pernah muncul di API).
 
-Contoh `key`: `gallery_max_photos` (limit), `whatsapp_button` (boolean), `custom_forms` (limit), `subpages` (boolean), `no_third_party_ads` (boolean).
+`is_default` punya **partial unique index** (`CREATE UNIQUE INDEX ... WHERE is_default`): tepat satu paket boleh jadi default pada satu saat. Ini jawaban "paket mana yang dipakai entitas tanpa baris `subscriptions`" — kode bertanya `plans.is_default`, bukan `plans.slug = 'free'` (CLAUDE.md invarian "tidak ada nama paket di dalam kode", docs/phase2-progress.md §0.3).
 
-### `plan_features`
-`plan_id`, `feature_id`, `value BIGINT NULL`, `enabled BOOLEAN`, PK gabungan.
+Seeder (`PlanSeeder`): empat paket PRD §2.1 (`free`, `basic`, `advance`, `premium`), harga bulanan harfiah dari PRD. `price_yearly` = 10× `price_monthly` (keputusan user 2026-12-09, diskon setara dua bulan). Bukan daftar final — admin mengubahnya lewat dashboard Tahap 3 tanpa deploy.
 
-> **Inilah tabel yang membuat `if ($plan->name === 'premium')` tidak pernah perlu ditulis.** Kode mengenal `key`, bukan nama paket; admin mengubah batas lewat dashboard tanpa deploy (PRD §2.2 aturan 4, §9.2 aturan 12).
+### `features` — terpasang Phase 2 Tahap 1 (2026-12-09)
+`id`, `ulid CHAR(26) UNIQUE`, `key TEXT UNIQUE`, `name`, `type TEXT CHECK ('boolean','limit')`, `unit TEXT NULL`, timestamps.
+
+18 feature key awal diturunkan harfiah dari PRD §2.1 (`FeatureSeeder`): `gallery_max_photos`, `full_description`, `whatsapp_button`, `contact_form`, `basic_analytics`, `no_third_party_ads`, `custom_cover`, `catalog`, `custom_forms`, `articles`, `advanced_analytics`, `custom_cta`, `multi_category`, `subpages`, `max_managers`, `promo_features`, `category_priority`, `priority_support`. `max_managers` ada sebagai baris `features`, tapi **sengaja tidak** mendapat baris `plan_features` di paket mana pun — lihat docs/phase2-progress.md "Perlu keputusan user" poin 6.
+
+### `plan_features` — terpasang Phase 2 Tahap 1 (2026-12-09)
+`plan_id`, `feature_id`, `value BIGINT NULL`, `enabled BOOLEAN`, timestamps, PK gabungan `(plan_id, feature_id)`.
+
+> **Inilah tabel yang membuat `if ($plan->name === 'premium')` tidak pernah perlu ditulis.** Kode mengenal `key`, bukan nama paket; admin mengubah batas lewat dashboard tanpa deploy (PRD §2.2 aturan 4, §9.2 aturan 12). Penjawab tunggalnya `FeatureResolver` (Phase 2 Tahap 2, belum ditulis).
 
 ### `subscriptions`
 | Kolom | Tipe | Catatan |
@@ -272,15 +278,28 @@ Append-only. Tidak pernah di-`UPDATE` maupun di-`DELETE` (PRD §2.2 aturan 11).
 | `plan_name_snapshot` | TEXT NOT NULL | |
 | `billing_period_snapshot` | TEXT NOT NULL | |
 | `amount` | BIGINT NOT NULL | |
-| `status` | TEXT CHECK (`pending`,`paid`,`failed`,`expired`,`refunded`) | PRD §7.3 |
-| `issued_at`, `due_at`, `paid_at` | TIMESTAMPTZ | |
+| `status` | TEXT CHECK (`pending`,`paid`,`failed`,`expired`,`refunded`) | PRD §7.3. Satu-satunya penulis: `PaymentNotificationService` |
+| `period_start`, `period_end` | TIMESTAMPTZ NOT NULL | **snapshot periode** — lihat di bawah |
+| `issued_at`, `due_at`, `paid_at` | TIMESTAMPTZ | `due_at` dihitung dari `config('midtrans.payment_expiry_*')`, nilai yang sama yang dikirim Snap sebagai `custom_expiry` |
 
-> **Tiga kolom `_snapshot` adalah inti pasal PRD §2.2 aturan 10.** Invoice dirender dari kolomnya sendiri, tidak pernah dari join ke `plans`. Tanpa snapshot, admin yang menaikkan harga paket diam-diam mengubah seluruh riwayat tagihan yang sudah dibayar — dan tidak ada test yang merah karena tidak ada kode yang salah.
+`billing_period_snapshot` punya CHECK (`monthly`,`yearly`), sama seperti `subscriptions.billing_period`.
+
+`number` adalah **juga** `order_id` yang dikirim ke Midtrans — satu nilai, bukan dua. `UNIQUE`-nya karena itu bukan kosmetik: dua invoice ber-`order_id` sama membuat webhook tidak bisa menentukan mana yang dibayar. Satu-satunya penghasilnya `InvoiceService`, format `INV-{YYYYMM}-{10 char base32 ULID}` (tidak berurutan — nomor berurutan global membocorkan laju transaksi ke setiap pelanggan yang melihat invoicenya sendiri).
+
+> **Kolom snapshot adalah inti pasal PRD §2.2 aturan 10.** Invoice dirender dari kolomnya sendiri, tidak pernah dari join ke `plans`. Tanpa snapshot, admin yang menaikkan harga paket diam-diam mengubah seluruh riwayat tagihan yang sudah dibayar — dan tidak ada test yang merah karena tidak ada kode yang salah.
+
+> `period_start`/`period_end` **ditambahkan 2026-12-09** (Tahap 4, docs/phase2-progress.md "Perubahan ERD yang diperlukan"): prosa di atas sudah mewajibkan "periode pada saat transaksi" sebagai snapshot, tapi kolomnya tidak ada. Tanpanya periode invoice lama hanya bisa dihitung ulang dari `plans` — persis join yang invarian ini melarang.
+
+`plan_id` nullable `ON DELETE SET NULL` dan **tidak pernah dirender** (`InvoiceResource` membaca kolom `_snapshot`). Paket yang dihapus admin menghilangkan jejaknya, bukan merusak invoice-nya.
 
 ### `payments`
 `id`, `ulid`, `invoice_id`, `gateway TEXT DEFAULT 'midtrans'`, `gateway_order_id TEXT UNIQUE`, `gateway_transaction_id TEXT NULL`, `payment_type TEXT NULL`, `amount BIGINT`, `status TEXT CHECK (...)`, `fraud_status TEXT NULL`, `paid_at`, `raw_response JSONB`.
 
-`gateway_order_id` `UNIQUE` — satu order Midtrans satu baris.
+`gateway_order_id` `UNIQUE` — satu order Midtrans satu baris, **diperbarui** oleh notifikasi berikutnya, bukan satu baris per notifikasi. Nilainya = `invoices.number`. Notifikasi mentahnya hidup di `payment_webhooks` (append-only); tabel ini adalah keadaan **terkini** satu percobaan bayar.
+
+`status` memakai daftar nilai **persis sama** dengan `invoices.status` (keputusan Tahap 4). `challenge` sengaja **bukan** nilai `status`: `capture` + `fraud_status = 'challenge'` ditulis sebagai `status = 'pending'` + `fraud_status = 'challenge'` — satu fakta, satu kolom. Nilai status yang hanya ada di satu tabel memaksa setiap pembaca memetakan dua daftar enum.
+
+> `raw_response` berisi payload gateway **mentah** — data VA, nomor telepon, identitas pembayar. Kolom ini tidak pernah ikut ke response API mana pun (docs/api-contract.md §5). Serializer yang mengembalikan seluruh model `Payment` membocorkannya, dan `JSONB` tidak bisa diaudit sekali lihat.
 
 ### `payment_webhooks`
 `id`, `gateway`, `order_id TEXT`, `transaction_status TEXT`, `signature_key TEXT`, `payload JSONB`, `processed_at TIMESTAMPTZ NULL`, `created_at`.
@@ -290,6 +309,12 @@ Append-only. Tidak pernah di-`UPDATE` maupun di-`DELETE` (PRD §2.2 aturan 11).
 > **Idempotensi ditegakkan database, bukan `if` di aplikasi.** Midtrans mengirim notifikasi berulang sebagai perilaku normal, dan dua request yang tiba bersamaan akan lolos pemeriksaan "sudah pernah diproses?" di level aplikasi. Unique constraint tidak bisa dilewati balapan. Notifikasi kembar gagal di `INSERT`, dan kegagalan itu ditangkap sebagai "sudah diproses", bukan sebagai error.
 
 Setiap baris disimpan **sebelum** diproses, termasuk yang tanda tangannya tidak valid — itu jejak audit saat pembayaran dipersoalkan.
+
+> **Baris tak terverifikasi disimpan dengan `gateway = 'midtrans_unverified'`**, bukan `'midtrans'` (keputusan Tahap 4). Alasannya mengikat: `gateway` ikut di kunci unique, jadi notifikasi palsu yang disimpan sebagai `'midtrans'` **menempati** kunci itu — dan notifikasi SAH yang menyusul untuk order + status yang sama gagal `INSERT`, ditafsirkan "sudah diproses", lalu dilewati. Penyerang hanya perlu mengirim satu payload karangan lebih dulu untuk membuat pelanggan membayar tanpa pernah mendapat langganannya.
+
+Tanpa `updated_at` — append-only. Satu-satunya kolom yang pernah diperbarui adalah `processed_at`. Baris ber-`processed_at` NULL yang bertahan adalah alarm, bukan keadaan normal.
+
+> **`INSERT` yang gagal wajib punya savepoint.** Di PostgreSQL satu statement yang gagal membatalkan **seluruh** transaction, dan setiap query sesudahnya membalas `25P02 current transaction is aborted`. Jadi menangkap `QueryException` saja tidak cukup: tanpa `DB::transaction()` di sekelilingnya, notifikasi kembar membalas 500 — dan Midtrans yang menerima 500 mengirim lagi, selamanya. Terbukti lewat test 2026-12-09.
 
 ---
 
@@ -391,8 +416,8 @@ PRD §9.2 aturan 10, PRD §11.1. Direktori nasional tanpa index ini akan melamba
 | `entity_locations` | `(province_id, regency_id, district_id)`, `(entity_id)` |
 | `entity_members` | `(user_id)`, `(entity_id)`, `UNIQUE (entity_id, user_id)` |
 | `subscriptions` | `(status, ends_at)`, `UNIQUE (entity_id)` |
-| `invoices` | `(entity_id, issued_at DESC)`, `(status)` |
-| `payments` | `UNIQUE (gateway_order_id)` |
+| `invoices` | `(entity_id, issued_at DESC)`, `(status)`, `UNIQUE (number)` |
+| `payments` | `UNIQUE (gateway_order_id)`, `(status)` |
 | `payment_webhooks` | `UNIQUE (gateway, order_id, transaction_status)` |
 | `profile_events` | `(entity_id, occurred_at DESC)` + partisi bulanan |
 | `daily_analytics` | `UNIQUE (entity_id, date)` |
@@ -413,7 +438,7 @@ Mengikuti arah dependensi; tiap kelompok bisa di-merge sendiri.
 3. `categories`, `media_files`
 4. `entities`, `entity_slugs`, `entity_members`, `entity_details`, `entity_categories`, `entity_links`, `entity_locations`, `entity_media`, `entity_verifications`
 5. `plans`, `features`, `plan_features` + seeder
-6. `subscriptions`, `subscription_history`, `invoices`, `payments`, `payment_webhooks`
+6. `subscriptions`, `subscription_history`, `invoices`, `payments`, `payment_webhooks` — urutan nyata di repo: `…_000083_subscriptions`, `…_000084_subscription_history` (Tahap 2), lalu `…_000085_invoices`, `…_000086_payments`, `…_000087_payment_webhooks` (Tahap 4). `payments` wajib **sesudah** `invoices` (FK), `payment_webhooks` tidak punya FK ke keduanya (ia menyimpan `order_id` sebagai teks, karena notifikasi bisa menyebut order yang tidak kita kenal)
 7. `public_service_categories`, `public_services`
 8. `entity_products`, `entity_services`, `entity_articles`, `entity_forms`, `form_fields`, `form_submissions`
 9. `profile_events`, `daily_analytics`, `search_logs`

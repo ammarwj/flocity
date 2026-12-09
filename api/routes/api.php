@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
+use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
+use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
@@ -15,7 +17,10 @@ use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
+use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\RegionController;
+use App\Http\Controllers\Api\SubscriptionCheckoutController;
+use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -108,7 +113,68 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::post('/media', [EntityMediaController::class, 'store']);
     Route::delete('/media/{mediaUlid}', [EntityMediaController::class, 'destroy']);
     Route::get('/qr', [EntityQrController::class, 'show']);
+
+    /*
+     * Phase 2 Tahap 4 — checkout langganan (PRD §7.2). Gate
+     * `SubscriptionPolicy::subscribe()` (`entity.subscription.manage`)
+     * dipanggil di controller, bukan di sini. 403 untuk entitas orang
+     * lain, bukan 404 (api-contract.md §403 vs 404) — konteks dashboard,
+     * sama seperti `/media` di atas.
+     */
+    /*
+     * `throttle:10,1` ditambahkan audit keamanan 2026-12-09. Tanpa itu,
+     * 25 request berurutan dari satu owner menghasilkan 25 invoice
+     * `pending` permanen DAN 25 transaksi Snap di Midtrans — satu akun
+     * yang sah bisa jadi penguat beban ke gateway pembayaran kita
+     * sendiri dan memenuhi tabel tagihan (PRD §11.2 rate limiting).
+     * 10/menit jauh di atas perilaku manusia yang membeli langganan.
+     */
+    Route::post('/checkout', [SubscriptionCheckoutController::class, 'store'])
+        ->middleware('throttle:10,1');
+
+    /*
+     * Phase 2 Tahap 5 — lihat & jadwalkan/batalkan penurunan paket.
+     * Gate sama dengan `/checkout`: `SubscriptionPolicy::subscribe()`.
+     *
+     * `throttle:10,1` pada POST/DELETE ditambahkan audit keamanan
+     * 2026-12-09. Downgrade memang BUKAN pembayaran dan tidak memanggil
+     * Midtrans — tapi aplikasi ini TIDAK punya throttle default
+     * (`bootstrap/app.php` tidak memasang `throttle:api` ke grup `api`),
+     * jadi "cukup throttle default aplikasi" berarti tanpa batas apa
+     * pun. Terbukti lewat serangan nyata: 35 POST dalam 1 detik →
+     * 35× 200, 35 baris `subscription_history` + 35 baris `audit_logs`,
+     * nol 429. Dua tabel yang justru harus bisa dibaca saat insiden
+     * bisa dipenuhi satu owner yang sah — dan `subscription_history`
+     * adalah data yang Tahap 7 tampilkan ke user sendiri.
+     *
+     * GET sengaja TIDAK di-throttle: ia tidak menulis apa pun dan
+     * dashboard memanggilnya tiap kali halaman dibuka.
+     */
+    Route::get('/subscription', [SubscriptionController::class, 'show']);
+    Route::post('/subscription/downgrade', [SubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1');
+    Route::delete('/subscription/downgrade', [SubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1');
 });
+
+/**
+ * Notifikasi pembayaran Midtrans — PUBLIK SEPENUHNYA, di luar SEMUA
+ * grup `auth:api` (docs/phase2-progress.md Tahap 4). Midtrans tidak
+ * punya token kita; yang mengotentikasi request ini adalah
+ * `signature_key` di dalam payload, diverifikasi
+ * `MidtransSignatureVerifier` sebelum apa pun diproses.
+ *
+ * `throttle:60,1` SENDIRI, bukan limit auth: Midtrans sah mengirim
+ * beberapa notifikasi per menit (beberapa order sekaligus, plus
+ * notifikasi berulang yang memang perilaku normalnya), jadi limit 5/menit
+ * seperti endpoint login akan membuang notifikasi yang sah. 60/menit
+ * cukup longgar untuk itu dan tetap memblokir banjir payload karangan.
+ *
+ * Terdaftar sengaja sebagai rute publik di `PublicRouteNoGuardTest`
+ * supaya audit keamanan berikutnya tidak membacanya sebagai kebocoran.
+ */
+Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1');
 
 /**
  * Admin platform (docs/api-contract.md §6 "Admin platform"). Gerbang
@@ -138,4 +204,21 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
 
     Route::put('/regions/{level}/{code}', [AdminRegionController::class, 'updateName']);
+
+    /*
+     * Phase 2 Tahap 3 (docs/phase2-progress.md) — admin CRUD paket,
+     * fitur, dan batas "tanpa deploy" (PRD §2.2 aturan 4). Gate
+     * spesifik (`plans.view`/`plans.manage`) ada di `PlanPolicy`/
+     * `FeatureController`, bukan di route ini — route hanya menyaring
+     * staf platform lewat `platform.staff` di atas, sama seperti grup
+     * admin lain.
+     */
+    Route::get('/plans', [AdminPlanController::class, 'index']);
+    Route::post('/plans', [AdminPlanController::class, 'store']);
+    Route::put('/plans/{plan:ulid}', [AdminPlanController::class, 'update']);
+    Route::put('/plans/{plan:ulid}/features', [AdminPlanController::class, 'syncFeatures']);
+
+    Route::get('/features', [AdminFeatureController::class, 'index']);
+    Route::post('/features', [AdminFeatureController::class, 'store']);
+    Route::put('/features/{feature:ulid}', [AdminFeatureController::class, 'update']);
 });

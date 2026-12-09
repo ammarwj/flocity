@@ -136,13 +136,53 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | PUT | `/api/entities/{ulid}` | **A** |
 | POST | `/api/entities/{ulid}/publish` | **A** butuh `entity.publish` |
 | POST | `/api/entities/{ulid}/unpublish` | **A** |
-| GET | `/api/entities/{ulid}/qr` | **A** PNG/SVG dari URL profil stabil |
+| GET | `/api/entities/{ulid}/qr` | **A** `?format=svg` (default). **Body biner, bukan JSON** — satu-satunya di Phase 1. PNG belum bisa: `imagick` tidak ada di Dockerfile |
 | POST | `/api/entities/{ulid}/media` | **A** upload → WebP, maks 10MB, ditegakkan server |
 | DELETE | `/api/entities/{ulid}/media/{mediaUlid}` | **A** |
 | GET/PUT | `/api/entities/{ulid}/location` | **A** wilayah berjenjang + alamat |
 | GET/PUT | `/api/entities/{ulid}/links` | **A** kontak & media sosial |
 | GET/POST/DELETE | `/api/entities/{ulid}/members` | **A** butuh `entity.members.manage` |
 | PUT/DELETE | `/api/entities/{ulid}/members/{memberUlid}/permissions` | **A** owner saja (PRD §3.4) |
+
+#### Body request — diverifikasi dari `app/Http/Requests/Entity/`, 2026-12-09
+
+Tabel path di atas pernah dipakai tanpa bagian ini dan menghasilkan dua kesalahan nyata: `agree_terms` yang hilang membuat setiap pembuatan entitas gagal validasi, dan bentuk `links` yang ditebak membuat PUT-nya ditolak. Path saja bukan kontrak.
+
+```jsonc
+// POST /api/entities
+{
+  "name": "Warung Kopi Flores",
+  "category": "bisnis-dan-umkm",   // SLUG, bukan category_id
+  "short_description": "…",        // nullable, maks 500
+  "agree_terms": true              // WAJIB, dan harus `accepted`
+}
+
+// PUT /api/entities/{ulid}/links
+// `links` wajib `present` — array kosong = hapus semua, bukan "tidak diubah".
+{
+  "links": [
+    { "type": "whatsapp", "value": "628…", "label": null }
+  ]
+}
+// type ∈ phone, whatsapp, email, website, instagram, facebook, tiktok, youtube, x
+// maks 20 baris
+
+// PUT /api/entities/{ulid}/location
+// Semua nullable. Wilayah berjenjang + alamat teks; latitude/longitude
+// ADA di schema tapi tidak diterima di sini — peta ditunda ke Phase 3.
+{
+  "address": "Jl. …",
+  "province_code": "53",
+  "regency_code": "5306",
+  "district_code": null,
+  "village_code": null
+}
+
+// POST /api/entities/{ulid}/members
+// Mengundang user yang SUDAH terdaftar (`exists:users,email`). Email yang
+// belum punya akun ditolak — belum ada alur undangan ke orang baru di Phase 1.
+{ "email": "operator@contoh.id" }
+```
 
 ### Admin platform
 
@@ -193,3 +233,25 @@ Nama env yang benar (verifikasi 2026-12-08, jangan tebak ulang):
 | Web | `NEXT_PUBLIC_WEB_BASE_URL` — base URL web sendiri, untuk canonical/OG/sitemap |
 
 Kunci R2 dan server key Midtrans **tidak pernah** ada di sisi web — variabel berprefiks `NEXT_PUBLIC_` masuk bundle browser.
+
+---
+
+## 10. Siapa yang memanggil rute **A** (keputusan user 2026-12-09)
+
+Token JWT disimpan di **cookie httpOnly**, bukan `localStorage`. CLAUDE.md mewajibkan token tidak bisa dibaca script pihak ketiga, dan `localStorage` maupun `document.cookie` keduanya terbaca script mana pun yang berhasil masuk ke halaman.
+
+Akibatnya browser **tidak pernah** memanggil `api.flocity.id` untuk rute **A**. Yang memanggil adalah proses Next.js:
+
+```
+browser → POST /api/auth/masuk (Route Handler Next.js)
+            └→ POST api.flocity.id/api/auth/login
+            ←  { access_token, expires_in }
+          ← Set-Cookie: fc_at=…; HttpOnly; SameSite=Lax
+
+server component → cookies().get('fc_at')
+                 → fetch(api, { Authorization: `Bearer …` })
+```
+
+**Kontrak API tidak berubah.** API tetap hanya melihat bearer token di header, persis seperti klien lain — Next.js adalah perantara, bukan pemilik sesi. `supports_credentials` tetap `false`, dan `FRONTEND_URL` tetap satu-satunya origin yang diizinkan.
+
+Penjawab tunggalnya di web: `web/lib/auth/session.ts` (di mana token hidup) dan `web/lib/api/authed-client.ts` (satu-satunya yang mengirim `Authorization`). Keduanya `import "server-only"` — build gagal kalau salah satu terseret ke bundle browser. `web/lib/api/client.ts` adalah kebalikannya: ia **tidak pernah** mengirim `Authorization` dan hanya melayani rute **P**.

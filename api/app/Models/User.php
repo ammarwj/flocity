@@ -129,11 +129,24 @@ class User extends Authenticatable implements JWTSubject
     /**
      * Role entitas user ini pada satu entitas tertentu, atau null kalau
      * bukan anggota. Dipakai Policy, bukan query manual di controller.
+     *
+     * **Undangan yang belum diterima bukan keanggotaan.** `accepted_at`
+     * NULL berarti orang itu baru diundang dan belum menyetujui apa pun,
+     * jadi ia bukan anggota — persis aturan yang sudah dinyatakan
+     * `PermissionResolver::entityMember()`.
+     *
+     * Tanpa `whereNotNull` di sini, `EntityPolicy::view()` dan
+     * `EntityMediaPolicy::viewAny()` memulangkan true untuk baris
+     * pending, dan siapa pun yang diundang — atau yang sudah menolak —
+     * membaca draft entitas yang sengaja belum dipublikasikan. Terbukti
+     * lewat HTTP 2026-12-09: B yang tidak pernah mengklik apa pun
+     * mendapat 200 berisi nama, deskripsi, dan status draft milik A.
      */
     public function entityMembershipFor(Entity $entity): ?EntityMember
     {
         return $this->entityMembers()
             ->where('entity_id', $entity->id)
+            ->whereNotNull('accepted_at')
             ->with('entityRole')
             ->first();
     }

@@ -62,6 +62,42 @@ class AdminPlatformAccessTest extends TestCase
     }
 
     /**
+     * Yang diuji di sini adalah **middleware**-nya, bukan Policy di
+     * belakangnya.
+     *
+     * Dua test di atas meng-assert status 403 saja — dan Policy juga
+     * menjawab 403 untuk orang yang sama, jadi keduanya tetap hijau walau
+     * `EnsurePlatformStaff` dikosongkan total. Itu dibuktikan 2026-12-09:
+     * middleware diganti `return $next($request)` murni, 117 test tetap
+     * lulus. Gerbang pertama seluruh `/api/admin/*` bisa hilang di
+     * refactor tanpa satu lampu merah.
+     *
+     * Pembedanya adalah **pesan**. Middleware menolak dengan kalimatnya
+     * sendiri; Policy menolak dengan pesan generik "Anda tidak berhak
+     * melakukan tindakan ini." (bootstrap/app.php). Meng-assert kalimat
+     * middleware berarti test ini hanya bisa hijau kalau middleware-nya
+     * yang menjawab lebih dulu.
+     */
+    public function test_platform_staff_middleware_itself_rejects_before_any_policy_runs(): void
+    {
+        $outsider = User::factory()->create(['platform_role_id' => null]);
+
+        $this->actingAs($outsider)
+            ->getJson('/api/admin/users')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Hanya staf platform yang dapat mengakses area ini.');
+
+        // Endpoint tulis juga, supaya bukan kebetulan satu controller yang
+        // kebetulan tidak punya Policy di jalur GET-nya.
+        $entity = Entity::factory()->create(['status' => 'published']);
+
+        $this->actingAs($outsider)
+            ->putJson("/api/admin/entities/{$entity->ulid}/status", ['status' => 'suspended'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Hanya staf platform yang dapat mengakses area ini.');
+    }
+
+    /**
      * Admin dengan lantai sempit (hanya users.view, entities.view,
      * audit_logs.view dari seeder) vs admin yang diberi `entities.manage`
      * lewat override — endpoint SAMA (`PUT /admin/entities/{ulid}/status`).

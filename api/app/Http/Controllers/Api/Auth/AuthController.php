@@ -113,7 +113,7 @@ class AuthController extends Controller
         $user = Auth::guard('api')->user();
 
         try {
-            JWTAuth::invalidate();
+            JWTAuth::invalidate(JWTAuth::parseToken()->getToken());
         } catch (JWTException) {
             // Token sudah tidak valid/tidak ada — logout tetap dianggap berhasil.
         }
@@ -139,7 +139,7 @@ class AuthController extends Controller
     public function refresh(): JsonResponse
     {
         try {
-            $token = JWTAuth::refresh();
+            $token = JWTAuth::parseToken()->refresh();
         } catch (JWTException) {
             return response()->json(['message' => 'Token tidak valid.'], 401);
         }

@@ -151,7 +151,13 @@ class Entity extends Model
     public function scopeAccessibleBy(Builder $query, User $user): Builder
     {
         return $query->whereHas('entityMembers', function (Builder $q) use ($user): void {
-            $q->where('user_id', $user->id);
+            // `whereNotNull('accepted_at')`: undangan yang belum diterima
+            // bukan keanggotaan — aturan yang sama dengan
+            // `User::entityMembershipFor()` dan
+            // `PermissionResolver::entityMember()`. Tanpa ini, entitas
+            // draft orang lain muncul di `GET /api/entities` milik siapa
+            // pun yang kebetulan diundang.
+            $q->where('user_id', $user->id)->whereNotNull('accepted_at');
         });
     }
 
@@ -199,7 +205,16 @@ class Entity extends Model
      */
     private static function toTsQuery(string $term): string
     {
-        $words = preg_split('/\s+/', preg_replace('/[&|!:()]/', ' ', $term) ?? '') ?: [];
+        /*
+         * Daftar-hitam karakter operator TIDAK cukup: `'` dan `<`
+         * (lexeme berkutip, operator jarak `<->`) tetap lolos dan
+         * membuat `to_tsquery` melempar syntax error — 500 berisi SQL
+         * mentah, terbukti lewat `GET /api/directory?q='` 2026-12-09.
+         * Diganti daftar-putih: tiap kata disaring jadi huruf/angka/
+         * garis bawah saja, apa pun yang diketik pengguna.
+         */
+        $words = preg_split('/\s+/', $term) ?: [];
+        $words = array_map(fn ($w) => preg_replace('/[^\p{L}\p{N}_]+/u', '', $w) ?? '', $words);
         $words = array_values(array_filter($words, fn ($w) => $w !== ''));
 
         if ($words === []) {

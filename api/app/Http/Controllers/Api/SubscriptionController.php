@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Subscription\StoreDowngradeRequest;
+use App\Http\Resources\SubscriptionHistoryResource;
 use App\Http\Resources\SubscriptionResource;
 use App\Models\Entity;
 use App\Models\Plan;
+use App\Models\SubscriptionHistory;
 use App\Services\SubscriptionChangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,12 @@ use Illuminate\Http\Request;
  * permission menjawab seluruh wewenang komersial entitas secara
  * konsisten. Kalau nanti "lihat saja" perlu dipisah dari "kelola", itu
  * permission baru, bukan dipisah diam-diam di sini.
+ *
+ * `history()` (Tahap 7) memakai gate yang SAMA dengan `show()` —
+ * ditaruh di controller ini, bukan controller baru, karena isolasi dan
+ * gate-nya identik dengan `GET /subscription`, dan membuat controller
+ * terpisah untuk satu method yang membagi seluruh docblock/gate ini
+ * hanya menambah tempat untuk lupa menjaga keduanya sinkron.
  *
  * Entitas di-resolve manual dari `{ulid}`, pola yang sama dengan
  * `EntityMediaController::resolveEntity()`/`SubscriptionCheckoutController`
@@ -69,5 +77,29 @@ class SubscriptionController extends Controller
         $changes->cancelScheduledDowngrade($entity, $request->user());
 
         return (new SubscriptionResource($entity->refresh()))->response();
+    }
+
+    /**
+     * `GET /subscription/history` — riwayat perubahan paket entitas,
+     * terbaru dulu, deterministik (`created_at` lalu `id` sebagai
+     * tie-breaker — dua baris bisa punya `created_at` identik kalau
+     * ditulis dalam transaction yang sama). READ-ONLY sepenuhnya:
+     * controller ini tidak punya jalur tulis ke `subscription_history`
+     * sama sekali (penulisnya tetap `SubscriptionChangeService` Tahap 5
+     * dan scheduler Tahap 6, append-only, PRD §2.2 aturan 11).
+     */
+    public function history(string $ulid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('subscribe', $entity);
+
+        $history = SubscriptionHistory::where('entity_id', $entity->id)
+            ->with(['fromPlan', 'toPlan', 'changedBy'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20);
+
+        return SubscriptionHistoryResource::collection($history)->response();
     }
 }

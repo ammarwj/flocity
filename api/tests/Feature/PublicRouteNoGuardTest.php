@@ -25,6 +25,18 @@ class PublicRouteNoGuardTest extends TestCase
     }
 
     /**
+     * `GET /api/plans` — halaman harga publik (Phase 2 Tahap 8
+     * prasyarat, docs/api-contract.md §6). Sengaja tanpa token: orang
+     * membaca paket sebelum mendaftar. Terdaftar sengaja di sini supaya
+     * audit keamanan berikutnya membacanya sebagai publik yang
+     * disengaja, bukan kebocoran.
+     */
+    public function test_public_plans_list_is_reachable_without_token(): void
+    {
+        $this->getJson('/api/plans')->assertOk();
+    }
+
+    /**
      * Webhook Midtrans (Phase 2 Tahap 4) terdaftar SENGAJA sebagai rute
      * publik di sini — Midtrans tidak punya token kita, dan yang
      * mengotentikasinya adalah `signature_key` di dalam payload, bukan

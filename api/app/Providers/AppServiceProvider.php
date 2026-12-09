@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Policies\InvoicePolicy;
 use App\Policies\SubscriptionPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +43,17 @@ class AppServiceProvider extends ServiceProvider
          * docblock `SubscriptionPolicy`).
          */
         Gate::define('subscribe', [SubscriptionPolicy::class, 'subscribe']);
+
+        /*
+         * Phase 2 Tahap 7 — daftar invoice SATU entitas. Alasan yang
+         * sama dengan `subscribe` di atas: `viewAnyForEntity` menerima
+         * `Entity`, bukan `Invoice`, jadi penemuan policy otomatis
+         * (`Invoice` → `InvoicePolicy`) tidak pernah cocok dengan
+         * signature-nya. `view(Invoice $invoice)` di bawah TETAP lewat
+         * penemuan otomatis karena parameternya `Invoice` — hanya
+         * ability ini yang butuh pendaftaran eksplisit.
+         */
+        Gate::define('viewAnyInvoicesForEntity', [InvoicePolicy::class, 'viewAnyForEntity']);
 
         // Tautan reset password mengarah ke halaman WEB (Next.js), bukan
         // route Laravel bernama `password.reset` yang tidak ada di API

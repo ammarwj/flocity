@@ -129,12 +129,37 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | GET | `/api/directory` | **P** daftar entitas terpublikasi; `?q=`, `?category=`, `?province=`, `?regency=`, `?page=` |
 | GET | `/api/entities/{slug}/public` | **P** profil publik; 404 kalau belum dipublikasikan |
 | GET | `/api/categories` | **P** pohon kategori aktif |
+| GET | `/api/plans` | **P** daftar paket **aktif** (`Plan::active()`), terurut `sort_order` — prasyarat halaman harga publik `/paket` (Phase 2 Tahap 8). Lihat bentuk response di bawah |
 | GET | `/api/regions/provinces` | **P** |
 | GET | `/api/regions/provinces/{code}/regencies` | **P** |
 | GET | `/api/regions/regencies/{code}/districts` | **P** |
 | GET | `/api/regions/districts/{code}/villages` | **P** |
 
 > Route publik **wajib tetap terbuka tanpa token** (PRD §19 poin 3–4). Guard `auth:api` dipasang per grup, tidak pernah global — `PublicRouteNoGuardTest` menjaga ini.
+
+**`GET /api/plans`** — `PlanController` (namespace `Api`, beda dari `Api\Admin\PlanController` yang CRUD). Resource **`PlanPublicResource`**, terpisah dari `Admin\PlanResource`: identifier `id` adalah `ulid` (sama yang dipakai body `POST /api/entities/{ulid}/checkout`), **tidak** ada `is_active`, `created_at`, `updated_at`, maupun PK auto-increment. Balasan:
+
+```jsonc
+{
+  "data": [
+    {
+      "id": "01J…",
+      "slug": "lanjutan",
+      "name": "Paket Lanjutan",
+      "description": "…",
+      "price_monthly": 50000,
+      "price_yearly": 500000,
+      "is_default": false,
+      "sort_order": 1,
+      "features": [
+        { "key": "gallery_max_photos", "name": "Foto galeri", "type": "limit", "unit": "count", "value": 30, "enabled": true }
+      ]
+    }
+  ]
+}
+```
+
+`is_default` diterbitkan supaya halaman harga bisa menandai paket gratis tanpa menebak slug/nama-nya (invarian "tidak ada nama paket di dalam kode"). Paket yang admin matikan (`is_active = false`) hilang dari daftar ini, tapi entitas yang sedang berlangganan padanya **tidak** kehilangan fiturnya — `FeatureResolver` tidak disentuh oleh endpoint ini. Perubahan `plan_features` lewat `PUT /api/admin/plans/{ulid}/features` terlihat di sini pada request berikutnya tanpa restart, sama seperti jalur dashboard.
 
 ### Dashboard entitas
 
@@ -181,6 +206,21 @@ Balasan **201**:
 `invoice.plan_name` dan `invoice.amount` adalah **snapshot** — dibaca dari kolom `_snapshot` invoice, tidak pernah dari join ke `plans` (PRD §2.2 aturan 10). Harga paket yang admin ubah sesudahnya **tidak** mengubah invoice ini. `plan_id`, `entity_id`, `user_id`, dan PK auto-increment tidak pernah ada di response (§3).
 
 Checkout **tidak** mengaktifkan langganan. Invoice lahir `pending` dan hanya webhook terverifikasi yang mengubahnya.
+
+**Langganan, riwayat, dan invoice — Phase 2 Tahap 5 & 7** (belum didokumentasikan sebelumnya di bagian ini; ditambahkan sekaligus):
+
+| Method | Path | Catatan |
+|---|---|---|
+| GET | `/api/entities/{ulid}/subscription` | **A** butuh `entity.subscription.manage`. Lihat paket efektif + jadwal downgrade — Tahap 5 |
+| POST | `/api/entities/{ulid}/subscription/downgrade` | **A** sama, `throttle:10,1`. Jadwalkan downgrade (akhir periode) — Tahap 5 |
+| DELETE | `/api/entities/{ulid}/subscription/downgrade` | **A** sama, `throttle:10,1`. Batalkan downgrade terjadwal (NO-OP kalau tidak ada) — Tahap 5 |
+| GET | `/api/entities/{ulid}/subscription/history` | **A** sama, gate `SubscriptionPolicy::subscribe()`. Riwayat perubahan paket, terbaru dulu, READ-ONLY — Tahap 7 |
+| GET | `/api/entities/{ulid}/invoices` | **A** butuh `entity.subscription.manage` (gate `InvoicePolicy::viewAnyForEntity()`). Daftar invoice entitas ini — Tahap 7 |
+| GET | `/api/invoices/{ulid}` | **A** pengelola berizin di entitas invoice ITU **atau** staf platform ber-`payments.view` (`InvoicePolicy::view()`). Detail satu invoice, dirender dari kolom `_snapshot` — Tahap 7 |
+
+`GET /subscription/history` membalas array `data[]` berisi `{id, from_plan: {slug, name} | null, to_plan: {slug, name}, reason, changed_by, created_at}`. `from_plan`/`to_plan` dibaca dari `plans` **saat ini** (bukan snapshot) — nama paket di baris riwayat lama ikut berubah kalau admin mengubah nama paket, karena riwayat langganan menjawab "paket apa yang pernah dipakai", bukan "berapa yang pernah ditagih" (itu urusan invoice, yang snapshot). `reason ∈ upgrade, downgrade, renewal, expiration, admin`.
+
+`GET /invoices/{ulid}` dan `GET /entities/{ulid}/invoices` memakai `InvoiceResource` yang sama dengan body `invoice` di balasan checkout di atas — satu bentuk, dua jalan masuk. **Tidak ada** endpoint yang mengubah status invoice/payment menjadi `paid`: rute itu tidak ada sama sekali, bukan ditolak gate (CLAUDE.md "Pembayaran" — admin tidak boleh mengubah `pending` jadi `paid` tanpa bukti sah, dan prosedurnya belum ada).
 
 ### Webhook pembayaran
 
@@ -276,6 +316,8 @@ Tabel path di atas pernah dipakai tanpa bagian ini dan menghasilkan dua kesalaha
 | GET | `/api/admin/features` | **A** `plans.view` |
 | POST | `/api/admin/features` | **A** `plans.manage` |
 | PUT | `/api/admin/features/{ulid}` | **A** `plans.manage`. `key` tidak bisa diubah lewat endpoint ini |
+| GET | `/api/admin/payments` | **A** `payments.view` — Phase 2 Tahap 7 (PRD §8.6). Seluruh transaksi, terbaru dulu. `?status=` menyaring |
+| GET | `/api/admin/payments/invoices/{ulid}` | **A** `payments.view`. Detail satu invoice + seluruh percobaan bayarnya. **Tidak ada `PUT`/`PATCH` di path ini** — rute itu tidak terdaftar sama sekali, bukan ditolak gate |
 
 ---
 

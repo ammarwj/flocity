@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
+use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
@@ -17,7 +18,9 @@ use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
+use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
+use App\Http\Controllers\Api\PlanController;
 use App\Http\Controllers\Api\RegionController;
 use App\Http\Controllers\Api\SubscriptionCheckoutController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -96,6 +99,7 @@ Route::middleware('auth:api')->group(function (): void {
 Route::get('/directory', [DirectoryController::class, 'index']);
 Route::get('/entities/{slug}/public', [DirectoryController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/plans', [PlanController::class, 'index']);
 Route::get('/regions/provinces', [RegionController::class, 'provinces']);
 Route::get('/regions/provinces/{code}/regencies', [RegionController::class, 'regencies']);
 Route::get('/regions/regencies/{code}/districts', [RegionController::class, 'districts']);
@@ -155,6 +159,17 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
         ->middleware('throttle:10,1');
     Route::delete('/subscription/downgrade', [SubscriptionController::class, 'destroy'])
         ->middleware('throttle:10,1');
+
+    /*
+     * Phase 2 Tahap 7 — riwayat langganan & invoice, READ-ONLY. Gate
+     * SAMA dengan `/subscription` di atas (`SubscriptionPolicy::subscribe()`),
+     * dan `/invoices` gatenya `InvoicePolicy::viewAnyForEntity()` yang
+     * membaca permission ENTITAS yang sama (`entity.subscription.manage`)
+     * — bukan dua aturan berbeda untuk data yang berdekatan. TIDAK
+     * di-throttle: keduanya hanya GET, tidak menulis apa pun.
+     */
+    Route::get('/subscription/history', [SubscriptionController::class, 'history']);
+    Route::get('/invoices', [InvoiceController::class, 'index']);
 });
 
 /**
@@ -175,6 +190,17 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
  */
 Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])
     ->middleware('throttle:60,1');
+
+/**
+ * Detail SATU invoice (Phase 2 Tahap 7). Di LUAR grup `entities/{ulid}`
+ * di atas dengan sengaja: invoice punya identifier sendiri (`ulid`) dan
+ * dua jalan masuk yang bukan keduanya "milik satu entitas yang
+ * dipanggil dari URL" — staf platform ber-`payments.view` tidak tahu
+ * atau tidak perlu tahu `ulid` entitasnya untuk membuka invoice yang
+ * sedang diselidiki. Isolasi tetap ditegakkan `InvoicePolicy::view()`
+ * di controller, bukan oleh bentuk URL-nya.
+ */
+Route::middleware('auth:api')->get('/invoices/{ulid}', [InvoiceController::class, 'show']);
 
 /**
  * Admin platform (docs/api-contract.md §6 "Admin platform"). Gerbang
@@ -221,4 +247,16 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::get('/features', [AdminFeatureController::class, 'index']);
     Route::post('/features', [AdminFeatureController::class, 'store']);
     Route::put('/features/{feature:ulid}', [AdminFeatureController::class, 'update']);
+
+    /*
+     * Phase 2 Tahap 7 (PRD §8.6) — daftar seluruh transaksi & detail
+     * invoice untuk staf platform. Gate `payments.view`, diperiksa
+     * manual di controller (pola `AuditLogController`). SENGAJA tidak
+     * ada `PUT`/`PATCH` yang mengubah status jadi `paid` — rute itu
+     * TIDAK ADA sama sekali, bukan ditolak Policy (CLAUDE.md
+     * "Pembayaran": admin tidak boleh mengubah pending jadi paid tanpa
+     * bukti sah, dan prosedurnya belum ada).
+     */
+    Route::get('/payments', [AdminPaymentController::class, 'index']);
+    Route::get('/payments/invoices/{ulid}', [AdminPaymentController::class, 'showInvoice']);
 });

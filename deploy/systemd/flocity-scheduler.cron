@@ -1,0 +1,25 @@
+# Cron entry -- Laravel scheduler production, api.flocity.id
+#
+# Contoh resmi Laravel 13 (Context7 /laravel/docs, scheduling.md,
+# 2026-12-09): satu entry cron yang memanggil `schedule:run` setiap
+# menit; Laravel sendiri yang menentukan tugas mana yang sudah waktunya
+# jalan. WAJIB terverifikasi hidup di setiap deploy (CLAUDE.md
+# "Deployment" poin 5) -- kedaluwarsa langganan (`ExpireSubscriptions`,
+# Phase 2 Tahap 6) dan notifikasi sebelum kadaluarsa bergantung padanya.
+# Scheduler mati = seluruh langganan berbayar terlihat abadi, TANPA error
+# apa pun yang terlihat.
+#
+# Dev memakai loop 60 detik di docker-entrypoint.sh (CONTAINER_ROLE=scheduler)
+# sebagai pengganti cron, karena container tidak selalu punya cron
+# terpasang. Production memakai cron sungguhan.
+#
+# Install (sebagai user `flocity`, bukan root):
+#   crontab -e
+# lalu tempel baris di bawah, sesuaikan path.
+#
+# Verifikasi hidup sesudah tiap deploy (CLAUDE.md "Deployment" poin 5):
+#   crontab -l -u flocity | grep schedule:run
+#   tail -f /var/log/flocity/scheduler.log   # muncul baris baru setiap menit
+#   php artisan schedule:list                # dari /srv/flocity-api, daftar tugas + next run
+
+* * * * * cd /srv/flocity-api && php artisan schedule:run >> /var/log/flocity/scheduler.log 2>&1

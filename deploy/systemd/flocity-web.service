@@ -1,0 +1,33 @@
+# systemd unit -- proses Node production untuk flocity.id (Next.js)
+#
+# `bun run build` lalu `bun run start` (next start), BUKAN `bun run dev`.
+# CLAUDE.md invarian "Web dijalankan user sendiri" berlaku untuk
+# DEVELOPMENT (`bun run dev` di host, di luar Compose) -- di PRODUCTION
+# web tetap butuh proses jalan 24/7 di belakang nginx, dan itu bukan
+# development environment. Unit ini TIDAK menjalankan `bun run dev` dan
+# TIDAK dipasang ke docker-compose.yml, sesuai batasan task ini.
+#
+# Install: copy ke /etc/systemd/system/flocity-web.service, sesuaikan
+# WorkingDirectory, User, dan path `bun`, lalu:
+#   systemctl daemon-reload
+#   systemctl enable --now flocity-web
+# Setiap deploy (sesudah `bun run build`):
+#   systemctl restart flocity-web
+
+[Unit]
+Description=Flo City - Next.js production server (flocity.id)
+After=network.target
+
+[Service]
+Type=simple
+User=flocity
+Group=flocity
+WorkingDirectory=/srv/flocity-web
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/bun run start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

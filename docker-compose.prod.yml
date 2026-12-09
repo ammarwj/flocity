@@ -1,0 +1,61 @@
+# Production only. File TERPISAH dari docker-compose.yml (dev) karena
+# topologinya beda, bukan sekadar nilai env -- keputusan user 2026-12-09
+# (docs/deployment.md §4). Dipakai sebagai overlay DI ATAS
+# docker-compose.yml, tidak berdiri sendiri:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     up -d postgres redis api queue scheduler
+#
+# Compose menggabungkan sequence (termasuk `ports:`) dengan APPEND, bukan
+# replace -- diverifikasi langsung lewat `docker compose config` di versi
+# terpasang (2.22.0): tag `!override`/`!reset` tidak mengganti elemen
+# lama, hanya menambah. Konsekuensinya ditulis eksplisit di tiap service
+# di bawah supaya tidak ada yang mengasumsikan port lama hilang.
+#
+# **Web TIDAK ada di sini.** Invarian CLAUDE.md "web dijalankan user
+# sendiri" berlaku di SEMUA topologi -- production menjalankan web lewat
+# systemd (`deploy/systemd/flocity-web.service`, `bun run start`), bukan
+# lewat Compose. Jangan tambahkan service `web` di file ini.
+
+services:
+  # postgres & redis: TIDAK di-override di sini. Port
+  # "${DB_PORT:-5432}:5432" dan "${REDIS_PORT:-6379}:6379" dari
+  # docker-compose.yml tetap muncul setelah merge -- Compose tidak bisa
+  # menghapus elemen sequence lewat overlay. Ini SENGAJA bukan masalah:
+  # production menutup 5432/6379 dari internet lewat FIREWALL VPS (ufw
+  # deny ke publik, hanya 80/443 terbuka -- docs/deployment.md §5 langkah
+  # 7), bukan lewat Compose. Kalau butuh koneksi dari luar VPS untuk
+  # tooling admin (pgAdmin, dsb), pakai SSH tunnel, jangan buka port ini
+  # di firewall.
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  api:
+    container_name: flocity-api-fpm
+    environment:
+      CONTAINER_ROLE: fpm
+    env_file: ./api/.env
+    # Menambah binding PHP-FPM, BUKAN mengganti. Port 8000 dari
+    # docker-compose.yml (role dev `app`, `php artisan serve`) tetap
+    # muncul di `docker compose config` sesudah merge -- itu aman
+    # diabaikan karena CONTAINER_ROLE=fpm tidak menjalankan apa pun yang
+    # listen di 8000 (lihat docker-entrypoint.sh case `fpm`); hanya
+    # `php-fpm` di 9000 yang benar-benar listen. 127.0.0.1 di depan port
+    # membatasi binding ke localhost VPS -- nginx host bicara ke
+    # 127.0.0.1:9000, port 9000 TIDAK boleh ter-bind ke 0.0.0.0 (itu akan
+    # membuka FastCGI mentah ke internet, tanpa TLS atau validasi nginx
+    # di depannya).
+    ports:
+      - "127.0.0.1:9000:9000"
+    restart: unless-stopped
+
+  queue:
+    env_file: ./api/.env
+    restart: unless-stopped
+
+  scheduler:
+    env_file: ./api/.env
+    restart: unless-stopped

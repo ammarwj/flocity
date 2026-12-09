@@ -1,0 +1,34 @@
+# systemd unit -- queue worker production, api.flocity.id
+#
+# Laravel docs (Context7 /laravel/docs, deployment/queues.md, 2026-12-09)
+# merekomendasikan Supervisor; unit systemd ini setara untuk VPS yang
+# sudah memakai systemd sebagai init. Pilih salah satu, jangan dua-duanya.
+#
+# WAJIB di-restart setiap deploy API (CLAUDE.md "Deployment" poin 4,
+# .claude/agents/devops.md §2) -- worker yang tidak di-restart menjalankan
+# kode lama ("ProcessPaymentWebhook adalah kode baru; worker lama akan
+# gagal diam-diam", docs/phase2-progress.md §Urutan deploy langkah 5).
+#
+# Install: copy ke /etc/systemd/system/flocity-queue.service, sesuaikan
+# WorkingDirectory dan User, lalu:
+#   systemctl daemon-reload
+#   systemctl enable --now flocity-queue
+# Setiap deploy:
+#   systemctl restart flocity-queue
+#   systemctl status flocity-queue   # verifikasi aktif, bukan asumsi
+
+[Unit]
+Description=Flo City - Laravel queue worker (api.flocity.id)
+After=network.target postgresql.service redis.service
+
+[Service]
+Type=simple
+User=flocity
+Group=flocity
+WorkingDirectory=/srv/flocity-api
+ExecStart=/usr/bin/php /srv/flocity-api/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

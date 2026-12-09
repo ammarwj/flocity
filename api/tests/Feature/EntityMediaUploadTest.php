@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Models\Entity;
 use App\Models\EntityMember;
 use App\Models\EntityRole;
+use App\Models\Feature;
 use App\Models\MediaFile;
 use App\Models\Permission;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -63,6 +66,29 @@ class EntityMediaUploadTest extends TestCase
     }
 
     /**
+     * Phase 2 Tahap 2: upload galeri sekarang ter-gate
+     * `FeatureResolver::limit($entity, 'gallery_max_photos')`. Test di
+     * sini menguji konversi WebP dan ukuran berkas, bukan batas paket
+     * — beri entitas langganan dengan limit yang cukup supaya upload
+     * SAH tidak ikut ditolak 403 oleh gate paket.
+     */
+    private function givePlanWithGalleryLimit(Entity $entity, int $limit = 10): void
+    {
+        $feature = Feature::firstOrCreate(
+            ['key' => 'gallery_max_photos'],
+            ['name' => 'Jumlah foto galeri', 'type' => 'limit', 'unit' => 'foto']
+        );
+
+        $plan = Plan::factory()->create();
+        $plan->features()->attach($feature->id, ['value' => $limit, 'enabled' => true]);
+
+        Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $plan->id,
+        ]);
+    }
+
+    /**
      * Menghasilkan byte PNG valid dipadatkan sampai mendekati ukuran
      * target (default 9MB) — fixture PROGRAMATIK, bukan file besar di
      * repo. Padding ditempel SETELAH chunk PNG penuh (termasuk IEND),
@@ -89,6 +115,7 @@ class EntityMediaUploadTest extends TestCase
 
         $entity = Entity::factory()->create();
         $owner = $this->ownerFor($entity);
+        $this->givePlanWithGalleryLimit($entity);
 
         $originalBytes = $this->fakePngBytes(9 * 1024 * 1024);
         $tmp = tempnam(sys_get_temp_dir(), 'png');

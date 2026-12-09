@@ -26,6 +26,10 @@ class DatabaseSeeder extends Seeder
             RegionSeeder::class,
             CategorySeeder::class,
             PublicServiceCategorySeeder::class,
+            // Phase 2 Tahap 1: feature dulu (plan_features butuh feature_id),
+            // baru plan + plan_features (docs/phase2-progress.md Tahap 1).
+            FeatureSeeder::class,
+            PlanSeeder::class,
         ]);
 
         // Factory User sekarang memakai kolom `password_hash` sesuai

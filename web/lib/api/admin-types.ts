@@ -101,6 +101,56 @@ export type AdminRegionUpdateResult = {
 
 export type RegionLevel = "provinces" | "regencies" | "districts" | "villages";
 
+/** `features.type` — ERD §5. `value` hanya bermakna untuk `limit`;
+ * `boolean` memakai `enabled`. Dua kontrol UI berbeda, bukan satu input
+ * untuk keduanya (instruksi tugas Tahap 3 web poin 2). */
+export type FeatureType = "boolean" | "limit";
+
+/** GET/POST/PUT /api/admin/features — cerminan `Admin\FeatureResource`.
+ * Katalog feature key, terpisah dari nilainya per paket (`AdminPlanFeature`
+ * di bawah, yang hidup di `plan_features`). `key` tidak pernah diubah
+ * sesudah dibuat — `UpdateFeatureRequest` di API tidak menerima field itu. */
+export type AdminFeature = {
+  id: string;
+  key: string;
+  name: string;
+  type: FeatureType;
+  unit: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Baris `plan_features` sebagaimana disisipkan `Admin\PlanResource` ke
+ * dalam `plan.features` ketika relasinya dimuat (selalu, dari `index`
+ * dan `store`/`update`/`syncFeatures` — controller API memuat `features`
+ * di setiap balasan). */
+export type AdminPlanFeature = {
+  key: string;
+  name: string;
+  type: FeatureType;
+  unit: string | null;
+  value: number | null;
+  enabled: boolean;
+};
+
+/** GET/POST/PUT /api/admin/plans — cerminan `Admin\PlanResource`. Admin
+ * mengelola paket, harga, fitur TANPA DEPLOY (PRD §2.2 aturan 4) — tidak
+ * ada nama paket hardcode di kode manapun yang membaca tipe ini. */
+export type AdminPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  price_monthly: number;
+  price_yearly: number | null;
+  is_active: boolean;
+  is_default: boolean;
+  sort_order: number;
+  features: AdminPlanFeature[];
+  created_at: string;
+  updated_at: string;
+};
+
 /**
  * Permission platform yang bisa diberi/cabut super admin ke admin lewat
  * izin per-anggota (`PermissionSeeder` scope 'platform'). Daftar ini

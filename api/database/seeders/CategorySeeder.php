@@ -12,6 +12,15 @@ use Illuminate\Support\Str;
  * khusus: satu-satunya tile solid `#004AAD`, bukan pastel seperti yang
  * lain). `sort_order` mengikuti urutan penomoran PRD §5.2. DB::table(),
  * bukan Model.
+ *
+ * TEMUAN qa 2026-12-09 (sama pola dengan `PlanSeeder`): `Admin\CategoryController::update()`
+ * mengizinkan admin mengubah `name`, `tint`, `sort_order`, `is_active`
+ * (CLAUDE.md "daftar paket, harga, kategori, FAQ, dan nomor layanan
+ * darurat tidak hardcode"). Seeder ini sebelumnya meng-upsert
+ * KEEMPAT kolom itu setiap run — re-seed (mis. deploy yang menambah
+ * kategori baru) akan menimpa balik perubahan admin. Diperbaiki:
+ * hanya `updated_at` disentuh pada baris yang sudah ada; baris baru
+ * tetap diisi penuh.
  */
 class CategorySeeder extends Seeder
 {
@@ -49,7 +58,7 @@ class CategorySeeder extends Seeder
         DB::table('categories')->upsert(
             $rows,
             ['slug'],
-            ['name', 'tint', 'sort_order', 'is_active', 'updated_at']
+            ['updated_at']
         );
     }
 }

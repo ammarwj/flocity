@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\FeatureLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\StoreEntityMediaRequest;
 use App\Http\Resources\MediaResource;
@@ -10,6 +11,7 @@ use App\Models\EntityMedia;
 use App\Models\MediaFile;
 use App\Services\ImageConversionException;
 use App\Services\ImageConversionService;
+use App\Support\FeatureResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +60,27 @@ class EntityMediaController extends Controller
         $entity = $this->resolveEntity($ulid);
 
         $this->authorize('create', [EntityMedia::class, $entity]);
+
+        $collection = $request->validated('collection', 'gallery');
+
+        // Gate PAKET — SEBELUM konversi gambar (urutan penting: jangan
+        // konversi 9MB lalu menolaknya). Hanya `collection = gallery`
+        // yang dibatasi `gallery_max_photos`; logo/cover bukan bagian
+        // galeri (docs/phase2-progress.md §0.1, Tahap 2). Ini 403 +
+        // `feature` + `limit` (§0.4) — BEDA bentuk dari 403 izin polos
+        // di atas, yang tidak pernah menyebut `feature`.
+        if ($collection === 'gallery') {
+            $limit = FeatureResolver::limit($entity, 'gallery_max_photos');
+            $used = $entity->entityMedia()->where('collection', 'gallery')->count();
+
+            if ($used >= $limit) {
+                throw new FeatureLimitException(
+                    "Paket Anda mencakup {$limit} foto. Hapus satu foto atau tingkatkan paket untuk menambah.",
+                    'gallery_max_photos',
+                    $limit,
+                );
+            }
+        }
 
         $file = $request->file('file');
 

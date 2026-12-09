@@ -6,12 +6,15 @@ import type {
   AdminCategory,
   AdminCollection,
   AdminEntity,
+  AdminFeature,
   AdminPermissionClearResult,
   AdminPermissionSetResult,
+  AdminPlan,
   AdminRegionUpdateResult,
   AdminUser,
   AdminVerification,
   AuditLogEntry,
+  FeatureType,
   PlatformRoleSlug,
   RegionLevel,
 } from "@/lib/api/admin-types";
@@ -191,6 +194,108 @@ export async function listAuditLogs(params: {
       page: params.page ? String(params.page) : undefined,
     })}`
   );
+}
+
+// --- Paket & fitur (Phase 2 Tahap 3) ---------------------------------------
+//
+// `plans.view`/`plans.manage` — docs/api-contract.md §6. `syncPlanFeatures`
+// adalah SYNC bukan MERGE: seluruh `plan_features` milik paket itu diganti
+// oleh yang dikirim (`PlanConfigurationService::syncFeatures`), jadi
+// pemanggil wajib mengirim keadaan LENGKAP, bukan hanya baris yang berubah.
+
+export async function listAdminPlans(params: { page?: number } = {}): Promise<
+  AdminCollection<AdminPlan>
+> {
+  return apiFetchAuthed<AdminCollection<AdminPlan>>(
+    `/api/admin/plans${buildQuery({ page: params.page ? String(params.page) : undefined })}`
+  );
+}
+
+export async function createAdminPlan(input: {
+  slug: string;
+  name: string;
+  description?: string | null;
+  price_monthly: number;
+  price_yearly?: number | null;
+  is_active?: boolean;
+  is_default?: boolean;
+  sort_order?: number;
+}): Promise<AdminPlan> {
+  const res = await apiFetchAuthed<ApiResource<AdminPlan>>("/api/admin/plans", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function updateAdminPlan(
+  ulid: string,
+  input: Partial<{
+    slug: string;
+    name: string;
+    description: string | null;
+    price_monthly: number;
+    price_yearly: number | null;
+    is_active: boolean;
+    is_default: boolean;
+    sort_order: number;
+  }>
+): Promise<AdminPlan> {
+  const res = await apiFetchAuthed<ApiResource<AdminPlan>>(`/api/admin/plans/${ulid}`, {
+    method: "PUT",
+    body: input,
+  });
+  return res.data;
+}
+
+/**
+ * `PUT /admin/plans/{ulid}/features` — sync, bukan merge (lihat
+ * docblock bagian atas). `rows` wajib berisi SELURUH fitur yang paket
+ * ini punya sesudah panggilan ini, bukan hanya yang diubah.
+ */
+export async function syncAdminPlanFeatures(
+  ulid: string,
+  rows: { key: string; value?: number | null; enabled?: boolean }[]
+): Promise<AdminPlan> {
+  const res = await apiFetchAuthed<ApiResource<AdminPlan>>(
+    `/api/admin/plans/${ulid}/features`,
+    { method: "PUT", body: { features: rows } }
+  );
+  return res.data;
+}
+
+export async function listAdminFeatures(params: { page?: number } = {}): Promise<
+  AdminCollection<AdminFeature>
+> {
+  return apiFetchAuthed<AdminCollection<AdminFeature>>(
+    `/api/admin/features${buildQuery({ page: params.page ? String(params.page) : undefined })}`
+  );
+}
+
+export async function createAdminFeature(input: {
+  key: string;
+  name: string;
+  type: FeatureType;
+  unit?: string | null;
+}): Promise<AdminFeature> {
+  const res = await apiFetchAuthed<ApiResource<AdminFeature>>("/api/admin/features", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+/** `key` sengaja tidak ada di input — API menolaknya diam-diam lewat
+ * `UpdateFeatureRequest` yang tidak mendefinisikan field itu sama sekali. */
+export async function updateAdminFeature(
+  ulid: string,
+  input: Partial<{ name: string; type: FeatureType; unit: string | null }>
+): Promise<AdminFeature> {
+  const res = await apiFetchAuthed<ApiResource<AdminFeature>>(`/api/admin/features/${ulid}`, {
+    method: "PUT",
+    body: input,
+  });
+  return res.data;
 }
 
 // --- Wilayah ------------------------------------------------------------

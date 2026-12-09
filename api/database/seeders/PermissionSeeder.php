@@ -70,6 +70,17 @@ class PermissionSeeder extends Seeder
             // tebakan fase depan. Dipisah karena PRD §5.6.
             'public_services.manage' => 'Menyusun dan mengubah data layanan publik, kategori, kontak, dan lokasi',
             'public_services.publish' => 'Menerbitkan layanan publik sesudah terverifikasi (PRD §5.6)',
+            // Phase 2 Tahap 1 (docs/phase2-progress.md §"Berkas diubah").
+            // `payments.manage` TETAP tidak di-seed — refund belum punya
+            // prosedur (PRD §8.6, ERD §14 poin 7 masih terbuka).
+            'plans.view' => 'Melihat daftar paket, fitur, dan batas',
+            'plans.manage' => 'Mengubah paket, harga, fitur, dan batas (PRD §2.2 aturan 4)',
+            // Phase 2 Tahap 4. HANYA baca — PRD §8.6 melarang admin
+            // mengubah `pending` jadi `paid` tanpa bukti sah, jadi tidak
+            // ada permission tulis di sini dan `payments.manage` TETAP
+            // tidak di-seed ke role mana pun (ERD §14 poin 7, alur
+            // refund masih terbuka).
+            'payments.view' => 'Melihat transaksi pembayaran seluruh entitas (PRD §8.6)',
         ];
 
         $entityPermissions = [
@@ -78,6 +89,13 @@ class PermissionSeeder extends Seeder
             'entity.gallery.manage' => 'Mengunggah, menghapus, mengubah keterangan dan urutan foto',
             'entity.members.manage' => 'Mengelola anggota dan role pengelola entitas',
             'entity.qrcode.view' => 'Melihat dan mengunduh QR Code entitas',
+            // Phase 2 Tahap 4. Lantai role `owner` (otomatis dari
+            // `array_keys($entityPermissions)` di `$entityRoleMap`);
+            // operator TIDAK mendapatkannya kecuali owner memberinya
+            // satu per satu lewat `entity_member_permissions` —
+            // membelanjakan uang entitas bukan wewenang yang pantas
+            // ikut otomatis dengan "boleh mengelola konten".
+            'entity.subscription.manage' => 'Membeli dan mengelola langganan paket entitas',
         ];
 
         $this->upsertPermissions('platform', $platformPermissions, $now);
@@ -115,6 +133,7 @@ class PermissionSeeder extends Seeder
                 'users.view',
                 'entities.view',
                 'audit_logs.view',
+                'plans.view',
             ],
         ];
 

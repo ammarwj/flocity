@@ -6,7 +6,10 @@ use App\Models\Category;
 use App\Models\Entity;
 use App\Models\EntityMember;
 use App\Models\EntityRole;
+use App\Models\Feature;
 use App\Models\Permission;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -80,7 +83,38 @@ class UploadLimitBypassProbeTest extends TestCase
             'accepted_at' => now(),
         ]);
 
+        // Phase 2 Tahap 2: upload galeri sekarang ter-gate
+        // `FeatureResolver::limit($entity, 'gallery_max_photos')`
+        // (EntityMediaController). Probe ini menguji validasi UPLOAD
+        // (ukuran, mime, isolasi, izin), bukan batas paket — beri
+        // entitas langganan paket dengan limit yang cukup supaya
+        // satu-satu upload sah di probe ini tidak ikut ditolak 403
+        // oleh gate paket yang bukan subjek pengujiannya.
+        $this->givePlanWithGalleryLimit($entity, 10);
+
         return [$user, $entity];
+    }
+
+    /**
+     * Beri entitas langganan aktif ber-`gallery_max_photos = $limit`,
+     * supaya `FeatureResolver::plan()` (Tahap 2) tidak jatuh ke paket
+     * default (yang `gallery_max_photos`-nya 0 di seeder/fallback) saat
+     * probe ini mengirim upload yang SAH.
+     */
+    private function givePlanWithGalleryLimit(Entity $entity, int $limit): void
+    {
+        $feature = Feature::firstOrCreate(
+            ['key' => 'gallery_max_photos'],
+            ['name' => 'Jumlah foto galeri', 'type' => 'limit', 'unit' => 'foto']
+        );
+
+        $plan = Plan::factory()->create(['slug' => 'probe-'.Str::random(8)]);
+        $plan->features()->attach($feature->id, ['value' => $limit, 'enabled' => true]);
+
+        Subscription::factory()->active()->create([
+            'entity_id' => $entity->id,
+            'plan_id' => $plan->id,
+        ]);
     }
 
     /**

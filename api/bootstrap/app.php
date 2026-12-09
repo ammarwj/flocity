@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\FeatureLimitException;
 use App\Http\Middleware\EnsurePlatformStaff;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -114,5 +115,20 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'message' => 'Data yang diminta tidak ditemukan.',
             ], 404);
+        });
+
+        /*
+         * 403 + `feature` + `limit` — bentuk khusus gate PAKET
+         * (docs/phase2-progress.md §0.4). Beda dari 403 izin/role polos
+         * di atas: body ini SELALU menyebut `feature`, body izin TIDAK
+         * PERNAH menyebutnya. Frontend membedakan dua 403 ini dari
+         * ada-tidaknya key itu, bukan dari angka status.
+         */
+        $exceptions->render(function (FeatureLimitException $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json($e->toArray(), 403);
         });
     })->create();

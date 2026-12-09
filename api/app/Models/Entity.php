@@ -124,6 +124,17 @@ class Entity extends Model
     }
 
     /**
+     * ERD §5 `subscriptions` — satu baris per entitas. Entitas tanpa
+     * baris di sini memakai paket default (`plans.is_default`), lihat
+     * `FeatureResolver`. Relasi ini TIDAK menjawab "paket efektif" —
+     * itu pekerjaan `FeatureResolver`, bukan Eloquent accessor di sini.
+     */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
+    }
+
+    /**
      * Konteks PUBLIK — siapapun boleh panggil, tidak menyaring
      * keanggotaan sama sekali. Dipakai direktori & profil publik.
      * Lihat CLAUDE.md "setiap akses ke data entitas tersaring

@@ -7,6 +7,7 @@ use App\Http\Resources\Admin\PaymentAdminResource;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\QueryParam;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -46,8 +47,8 @@ class PaymentController extends Controller
 
         $query = Payment::query()->with('invoice')->orderByDesc('created_at');
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+        if ($status = QueryParam::string($request, 'status')) {
+            $query->where('status', $status);
         }
 
         return PaymentAdminResource::collection($query->paginate(20));

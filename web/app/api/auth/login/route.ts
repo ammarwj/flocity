@@ -3,6 +3,7 @@ import { postAuthApi } from "@/lib/auth/auth-api";
 import { writeSession } from "@/lib/auth/session";
 import type { AuthTokenResponse } from "@/lib/api/types";
 import { isSameOrigin } from "@/lib/auth/same-origin";
+import { extractClientIp, forwardedForHeader } from "@/lib/client-ip";
 
 /**
  * POST /api/auth/login (Route Handler Next.js, BUKAN endpoint Laravel).
@@ -23,7 +24,11 @@ export async function POST(request: Request) {
 
   const body = await request.json();
 
-  const result = await postAuthApi<AuthTokenResponse>("/api/auth/login", body);
+  const result = await postAuthApi<AuthTokenResponse>(
+    "/api/auth/login",
+    body,
+    forwardedForHeader(extractClientIp(request.headers))
+  );
 
   if (!result.ok) {
     if (result.status === 429) {

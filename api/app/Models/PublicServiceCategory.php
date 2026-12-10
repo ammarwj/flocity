@@ -10,7 +10,14 @@ class PublicServiceCategory extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['slug', 'name', 'icon', 'sort_order'];
+    protected $fillable = ['slug', 'name', 'icon', 'sort_order', 'is_emergency'];
+
+    protected function casts(): array
+    {
+        return [
+            'is_emergency' => 'boolean',
+        ];
+    }
 
     public function getRouteKeyName(): string
     {

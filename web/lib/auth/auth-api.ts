@@ -22,13 +22,27 @@ function getApiBaseUrl(): string {
   return baseUrl;
 }
 
-export async function postAuthApi<T>(path: string, body: unknown): Promise<AuthApiResult<T>> {
+/**
+ * `extraHeaders` — audit `security` Phase 3 (temuan 2): Route Handler
+ * pemanggil WAJIB menyelipkan `X-Forwarded-For` di sini lewat
+ * `forwardedForHeader(extractClientIp(request.headers))`
+ * (`lib/client-ip.ts`), supaya limiter `auth-login`/`auth-password-forgot`/
+ * `auth-password-reset` di API (`Limit::by($request->ip())`) melihat IP
+ * pengunjung sungguhan, bukan IP proses Next.js — tanpa ini SATU
+ * pengunjung memakai limit membuat SEMUA pengunjung lain ikut 429.
+ */
+export async function postAuthApi<T>(
+  path: string,
+  body: unknown,
+  extraHeaders: Record<string, string> = {}
+): Promise<AuthApiResult<T>> {
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "POST",
     cache: "no-store",
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
+      ...extraHeaders,
     },
     body: JSON.stringify(body),
   });

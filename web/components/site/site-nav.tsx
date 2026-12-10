@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 const navLinks = [
   { href: "#direktori", label: "Direktori" },
-  { href: "#layanan", label: "Layanan Publik" },
+  { href: "/layanan", label: "Layanan Publik" },
   { href: "#event", label: "Event" },
   { href: "#paket", label: "Paket" },
   { href: "#faq", label: "Bantuan" },

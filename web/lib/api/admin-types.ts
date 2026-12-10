@@ -6,7 +6,13 @@
  * tidak bertabrakan dengan agent frontend lain yang memegang file itu.
  */
 
-import type { ApiPaginationMeta, VerificationStatus } from "@/lib/api/types";
+import type {
+  ApiPaginationMeta,
+  OperatingHours,
+  PublicServiceCategorySummary,
+  PublicServiceRegion,
+  VerificationStatus,
+} from "@/lib/api/types";
 
 /** Dua role platform saja (CLAUDE.md "role platform dan role entitas
  * adalah dua sumbu terpisah") — tidak ada "content_operator" atau
@@ -159,6 +165,113 @@ export type AdminPlan = {
  * Dikelompokkan sesuai docblock `PermissionSeeder`; kalau seeder berubah,
  * daftar ini ikut diperbarui.
  */
+/**
+ * GET/POST/PUT /api/admin/public-services, GET /.../{ulid} — cerminan
+ * `Admin\PublicServiceResource` (docs/phase3-progress.md Tahap 3).
+ * Tambahan dari `PublicService` publik (`lib/api/types.ts`):
+ * `is_published`, `verified_by` sebagai NAMA (bukan id), timestamp.
+ * `canonical_slug` TIDAK ada di sini — itu hanya relevan di jalur
+ * publik (redirect slug lama, §0.11); dashboard admin selalu memakai
+ * `ulid` sebagai identifier tulis, tidak pernah slug.
+ *
+ * `source`/`last_verified_at` nullable DI SINI (berbeda dari tipe
+ * publik yang mewajibkannya) — draft yang belum layak terbit memang
+ * boleh kosong; `isEligibleForPublishing()` di server yang menegakkan
+ * keduanya wajib terisi SEBELUM `publish` berhasil, bukan tipe ini.
+ */
+export type AdminPublicService = {
+  ulid: string;
+  slug: string;
+  name: string;
+  category: PublicServiceCategorySummary | null;
+  description: string | null;
+  phone: string;
+  alt_phones: string[] | null;
+  address: string | null;
+  region: PublicServiceRegion;
+  operating_hours: OperatingHours | null;
+  source: string | null;
+  last_verified_at: string | null;
+  is_published: boolean;
+  verified_by: string | null;
+  /**
+   * Kenyamanan UI SAJA — `Admin\PublicServiceResource` docblock:
+   * "dashboard admin pakai ini untuk sembunyikan/nonaktifkan tombol
+   * Terbitkan, BUKAN gerbang baru". Sumbernya
+   * `hasPlatformPermission('public_services.publish')`, mekanisme SAMA
+   * dengan `PublicServicePolicy::publish` — bukan logika kedua yang bisa
+   * bersilang. Server tetap menolak `POST .../publish` lewat policy
+   * terlepas dari apa yang field ini katakan; klien yang berbohong (flag
+   * disabotase) masih ditangkap jalur reaktif 403 yang sudah ada.
+   */
+  can_publish: boolean;
+  /**
+   * Audit `qa` 2026-12-10: `PublicServicePolicy::view()` sekarang
+   * longgar (`manage` ATAU `publish`), jadi admin `publish`-only BISA
+   * membuka halaman ini tanpa boleh menulis datanya — `can_manage`
+   * membedakan "boleh melihat" dari "boleh mengubah". Kenyamanan UI
+   * saja, sama pola dengan `can_publish`: `PUT`/`DELETE` tetap ditolak
+   * server (`PublicServicePolicy::update()`/`destroy()`, permission
+   * `manage` saja) terlepas dari apa yang field ini katakan.
+   */
+  can_manage: boolean;
+  /** `PublicService::isEligibleForPublishing()` — `source` DAN `last_verified_at` terisi. */
+  is_eligible_for_publishing: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * Body POST/PUT `/api/admin/public-services[/{ulid}]` — cerminan
+ * `StoreRequest`/`UpdateRequest`. SENGAJA tidak punya `is_published`,
+ * `last_verified_at`, `verified_by` — ketiganya tidak dikenal Form
+ * Request manapun di API (§0.1); mengirimnya di sini tidak berbuat
+ * apa-apa, bukan ditolak diam-diam.
+ */
+export type AdminPublicServiceInput = {
+  name: string;
+  category: string;
+  description?: string | null;
+  phone: string;
+  alt_phones?: string[] | null;
+  address?: string | null;
+  source?: string | null;
+  operating_hours?: OperatingHours | null;
+  province_code?: string | null;
+  regency_code?: string | null;
+  district_code?: string | null;
+  village_code?: string | null;
+};
+
+/**
+ * `public_service_reports.status` — dua yang BOLEH ditulis admin
+ * (`PublicServiceReportService::ALLOWED_STATUSES`), satu nilai default
+ * dari migration (`'pending'`). Daftar tertutup, cerminan API — jangan
+ * tambah nilai di sini tanpa menambahkannya di server dulu.
+ */
+export type PublicServiceReportStatus = "pending" | "resolved" | "rejected";
+
+/**
+ * GET /api/admin/public-service-reports[/{ulid}] — cerminan
+ * `Admin\PublicServiceReportResource` (docs/phase3-progress.md Tahap 6).
+ * TIDAK ADA bentuk publik dari tipe ini — laporan memuat data pribadi
+ * pelapor (UU PDP, CLAUDE.md "data formulir hanya untuk pengelola
+ * berizin"), jadi tipe ini hanya dipakai di `app/admin/laporan-layanan/**`.
+ */
+export type AdminPublicServiceReport = {
+  ulid: string;
+  public_service: { ulid: string; slug: string; name: string } | null;
+  issue_type: string;
+  message: string;
+  reporter_name: string | null;
+  reporter_contact: string | null;
+  status: PublicServiceReportStatus;
+  handled_by: string | null;
+  handled_at: string | null;
+  admin_note: string | null;
+  created_at: string;
+};
+
 export const PLATFORM_PERMISSIONS: { slug: string; label: string }[] = [
   { slug: "users.view", label: "Melihat pengguna" },
   { slug: "users.manage", label: "Mengubah status akun" },

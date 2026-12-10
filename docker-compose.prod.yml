@@ -19,14 +19,25 @@
 
 services:
   # postgres & redis: TIDAK di-override di sini. Port
-  # "${DB_PORT:-5432}:5432" dan "${REDIS_PORT:-6379}:6379" dari
-  # docker-compose.yml tetap muncul setelah merge -- Compose tidak bisa
-  # menghapus elemen sequence lewat overlay. Ini SENGAJA bukan masalah:
-  # production menutup 5432/6379 dari internet lewat FIREWALL VPS (ufw
-  # deny ke publik, hanya 80/443 terbuka -- docs/deployment.md §5 langkah
-  # 7), bukan lewat Compose. Kalau butuh koneksi dari luar VPS untuk
-  # tooling admin (pgAdmin, dsb), pakai SSH tunnel, jangan buka port ini
-  # di firewall.
+  # "127.0.0.1:${DB_PORT:-5432}:5432" dan "127.0.0.1:${REDIS_PORT:-6379}:6379"
+  # dari docker-compose.yml tetap muncul setelah merge -- Compose tidak bisa
+  # menghapus elemen sequence lewat overlay, hanya menambah.
+  #
+  # DIPERBAIKI audit qa Phase 3 2026-12-10: draf sebelumnya menulis bind
+  # polos "${DB_PORT:-5432}:5432" (= 0.0.0.0 di VPS) dan mengandalkan
+  # FIREWALL VPS (ufw) sendirian untuk menutupnya dari internet. Itu TIDAK
+  # cukup -- Docker menulis rule iptables untuk port yang dipublish di
+  # chain miliknya sendiri, dievaluasi SEBELUM chain INPUT ufw, sehingga
+  # `ufw deny 5432/tcp` TIDAK memblokir koneksi ke port yang di-publish
+  # Docker (gotcha Docker+ufw yang sudah dikenal luas; perlu ufw-docker
+  # atau setup iptables tambahan yang tidak dipasang di sini). Sekarang
+  # `docker-compose.yml` sendiri membatasi bind ke `127.0.0.1` di level
+  # socket -- berlaku sama persis di dev dan production tanpa butuh
+  # override apa pun di file ini, dan tidak bergantung pada firewall
+  # dikonfigurasi benar. Firewall VPS (docs/deployment.md §5 langkah 7)
+  # tetap dipasang sebagai lapis kedua, bukan satu-satunya lapis. Kalau
+  # butuh koneksi dari luar VPS untuk tooling admin (pgAdmin, dsb), pakai
+  # SSH tunnel ke 127.0.0.1:5432 di VPS, jangan ubah bind ini ke 0.0.0.0.
   postgres:
     restart: unless-stopped
 
@@ -43,11 +54,14 @@ services:
     # muncul di `docker compose config` sesudah merge -- itu aman
     # diabaikan karena CONTAINER_ROLE=fpm tidak menjalankan apa pun yang
     # listen di 8000 (lihat docker-entrypoint.sh case `fpm`); hanya
-    # `php-fpm` di 9000 yang benar-benar listen. 127.0.0.1 di depan port
-    # membatasi binding ke localhost VPS -- nginx host bicara ke
-    # 127.0.0.1:9000, port 9000 TIDAK boleh ter-bind ke 0.0.0.0 (itu akan
-    # membuka FastCGI mentah ke internet, tanpa TLS atau validasi nginx
-    # di depannya).
+    # `php-fpm` di 9000 yang benar-benar listen. Lagipula sejak audit qa
+    # Phase 3 2026-12-10, port 8000 di docker-compose.yml sendiri sudah
+    # dibatasi ke 127.0.0.1 -- jadi walau sesuatu suatu saat listen di
+    # situ, ia bukan tercapai dari internet. 127.0.0.1 di depan port 9000
+    # di bawah membatasi binding PHP-FPM ke localhost VPS dengan alasan
+    # yang sama -- nginx host bicara ke 127.0.0.1:9000, port 9000 TIDAK
+    # boleh ter-bind ke 0.0.0.0 (itu akan membuka FastCGI mentah ke
+    # internet, tanpa TLS atau validasi nginx di depannya).
     ports:
       - "127.0.0.1:9000:9000"
     restart: unless-stopped

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UpdateEntityStatusRequest;
 use App\Http\Resources\Admin\AdminEntityResource;
 use App\Models\AuditLog;
 use App\Models\Entity;
+use App\Support\QueryParam;
 use Illuminate\Http\Request;
 
 /**
@@ -28,8 +29,8 @@ class EntityController extends Controller
 
         $query = Entity::query()->with(['primaryCategory', 'entityVerification']);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+        if ($status = QueryParam::string($request, 'status')) {
+            $query->where('status', $status);
         }
 
         return AdminEntityResource::collection($query->paginate(20));

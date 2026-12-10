@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
+use App\Support\TsQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -215,7 +216,7 @@ class Entity extends Model
             return $query;
         }
 
-        $tsQuery = self::toTsQuery($term);
+        $tsQuery = TsQuery::toTsQuery($term);
 
         return $query->where(function (Builder $q) use ($term, $tsQuery): void {
             if ($tsQuery !== '') {
@@ -229,31 +230,10 @@ class Entity extends Model
         });
     }
 
-    /**
-     * Ubah input pengguna bebas jadi query `to_tsquery` yang aman:
-     * setiap kata digabung `&` (AND), karakter yang bisa diartikan
-     * operator tsquery (`&`, `|`, `!`, `:`, `(`, `)`) dibuang supaya
-     * pengguna yang mengetik simbol tidak membuat `to_tsquery`
-     * melempar syntax error (yang akan jadi 500, bukan hasil kosong).
+    /*
+     * Sanitasi `to_tsquery` DIPINDAHKAN ke `App\Support\TsQuery::toTsQuery()`
+     * (docs/phase3-progress.md §0.6, Tahap 2) — satu pemilik, dipakai
+     * juga oleh `PublicService::scopeMatching()`. Jangan tulis salinan
+     * kedua di sini.
      */
-    private static function toTsQuery(string $term): string
-    {
-        /*
-         * Daftar-hitam karakter operator TIDAK cukup: `'` dan `<`
-         * (lexeme berkutip, operator jarak `<->`) tetap lolos dan
-         * membuat `to_tsquery` melempar syntax error — 500 berisi SQL
-         * mentah, terbukti lewat `GET /api/directory?q='` 2026-12-09.
-         * Diganti daftar-putih: tiap kata disaring jadi huruf/angka/
-         * garis bawah saja, apa pun yang diketik pengguna.
-         */
-        $words = preg_split('/\s+/', $term) ?: [];
-        $words = array_map(fn ($w) => preg_replace('/[^\p{L}\p{N}_]+/u', '', $w) ?? '', $words);
-        $words = array_values(array_filter($words, fn ($w) => $w !== ''));
-
-        if ($words === []) {
-            return '';
-        }
-
-        return implode(' & ', array_map(fn ($w) => $w.':*', $words));
-    }
 }

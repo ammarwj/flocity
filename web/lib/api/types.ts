@@ -335,3 +335,78 @@ export type CheckoutResult = {
   redirect_url: string;
   invoice: Invoice;
 };
+
+// --- Phase 3 Tahap 4: layanan publik -----------------------------------
+
+/**
+ * GET /api/public-services/categories — cerminan `PublicServiceCategoryResource`.
+ * `icon` adalah nama ikon kebab-case bebas (mis. "ambulance",
+ * "alert-triangle") yang diatur admin (PRD §5.2/§8.7) — DIPETAKAN ke
+ * komponen lucide-react secara dinamis lewat `lib/icons.ts`, TIDAK
+ * PERNAH dicocokkan ke daftar slug/nama kategori hardcode. `is_emergency`
+ * adalah satu-satunya cara halaman darurat mengenali kategori darurat
+ * (docs/phase3-progress.md §0.8) — jangan cocokkan `slug` di sini.
+ */
+export type PublicServiceCategory = {
+  slug: string;
+  name: string;
+  icon: string | null;
+  sort_order: number;
+  is_emergency: boolean;
+};
+
+/** Bentuk `category` yang menumpang di `PublicServiceResource` — tanpa `is_emergency`/`sort_order`. */
+export type PublicServiceCategorySummary = Pick<PublicServiceCategory, "slug" | "name" | "icon">;
+
+export type PublicServiceRegionNode = { code: string; name: string } | null;
+
+/** Wilayah berjenjang layanan publik — kode+nama saja, tidak pernah id numerik. */
+export type PublicServiceRegion = {
+  province: PublicServiceRegionNode;
+  regency: PublicServiceRegionNode;
+  district: PublicServiceRegionNode;
+  village: PublicServiceRegionNode;
+};
+
+export type OperatingHoursSlot = { open: string; close: string } | null;
+
+/** Bentuk `operating_hours` jsonb — divalidasi server (docs/phase3-progress.md Tahap 3), bukan di sini. */
+export type OperatingHours = Partial<
+  Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", OperatingHoursSlot>
+> & { always_open?: boolean };
+
+/**
+ * GET /api/public-services, GET /api/public-services/{slugOrUlid} —
+ * cerminan `PublicServiceResource`. PUBLIK, anonim, tanpa gate paket
+ * (docs/phase3-progress.md §0.3, §0.7).
+ *
+ * `source` dan `last_verified_at` WAJIB terisi untuk setiap baris yang
+ * API kembalikan di sini — `isEligibleForPublishing()` menegakkannya
+ * sebelum `is_published` bisa `true` (§0.1, §0.9). Tanggal tua TETAP
+ * ditampilkan apa adanya, tidak pernah disembunyikan (§0.10) — jangan
+ * tulis logika yang menyaring berdasarkan umurnya di web.
+ *
+ * `canonical_slug` nilainya SAMA dengan `slug` — keduanya slug AKTIF
+ * model yang ditemukan. Perbandingannya baru berarti kalau dibandingkan
+ * dengan slug yang ADA DI URL permintaan (lihat
+ * `app/layanan/[slug]/page.tsx`): kalau beda, URL itu slug lama dan web
+ * yang memutuskan redirect 308 — API sendiri tidak redirect (§0.11).
+ *
+ * TIDAK PERNAH ADA di sini: id numerik, `verified_by`, timestamp
+ * internal, `is_published`, `latitude`/`longitude`.
+ */
+export type PublicService = {
+  ulid: string;
+  slug: string;
+  canonical_slug: string;
+  name: string;
+  category: PublicServiceCategorySummary | null;
+  description: string | null;
+  phone: string;
+  alt_phones: string[] | null;
+  address: string | null;
+  region: PublicServiceRegion;
+  operating_hours: OperatingHours | null;
+  source: string;
+  last_verified_at: string;
+};

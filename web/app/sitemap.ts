@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { getAllPublishedEntities } from "@/lib/api/directory";
+import { getAllPublicServices } from "@/lib/api/public-services";
 
 function getWebBaseUrl(): string {
   const baseUrl = process.env.NEXT_PUBLIC_WEB_BASE_URL;
@@ -24,11 +25,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   cacheTag("sitemap");
 
   const baseUrl = getWebBaseUrl();
-  const entities = await getAllPublishedEntities();
+  const [entities, services] = await Promise.all([
+    getAllPublishedEntities(),
+    getAllPublicServices(),
+  ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "daily", priority: 1 },
     { url: `${baseUrl}/direktori`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${baseUrl}/layanan`, changeFrequency: "daily", priority: 0.8 },
+    // Layanan darurat adalah halaman yang paling sering dicari lewat
+    // Google saat panik (brief Tahap 4) — priority tertinggi setelah
+    // beranda.
+    { url: `${baseUrl}/layanan/darurat`, changeFrequency: "daily", priority: 0.9 },
   ];
 
   const entityEntries: MetadataRoute.Sitemap = entities.map((entity) => ({
@@ -38,5 +47,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...entityEntries];
+  // `last_verified_at` sebagai `lastModified` — layanan yang baru
+  // diverifikasi admin memang "berubah" dari sudut pandang crawler,
+  // walau nama/alamatnya sama (§0.9, §0.10: tanggal verifikasi
+  // ditampilkan, bukan disembunyikan).
+  const serviceEntries: MetadataRoute.Sitemap = services.map((service) => ({
+    url: `${baseUrl}/layanan/${service.slug}`,
+    lastModified: service.last_verified_at,
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
+  return [...staticEntries, ...entityEntries, ...serviceEntries];
 }

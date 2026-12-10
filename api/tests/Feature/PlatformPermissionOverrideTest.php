@@ -42,8 +42,8 @@ class PlatformPermissionOverrideTest extends TestCase
                 'sort_order' => 0,
             ])->id,
             'name' => 'Ambulans Kota',
+            'slug' => 'ambulans-kota-'.uniqid(),
             'phone' => '119',
-            'is_published' => false,
         ]);
     }
 

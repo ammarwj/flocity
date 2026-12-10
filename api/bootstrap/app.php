@@ -25,6 +25,55 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         /*
+         * Tanpa `trustProxies`, `$request->ip()` SELALU membalas IP
+         * nginx (reverse proxy), bukan IP pengunjung sungguhan —
+         * karena Laravel mengabaikan header `X-Forwarded-For` dari
+         * proxy yang tidak dipercaya. Akibatnya SETIAP rate limit
+         * per-IP (`throttle:5,1` login, `throttle:3,10` laporan warga
+         * Tahap 6, dkk) jadi EFEKTIF GLOBAL di production di belakang
+         * nginx: satu pengunjung memakai limit, lalu SEMUA pengunjung
+         * lain ikut terkena 429 sampai jendela waktu habis. Bug ini
+         * ada sejak Phase 1, baru ketahuan lewat audit `qa` Phase 3
+         * karena di dev (tanpa proxy) limiter tetap terlihat benar.
+         *
+         * `TRUSTED_PROXIES` dari env (lihat `.env.example`), BUKAN
+         * hardcode `'*'` permanen di kode — nilai production harus
+         * IP/CIDR nginx yang sebenarnya, bukan "percaya semua".
+         *
+         * PERINGATAN KERAS, bukan basa-basi: mempercayai proxy itu
+         * AMAN HANYA KALAU port API benar-benar SELALU diakses lewat
+         * proxy yang menulis ulang header `X-Forwarded-For` tersebut,
+         * dan TIDAK PERNAH terjangkau langsung dari internet. Kalau
+         * port API (mis. 8000/9000) pernah terbuka langsung ke
+         * internet tanpa lewat nginx, `trustProxies(at: '*')`
+         * MEMBALIK rate limit jadi BISA DILEWATI SIAPA SAJA dengan
+         * satu header `X-Forwarded-For` palsu per request — bukan
+         * memperbaiki bug, malah membuka bypass baru yang lebih
+         * parah. Verifikasi "port API tidak terekspos langsung dari
+         * internet" adalah tugas `devops` saat deploy, BUKAN sesuatu
+         * yang sudah diverifikasi oleh perubahan ini.
+         *
+         * SENGAJA tidak mengirim argumen `at:` di sini. Closure ini
+         * jalan SANGAT awal di siklus boot — sebelum service `config`
+         * terdaftar di container (`LoadConfiguration` belum berjalan)
+         * — jadi memanggil `config('trustedproxy.proxies')` di sini
+         * melempar `BindingResolutionException: Target class [config]
+         * does not exist` dan proses PHP mati sebelum sempat melayani
+         * satu request pun. `TrustProxies::at()` yang TIDAK dipanggil
+         * membuat middleware jatuh ke `config('trustedproxy.proxies')`
+         * SAAT REQUEST BERJALAN (lihat
+         * `Illuminate\Http\Middleware\TrustProxies::setTrustedProxyIpAddresses()`),
+         * saat config sudah pasti ter-load — itu jalur yang dipakai di
+         * sini, bukan jalur `at:` yang dievaluasi saat boot.
+         */
+        $middleware->trustProxies(
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
+
+        /*
          * Aplikasi ini API-only: tidak ada route bernama `login`.
          *
          * Default Laravel membuat `Authenticate` middleware mengarahkan

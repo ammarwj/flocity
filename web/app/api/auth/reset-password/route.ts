@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { postAuthApi } from "@/lib/auth/auth-api";
 import { isSameOrigin } from "@/lib/auth/same-origin";
+import { extractClientIp, forwardedForHeader } from "@/lib/client-ip";
 
 /**
  * POST /api/auth/reset-password. Tidak menulis sesi — reset kata sandi
@@ -15,7 +16,11 @@ export async function POST(request: Request) {
 
   const body = await request.json();
 
-  const result = await postAuthApi<{ message: string }>("/api/auth/password/reset", body);
+  const result = await postAuthApi<{ message: string }>(
+    "/api/auth/password/reset",
+    body,
+    forwardedForHeader(extractClientIp(request.headers))
+  );
 
   if (!result.ok) {
     return NextResponse.json(

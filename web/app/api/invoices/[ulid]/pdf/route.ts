@@ -17,14 +17,14 @@ function getApiBaseUrl(): string {
   return baseUrl;
 }
 
-export async function GET(request: Request, props: { params: Promise<{ invoice: string }> }) {
-  const { invoice } = await props.params;
+export async function GET(request: Request, props: { params: Promise<{ ulid: string }> }) {
+  const { ulid } = await props.params;
   const token = await readAccessToken();
   if (!token) {
     return NextResponse.json({ message: "Sesi berakhir. Masuk kembali." }, { status: 401 });
   }
 
-  const res = await fetch(`${getApiBaseUrl()}/api/invoices/${invoice}/pdf`, {
+  const res = await fetch(`${getApiBaseUrl()}/api/invoices/${ulid}/pdf`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });

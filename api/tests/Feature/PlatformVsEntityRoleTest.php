@@ -40,8 +40,8 @@ class PlatformVsEntityRoleTest extends TestCase
                 'sort_order' => 0,
             ])->id,
             'name' => 'Ambulans Kota',
+            'slug' => 'ambulans-kota-'.uniqid(),
             'phone' => '119',
-            'is_published' => false,
         ]);
 
         // --- Admin ENTITAS: role entity_roles.slug = 'admin', TANPA platform_role_id.

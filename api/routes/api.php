@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Api\Admin\PublicServiceCategoryController as AdminPublicServiceCategoryController;
+use App\Http\Controllers\Api\Admin\PublicServiceController as AdminPublicServiceController;
+use App\Http\Controllers\Api\Admin\PublicServiceReportController as AdminPublicServiceReportController;
 use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
@@ -21,6 +24,9 @@ use App\Http\Controllers\Api\EntityVerificationController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PlanController;
+use App\Http\Controllers\Api\PublicServiceCategoryController;
+use App\Http\Controllers\Api\PublicServiceController;
+use App\Http\Controllers\Api\PublicServiceReportController;
 use App\Http\Controllers\Api\RegionController;
 use App\Http\Controllers\Api\SubscriptionCheckoutController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -33,26 +39,28 @@ use Illuminate\Support\Facades\Route;
  * anonim"). `/directory` dan endpoint publik lain di luar grup ini
  * sengaja tidak tersentuh middleware auth sama sekali.
  *
- * Rate limit pakai `throttle:<max>,<menit>` bawaan Laravel (RateLimiter),
- * bukan implementasi sendiri. Angka dan alasannya ada di laporan
- * tugas — intinya: cukup ketat untuk brute force/spam, cukup longgar
- * untuk pengguna yang salah ketik sekali dua kali.
+ * Rate limit pakai `throttle:<nama-limiter>` ke named limiter yang
+ * didaftarkan `AppServiceProvider::registerRateLimiters()`, BUKAN
+ * `throttle:<max>,<menit>` literal lagi (audit keamanan 2026-12-10,
+ * Phase 3 — lihat docblock `registerRateLimiters()` untuk alasan
+ * mengikat: bentuk literal berbagi SATU bucket per IP di seluruh
+ * route pada domain yang sama).
  */
 Route::prefix('auth')->group(function (): void {
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
     Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('auth:api');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api');
     Route::get('/me', [AuthController::class, 'me'])->middleware('auth:api');
 
     Route::post('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:auth-verify')
         ->name('verification.verify');
     Route::post('/email/resend', [AuthController::class, 'resendVerification'])
-        ->middleware(['auth:api', 'throttle:3,1']);
+        ->middleware(['auth:api', 'throttle:auth-resend']);
 
-    Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
-    Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-forgot');
+    Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
 });
 
 /**
@@ -95,8 +103,15 @@ Route::middleware('auth:api')->group(function (): void {
  * di luar grup `auth:api` mana pun, sama alasan docblock lama di sini
  * sebelum ditulis ulang: guard global yang dipasang sembarangan
  * mengunci direktori dari pengunjung anonim.
+ *
+ * `throttle:public-services-search` di `/directory` — audit keamanan
+ * 2026-12-10 menemukan endpoint ini TIDAK PERNAH diberi throttle sama
+ * sekali sejak Phase 1, satu-satunya endpoint FTS publik tanpa batas.
+ * Limiter yang sama dengan `/public-services` sengaja dipakai ulang:
+ * keduanya "baca daftar publik lewat FTS/filter", biaya query yang
+ * sebanding, bukan dua aturan bisnis berbeda.
  */
-Route::get('/directory', [DirectoryController::class, 'index']);
+Route::get('/directory', [DirectoryController::class, 'index'])->middleware('throttle:public-services-search');
 Route::get('/entities/{slug}/public', [DirectoryController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/plans', [PlanController::class, 'index']);
@@ -104,6 +119,35 @@ Route::get('/regions/provinces', [RegionController::class, 'provinces']);
 Route::get('/regions/provinces/{code}/regencies', [RegionController::class, 'regencies']);
 Route::get('/regions/regencies/{code}/districts', [RegionController::class, 'districts']);
 Route::get('/regions/districts/{code}/villages', [RegionController::class, 'villages']);
+
+/**
+ * Layanan publik (docs/phase3-progress.md Tahap 2) — PUBLIK tanpa
+ * token, PRD §5.6 + §19 poin 3: informasi layanan publik gratis dan
+ * tanpa login. Sengaja di LUAR grup `auth:api` mana pun, sama alasan
+ * `/directory` di atas. `throttle:public-services-search` pada
+ * `index` DAN `show` — FTS + trigram pada query acak dari anonim
+ * adalah permintaan mahal, bukan perlindungan brute force; `show`
+ * ditambahkan audit keamanan 2026-12-10 (sebelumnya TANPA throttle
+ * sama sekali) karena lookup ulid/slug tanpa batas tetap bisa
+ * dipakai enumerasi/DoS murah dari anonim walau query-nya sendiri
+ * ringan — 60/menit sama dengan `index` supaya tidak ada dua aturan
+ * untuk "baca satu/baca banyak" data yang sama.
+ */
+Route::get('/public-services', [PublicServiceController::class, 'index'])->middleware('throttle:public-services-search');
+Route::get('/public-services/categories', [PublicServiceCategoryController::class, 'index']);
+Route::get('/public-services/{slugOrUlid}', [PublicServiceController::class, 'show'])
+    ->middleware('throttle:public-services-search');
+
+/**
+ * Laporan warga "nomor ini salah" (docs/phase3-progress.md Tahap 6) —
+ * ANONIM, tanpa token. `throttle:public-services-reports` (3/10 menit
+ * per IP, named limiter sejak audit 2026-12-10 — lihat
+ * `AppServiceProvider::registerRateLimiters()`) — longgar untuk warga
+ * yang melaporkan dua layanan, ketat untuk skrip. TIDAK ADA rute
+ * publik yang MEMBACA laporan, hanya `store`.
+ */
+Route::post('/public-services/{slug}/reports', [PublicServiceReportController::class, 'store'])
+    ->middleware('throttle:public-services-reports');
 
 /**
  * Galeri media & QR Code entitas (api-contract.md §6 "Dashboard
@@ -126,39 +170,46 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
      * sama seperti `/media` di atas.
      */
     /*
-     * `throttle:10,1` ditambahkan audit keamanan 2026-12-09. Tanpa itu,
-     * 25 request berurutan dari satu owner menghasilkan 25 invoice
-     * `pending` permanen DAN 25 transaksi Snap di Midtrans — satu akun
-     * yang sah bisa jadi penguat beban ke gateway pembayaran kita
-     * sendiri dan memenuhi tabel tagihan (PRD §11.2 rate limiting).
-     * 10/menit jauh di atas perilaku manusia yang membeli langganan.
+     * `throttle:subscription-write` ditambahkan audit keamanan
+     * 2026-12-09, dijadikan named limiter 2026-12-10 (lihat
+     * `AppServiceProvider::registerRateLimiters()` — bentuk literal
+     * lama berbagi bucket dengan route lain di domain yang sama).
+     * Tanpa itu, 25 request berurutan dari satu owner menghasilkan 25
+     * invoice `pending` permanen DAN 25 transaksi Snap di Midtrans —
+     * satu akun yang sah bisa jadi penguat beban ke gateway pembayaran
+     * kita sendiri dan memenuhi tabel tagihan (PRD §11.2 rate
+     * limiting). 10/menit jauh di atas perilaku manusia yang membeli
+     * langganan.
      */
     Route::post('/checkout', [SubscriptionCheckoutController::class, 'store'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:subscription-write');
 
     /*
      * Phase 2 Tahap 5 — lihat & jadwalkan/batalkan penurunan paket.
      * Gate sama dengan `/checkout`: `SubscriptionPolicy::subscribe()`.
      *
-     * `throttle:10,1` pada POST/DELETE ditambahkan audit keamanan
-     * 2026-12-09. Downgrade memang BUKAN pembayaran dan tidak memanggil
-     * Midtrans — tapi aplikasi ini TIDAK punya throttle default
-     * (`bootstrap/app.php` tidak memasang `throttle:api` ke grup `api`),
-     * jadi "cukup throttle default aplikasi" berarti tanpa batas apa
-     * pun. Terbukti lewat serangan nyata: 35 POST dalam 1 detik →
-     * 35× 200, 35 baris `subscription_history` + 35 baris `audit_logs`,
-     * nol 429. Dua tabel yang justru harus bisa dibaca saat insiden
-     * bisa dipenuhi satu owner yang sah — dan `subscription_history`
-     * adalah data yang Tahap 7 tampilkan ke user sendiri.
+     * `throttle:subscription-write` pada POST/DELETE ditambahkan audit
+     * keamanan 2026-12-09, dijadikan named limiter 2026-12-10 — SAMA
+     * limiter dengan `/checkout` (sengaja: keduanya "tulisan langganan
+     * oleh pemilik entitas", bukan dua aturan terpisah). Downgrade
+     * memang BUKAN pembayaran dan tidak memanggil Midtrans — tapi
+     * aplikasi ini TIDAK punya throttle default (`bootstrap/app.php`
+     * tidak memasang `throttle:api` ke grup `api`), jadi "cukup
+     * throttle default aplikasi" berarti tanpa batas apa pun. Terbukti
+     * lewat serangan nyata: 35 POST dalam 1 detik → 35× 200, 35 baris
+     * `subscription_history` + 35 baris `audit_logs`, nol 429. Dua
+     * tabel yang justru harus bisa dibaca saat insiden bisa dipenuhi
+     * satu owner yang sah — dan `subscription_history` adalah data
+     * yang Tahap 7 tampilkan ke user sendiri.
      *
      * GET sengaja TIDAK di-throttle: ia tidak menulis apa pun dan
      * dashboard memanggilnya tiap kali halaman dibuka.
      */
     Route::get('/subscription', [SubscriptionController::class, 'show']);
     Route::post('/subscription/downgrade', [SubscriptionController::class, 'store'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:subscription-write');
     Route::delete('/subscription/downgrade', [SubscriptionController::class, 'destroy'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:subscription-write');
 
     /*
      * Phase 2 Tahap 7 — riwayat langganan & invoice, READ-ONLY. Gate
@@ -179,9 +230,10 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
  * `signature_key` di dalam payload, diverifikasi
  * `MidtransSignatureVerifier` sebelum apa pun diproses.
  *
- * `throttle:60,1` SENDIRI, bukan limit auth: Midtrans sah mengirim
- * beberapa notifikasi per menit (beberapa order sekaligus, plus
- * notifikasi berulang yang memang perilaku normalnya), jadi limit 5/menit
+ * `throttle:midtrans-webhook` (named limiter sejak 2026-12-10)
+ * SENDIRI, bukan limit auth: Midtrans sah mengirim beberapa
+ * notifikasi per menit (beberapa order sekaligus, plus notifikasi
+ * berulang yang memang perilaku normalnya), jadi limit 5/menit
  * seperti endpoint login akan membuang notifikasi yang sah. 60/menit
  * cukup longgar untuk itu dan tetap memblokir banjir payload karangan.
  *
@@ -189,7 +241,7 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
  * supaya audit keamanan berikutnya tidak membacanya sebagai kebocoran.
  */
 Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])
-    ->middleware('throttle:60,1');
+    ->middleware('throttle:midtrans-webhook');
 
 /**
  * Detail SATU invoice (Phase 2 Tahap 7). Di LUAR grup `entities/{ulid}`
@@ -267,4 +319,36 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
      */
     Route::get('/payments', [AdminPaymentController::class, 'index']);
     Route::get('/payments/invoices/{ulid}', [AdminPaymentController::class, 'showInvoice']);
+
+    /*
+     * Phase 3 Tahap 3 (docs/phase3-progress.md) — admin CRUD layanan
+     * publik + verifikasi + terbitkan. Gate spesifik
+     * (`public_services.manage`/`public_services.publish`) ada di
+     * `PublicServicePolicy`, dicek di controller — route hanya
+     * menyaring staf platform lewat `platform.staff` di atas, sama
+     * seperti grup admin lain.
+     */
+    Route::get('/public-services', [AdminPublicServiceController::class, 'index']);
+    Route::post('/public-services', [AdminPublicServiceController::class, 'store']);
+    Route::get('/public-services/{publicService:ulid}', [AdminPublicServiceController::class, 'show']);
+    Route::put('/public-services/{publicService:ulid}', [AdminPublicServiceController::class, 'update']);
+    Route::delete('/public-services/{publicService:ulid}', [AdminPublicServiceController::class, 'destroy']);
+    Route::post('/public-services/{publicService:ulid}/publish', [AdminPublicServiceController::class, 'publish']);
+    Route::post('/public-services/{publicService:ulid}/unpublish', [AdminPublicServiceController::class, 'unpublish']);
+    Route::post('/public-services/{publicService:ulid}/verify', [AdminPublicServiceController::class, 'verify']);
+
+    Route::get('/public-service-categories', [AdminPublicServiceCategoryController::class, 'index']);
+    Route::post('/public-service-categories', [AdminPublicServiceCategoryController::class, 'store']);
+    Route::put('/public-service-categories/{publicServiceCategory:slug}', [AdminPublicServiceCategoryController::class, 'update']);
+    Route::delete('/public-service-categories/{publicServiceCategory:slug}', [AdminPublicServiceCategoryController::class, 'destroy']);
+
+    /*
+     * Phase 3 Tahap 6 (docs/phase3-progress.md) — antrean moderasi
+     * laporan warga. Gate `public_services.manage` (BUKAN permission
+     * baru, BUKAN `publish`) di `PublicServiceReportPolicy` — gerbang
+     * pertama tetap `platform.staff` di atas, sama grup admin lain.
+     */
+    Route::get('/public-service-reports', [AdminPublicServiceReportController::class, 'index']);
+    Route::get('/public-service-reports/{publicServiceReport:ulid}', [AdminPublicServiceReportController::class, 'show']);
+    Route::post('/public-service-reports/{publicServiceReport:ulid}/handle', [AdminPublicServiceReportController::class, 'handle']);
 });

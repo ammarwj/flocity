@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { PlanComparison } from "@/components/dashboard/plan-comparison";
 import { getPublicPlans } from "@/lib/api/plans";
 import { siteUrl } from "@/lib/site-url";
+import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "Paket",
@@ -63,7 +64,7 @@ export default function PlansPage() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataPlaceholder()) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredDataPlaceholder()) }}
       />
     </div>
   );

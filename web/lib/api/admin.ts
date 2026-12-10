@@ -10,14 +10,19 @@ import type {
   AdminPermissionClearResult,
   AdminPermissionSetResult,
   AdminPlan,
+  AdminPublicService,
+  AdminPublicServiceInput,
+  AdminPublicServiceReport,
   AdminRegionUpdateResult,
   AdminUser,
   AdminVerification,
   AuditLogEntry,
   FeatureType,
   PlatformRoleSlug,
+  PublicServiceReportStatus,
   RegionLevel,
 } from "@/lib/api/admin-types";
+import type { PublicServiceCategory } from "@/lib/api/types";
 
 /**
  * Klien API dashboard admin platform. Semua lewat `apiFetchAuthed` —
@@ -295,6 +300,188 @@ export async function updateAdminFeature(
     method: "PUT",
     body: input,
   });
+  return res.data;
+}
+
+// --- Layanan publik (Phase 3 Tahap 3/5) ------------------------------------
+//
+// `/api/admin/public-services` tidak punya entity_id dan tidak punya
+// pemilik (docs/phase3-progress.md §0.3) — murni gerbang platform, dua
+// permission terpisah: `public_services.manage` (CRUD + verifikasi) dan
+// `public_services.publish` (terbitkan/batalkan terbit). Identifier
+// tulis selalu `ulid`, tidak pernah `slug` (itu punya API publik untuk
+// jalur redirect, bukan di sini).
+
+export async function listAdminPublicServices(params: {
+  published?: boolean;
+  category?: string;
+  page?: number;
+} = {}): Promise<AdminCollection<AdminPublicService>> {
+  const qs = new URLSearchParams();
+  if (params.published !== undefined) qs.set("published", params.published ? "1" : "0");
+  if (params.category) qs.set("category", params.category);
+  if (params.page && params.page > 1) qs.set("page", String(params.page));
+  const s = qs.toString();
+  return apiFetchAuthed<AdminCollection<AdminPublicService>>(
+    `/api/admin/public-services${s ? `?${s}` : ""}`
+  );
+}
+
+export async function getAdminPublicService(ulid: string): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>(
+    `/api/admin/public-services/${ulid}`
+  );
+  return res.data;
+}
+
+export async function createAdminPublicService(
+  input: AdminPublicServiceInput
+): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>("/api/admin/public-services", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function updateAdminPublicService(
+  ulid: string,
+  input: AdminPublicServiceInput
+): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>(
+    `/api/admin/public-services/${ulid}`,
+    { method: "PUT", body: input }
+  );
+  return res.data;
+}
+
+export async function deleteAdminPublicService(ulid: string): Promise<void> {
+  await apiFetchAuthed<void>(`/api/admin/public-services/${ulid}`, { method: "DELETE" });
+}
+
+/** 422 ber-field `source`/`last_verified_at` kalau belum layak terbit (§0.1). */
+export async function publishAdminPublicService(ulid: string): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>(
+    `/api/admin/public-services/${ulid}/publish`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+export async function unpublishAdminPublicService(ulid: string): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>(
+    `/api/admin/public-services/${ulid}/unpublish`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/**
+ * Tanpa body — `verified_by` SELALU `auth()->id()` di server, tidak
+ * pernah dari request (§0.1 poin 2).
+ */
+export async function verifyAdminPublicService(ulid: string): Promise<AdminPublicService> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicService>>(
+    `/api/admin/public-services/${ulid}/verify`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+// --- Kategori layanan publik ------------------------------------------------
+//
+// Resource yang dipakai SAMA dengan endpoint publik
+// (`PublicServiceCategoryResource`, bukan `Admin\...`) — lihat
+// `Admin\PublicServiceCategoryController`. Tipenya `PublicServiceCategory`
+// dari `lib/api/types.ts`, tidak diduplikasi di sini.
+
+export async function listAdminPublicServiceCategories(): Promise<PublicServiceCategory[]> {
+  const res = await apiFetchAuthed<ApiResource<PublicServiceCategory[]>>(
+    "/api/admin/public-service-categories"
+  );
+  return res.data;
+}
+
+export async function createAdminPublicServiceCategory(input: {
+  slug: string;
+  name: string;
+  icon?: string | null;
+  sort_order?: number;
+  is_emergency?: boolean;
+}): Promise<PublicServiceCategory> {
+  const res = await apiFetchAuthed<ApiResource<PublicServiceCategory>>(
+    "/api/admin/public-service-categories",
+    { method: "POST", body: input }
+  );
+  return res.data;
+}
+
+export async function updateAdminPublicServiceCategory(
+  slug: string,
+  input: Partial<{
+    slug: string;
+    name: string;
+    icon: string | null;
+    sort_order: number;
+    is_emergency: boolean;
+  }>
+): Promise<PublicServiceCategory> {
+  const res = await apiFetchAuthed<ApiResource<PublicServiceCategory>>(
+    `/api/admin/public-service-categories/${slug}`,
+    { method: "PUT", body: input }
+  );
+  return res.data;
+}
+
+/** 422 ber-field `category` kalau masih dipakai layanan publik (`restrictOnDelete`). */
+export async function deleteAdminPublicServiceCategory(slug: string): Promise<void> {
+  await apiFetchAuthed<void>(`/api/admin/public-service-categories/${slug}`, { method: "DELETE" });
+}
+
+// --- Antrean moderasi laporan warga (Phase 3 Tahap 6) ----------------------
+//
+// `public_services.manage` saja — BUKAN permission baru, BUKAN
+// `publish` (`PublicServiceReportPolicy`). Menindak laporan TIDAK
+// PERNAH menulis ke `public_services`; satu-satunya efek sampingnya
+// ada di baris laporan itu sendiri.
+
+export async function listAdminPublicServiceReports(params: {
+  status?: PublicServiceReportStatus;
+  publicService?: string;
+  page?: number;
+} = {}): Promise<AdminCollection<AdminPublicServiceReport>> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.publicService) qs.set("public_service", params.publicService);
+  if (params.page && params.page > 1) qs.set("page", String(params.page));
+  const s = qs.toString();
+  return apiFetchAuthed<AdminCollection<AdminPublicServiceReport>>(
+    `/api/admin/public-service-reports${s ? `?${s}` : ""}`
+  );
+}
+
+export async function getAdminPublicServiceReport(ulid: string): Promise<AdminPublicServiceReport> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicServiceReport>>(
+    `/api/admin/public-service-reports/${ulid}`
+  );
+  return res.data;
+}
+
+/**
+ * `status` hanya `resolved`/`rejected` — `pending` bukan keputusan yang
+ * bisa ditulis balik (cerminan `HandleRequest::rules()`). `admin_note`
+ * opsional; `handled_by` TIDAK ADA parameter di sini sama sekali,
+ * server selalu mengambilnya dari aktor yang login.
+ */
+export async function handleAdminPublicServiceReport(
+  ulid: string,
+  status: "resolved" | "rejected",
+  adminNote: string | null
+): Promise<AdminPublicServiceReport> {
+  const res = await apiFetchAuthed<ApiResource<AdminPublicServiceReport>>(
+    `/api/admin/public-service-reports/${ulid}/handle`,
+    { method: "POST", body: { status, admin_note: adminNote } }
+  );
   return res.data;
 }
 

@@ -9,6 +9,7 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { isNotFound } from "@/lib/api/client";
 import type { PublicEntity } from "@/lib/api/types";
 import { siteUrl } from "@/lib/site-url";
+import { safeJsonLd } from "@/lib/json-ld";
 
 /**
  * Profil entitas publik — `flocity.id/<kategori>/<slug>` (PRD §5.4). Tidak
@@ -252,7 +253,7 @@ export default async function EntityProfilePage(
       */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
       />
     </div>
   );

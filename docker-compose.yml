@@ -10,8 +10,20 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-flocity}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
     ports:
-      # Ter-expose ke host supaya tooling lokal bisa connect.
-      - "${DB_PORT:-5432}:5432"
+      # Ter-expose ke HOST (bukan ke network/internet) supaya tooling lokal
+      # bisa connect. Dibatasi ke 127.0.0.1 secara eksplisit -- audit qa
+      # Phase 3 2026-12-10: file ini jadi base production (docker-compose.prod.yml
+      # adalah overlay, bukan pengganti, dan Compose menggabungkan `ports:`
+      # dengan APPEND bukan replace -- lihat docker-compose.prod.yml). Binding
+      # tanpa IP (`5432:5432` polos) berarti 0.0.0.0 di VPS production, dan
+      # firewall (ufw) SENDIRIAN tidak cukup menutupnya: Docker menulis rule
+      # iptables (DOCKER-chain) untuk port yang dipublish, dan rule itu
+      # terpasang SEBELUM chain INPUT milik ufw dievaluasi -- port tetap
+      # tercapai dari internet walau `ufw deny 5432` aktif, kecuali
+      # ufw-docker atau setup serupa dipasang. Bind ke 127.0.0.1 menutup ini
+      # di level socket, tidak bergantung pada firewall. Tidak mengubah
+      # perilaku dev: localhost tetap "host" dari sudut pandang `bun run dev`.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +36,8 @@ services:
     image: redis:7-alpine
     container_name: flocity-redis
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      # Lihat catatan di `postgres` di atas -- alasan yang sama persis.
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -40,10 +53,15 @@ services:
       CONTAINER_ROLE: app
     env_file: ./api/.env
     ports:
-      # Web jalan di host, jadi port API wajib ter-expose.
-      - "${API_PORT:-8000}:8000"
+      # Web jalan di host, jadi port API wajib ter-expose -- tapi hanya ke
+      # localhost VPS, bukan 0.0.0.0 (sama alasan dengan postgres/redis di
+      # atas; role `app` tidak dipakai production -- role itu `fpm`, lihat
+      # docker-compose.prod.yml -- tapi binding aman defaultnya tetap benar
+      # dari awal, bukan bergantung pada overlay production mengingatnya).
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       - ./api:/var/www/html
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,6 +78,18 @@ services:
     env_file: ./api/.env
     volumes:
       - ./api:/var/www/html
+    # Wajib, bukan hanya untuk production. `queue:work --max-time=3600`
+    # (lihat api/docker-entrypoint.sh) keluar BERSIH (exit 0) tiap jam
+    # secara sengaja -- itu bukan crash, itu cara aman membuang memory leak
+    # worker long-running. Tanpa restart policy, container berhenti di
+    # tengah sesi kerja dev yang sama (ditemukan: ps menunjukkan exit 0,
+    # 1 jam setelah start, 23 jam sebelum ditemukan) dan TIDAK ADA YANG
+    # MELAPORKANNYA -- audit qa Phase 3 2026-12-10 menemukan ini lewat
+    # `docker compose ps`, bukan lewat error apa pun, karena memang tidak
+    # ada error. Konsekuensinya: job queue (email verifikasi, pemrosesan
+    # gambar, webhook berat) berhenti diproses diam-diam setiap ~1 jam
+    # sampai seseorang menjalankan `docker compose up -d` lagi.
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +106,10 @@ services:
     env_file: ./api/.env
     volumes:
       - ./api:/var/www/html
+    # Loop di docker-entrypoint.sh (`while true`) tidak sengaja keluar,
+    # tapi restart policy tetap dipasang untuk simetri dengan queue di atas
+    # dan sebagai jaring kalau satu iterasi `schedule:run` pernah fatal.
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy

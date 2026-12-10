@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\EntityPublicResource;
 use App\Models\Entity;
 use App\Models\EntitySlug;
+use App\Support\QueryParam;
 use Illuminate\Http\Request;
 
 /**
@@ -42,23 +43,26 @@ class DirectoryController extends Controller
     {
         $query = Entity::published()->with(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile']);
 
-        if ($request->filled('q')) {
-            $query->matching($request->string('q')->toString());
+        if ($q = QueryParam::string($request, 'q')) {
+            $query->matching($q);
         }
 
-        if ($request->filled('category')) {
-            $query->whereHas('primaryCategory', function ($q) use ($request): void {
-                $q->where('slug', $request->string('category')->toString());
+        if ($category = QueryParam::string($request, 'category')) {
+            $query->whereHas('primaryCategory', function ($q) use ($category): void {
+                $q->where('slug', $category);
             });
         }
 
-        if ($request->filled('province') || $request->filled('regency')) {
-            $query->whereHas('entityLocation', function ($q) use ($request): void {
-                if ($request->filled('province')) {
-                    $q->whereHas('province', fn ($p) => $p->where('code', $request->string('province')->toString()));
+        $province = QueryParam::string($request, 'province');
+        $regency = QueryParam::string($request, 'regency');
+
+        if ($province || $regency) {
+            $query->whereHas('entityLocation', function ($q) use ($province, $regency): void {
+                if ($province) {
+                    $q->whereHas('province', fn ($p) => $p->where('code', $province));
                 }
-                if ($request->filled('regency')) {
-                    $q->whereHas('regency', fn ($r) => $r->where('code', $request->string('regency')->toString()));
+                if ($regency) {
+                    $q->whereHas('regency', fn ($r) => $r->where('code', $regency));
                 }
             });
         }

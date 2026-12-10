@@ -3,6 +3,7 @@ import { postAuthApi } from "@/lib/auth/auth-api";
 import { writeSession } from "@/lib/auth/session";
 import type { AuthTokenResponse } from "@/lib/api/types";
 import { isSameOrigin } from "@/lib/auth/same-origin";
+import { extractClientIp, forwardedForHeader } from "@/lib/client-ip";
 
 /**
  * POST /api/auth/register — lihat docblock di `app/api/auth/login/route.ts`
@@ -18,7 +19,11 @@ export async function POST(request: Request) {
 
   const body = await request.json();
 
-  const result = await postAuthApi<AuthTokenResponse>("/api/auth/register", body);
+  const result = await postAuthApi<AuthTokenResponse>(
+    "/api/auth/register",
+    body,
+    forwardedForHeader(extractClientIp(request.headers))
+  );
 
   if (!result.ok) {
     if (result.status === 429) {

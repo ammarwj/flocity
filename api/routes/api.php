@@ -203,6 +203,14 @@ Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])
 Route::middleware('auth:api')->get('/invoices/{ulid}', [InvoiceController::class, 'show']);
 
 /**
+ * Unduh invoice sebagai PDF (keputusan user 2026-12-10, menutup
+ * docs/phase2-progress.md Tahap 7 poin 2). Gate SAMA dengan rute di
+ * atas, `InvoicePolicy::view()` — lihat docblock
+ * `InvoiceController::downloadPdf()`. Non-JSON KEDUA setelah QR Code.
+ */
+Route::middleware('auth:api')->get('/invoices/{ulid}/pdf', [InvoiceController::class, 'downloadPdf']);
+
+/**
  * Admin platform (docs/api-contract.md §6 "Admin platform"). Gerbang
  * pertama: `auth:api` (401 kalau tidak ada/rusak token), lalu
  * `platform.staff` (403 kalau bukan staf platform — pengelola entitas

@@ -915,9 +915,46 @@ Nol sabotase lolos diam-diam. Pembanding pesan middleware `platform.staff` ditah
 - Admin belum punya endpoint lihat **riwayat langganan** per entitas (hanya invoice/payment lewat `/admin/payments*`). Dicatat sebagai gap, bukan kelupaan.
 - Pagination belum diuji di atas 20 baris.
 - Rate limiting pada GET baru belum diuji dengan serangan nyata.
-- Invoice PDF **tidak** dikerjakan — masih menunggu keputusan user (lihat "Masih menunggu keputusan user" poin 2). Halaman invoice yang bisa dicetak browser memenuhi PRD §7.2 poin 12 sampai itu diputuskan.
+- ~~Invoice PDF **tidak** dikerjakan — masih menunggu keputusan user~~ → **diputuskan user 2026-12-10: invoice perlu PDF.** Dikerjakan, lihat sub-bagian di bawah.
 
 Tidak ada invarian baru yang perlu masuk `CLAUDE.md` — Tahap 7 menerapkan invarian yang sudah ada.
+
+### Invoice PDF — keputusan user 2026-12-10
+
+Menutup "Masih menunggu keputusan user" poin 2 dan PRD §7.2 poin 12 ("bukti transaksi"). Sebelumnya hanya halaman invoice yang bisa dicetak browser.
+
+**Library: `barryvdh/laravel-dompdf` 3.1.2**, bukan `spatie/laravel-pdf`. Dicek lewat Context7 lebih dulu. Alasannya infrastruktur: `spatie/laravel-pdf` memakai Browsershot dan butuh Chrome/Puppeteer atau Gotenberg di samping PHP — image `php-fpm` kita tidak punya keduanya, dan menambahkannya berarti menambah ~300MB plus satu proses lagi untuk satu fitur unduhan. dompdf PHP murni, cocok Laravel 13/PHP 8.4 tanpa `--ignore-platform-reqs`.
+
+**Berkas**
+- `api/resources/views/pdf/invoice.blade.php` — font DejaVu Sans (dompdf butuh font yang punya glyph lengkap), membaca **hanya** kolom `*_snapshot`, tidak pernah join `plans`
+- `api/app/Http/Controllers/Api/InvoiceController.php` — `downloadPdf(string $ulid): Response`
+- `api/routes/api.php:211` — `GET /api/invoices/{ulid}/pdf` di grup `auth:api`
+- `web/app/api/invoices/[invoice]/pdf/route.ts` — proxy biner, pola persis `qr/route.ts`: ambil token dari cookie httpOnly, panggil API dengan `Authorization: Bearer`, teruskan `Content-Type`/`Content-Disposition`/body mentah, **status asli (403/404) diteruskan**, tidak dibungkus 500
+- `web/app/dashboard/entitas/[ulid]/tagihan/[invoice]/page.tsx` — tombol "Unduh PDF" memakai komponen `Button` yang sudah ada (anchor native `download`), pola sama dengan "Unduh QR Code"
+- `docs/api-contract.md` §6 — endpoint dicatat
+
+**Gate: nol gate baru.** Penjawabnya tetap `InvoicePolicy::view()`, persis sama dengan `GET /invoices/{ulid}`. Dua endpoint yang menjawab pertanyaan izin yang sama lewat dua jalur berbeda adalah cara selisih izin muncul tanpa test merah.
+
+**Bukan breaking change bagi web yang sudah ter-deploy** — endpoint tambahan, nol perubahan bentuk response.
+
+**Test: `InvoicePdfTest`, 7 test.** Pasangan pembandingnya:
+- owner mengunduh invoice sendiri (200, magic byte `%PDF`) **vs** invoice entitas lain (403)
+- platform staff **dengan** izin `payments.view` (200) **vs** tanpa izin (403)
+- harga paket diubah **sesudah** PDF pertama → nominal di PDF tidak berubah (snapshot, bukan join)
+- body PDF tidak pernah memuat `raw_response` atau nilai sensitif
+- label status Indonesia berbeda untuk `pending` dan `paid`
+
+**Hasil verifikasi (2026-12-10)**
+- `composer test`: **289 passed (1028 assertions)**, naik dari baseline 282, nol regresi
+- `InvoicePdfTest` sendiri: 7 passed (21 assertions)
+- `./vendor/bin/pint --test`: `PASS`
+- `bun run lint` dan `bun run build`: exit 0
+- Sabotase: meng-comment `$this->authorize(...)` memerahkan tepat 3 test isolasi/authorization
+
+**Belum diuji**
+- Nama berkas di header `Content-Disposition` dan nama bulan Indonesia (`translatedFormat` locale `id`) jalan tanpa error tetapi belum di-assert eksplisit
+- Belum dicoba manual di browser (`bun run dev` milik user)
+- `qa`/`security` independen belum jalan untuk sub-bagian ini, sama seperti sisa Tahap 7
 
 ### Rencana awal (sebelum dikerjakan)
 
@@ -1132,7 +1169,7 @@ Ditulis supaya tidak terlihat seperti kelupaan.
 4. **Kupon, diskon, kode promo, trial.** Tidak ada di PRD §2. Menambahkannya berarti kolom di `invoices` dan aturan di snapshot — tunggu sampai ada yang memintanya.
 5. **Proration otomatis.** Diputuskan tidak ada (keputusan user 2026-12-09 poin 3): upgrade = harga penuh, periode mulai ulang dari tanggal bayar, sisa periode lama hangus. Ini bukan gap terbuka lagi — ia keputusan, dan konsekuensinya wajib dikatakan ke user di halaman checkout (Tahap 8) dan di release notes.
 6. **Pembayaran produk UMKM / marketplace.** Di luar scope MVP (PRD §17), dan ia pekerjaan yang sama sekali berbeda dari langganan.
-7. **Invoice PDF.** Masih menunggu keputusan user, poin 2. Sampai diputuskan, "bukti transaksi" PRD §7.2 poin 12 adalah halaman invoice yang bisa dicetak browser.
+7. ~~**Invoice PDF.**~~ **Sudah diputuskan user 2026-12-10: perlu PDF.** Tidak lagi gap — `GET /api/invoices/{ulid}/pdf` dengan `barryvdh/laravel-dompdf`, lihat Tahap 7 sub-bagian "Invoice PDF". PRD §7.2 poin 12 terpenuhi berkas, bukan lagi cetak browser.
 8. **Dashboard pendapatan admin** (PRD §8.1 "Pendapatan langganan"). Datanya sudah lengkap sesudah Tahap 7; agregasinya pekerjaan analitik, dan analitik lanjutan adalah Phase 4.
 9. **Peta & geolocation.** Tetap ditunda ke Phase 3 (keputusan user 2026-12-08). Jangan pasang Leaflet di Phase 2.
 10. **Modul Phase 3–5 apa pun** — layanan publik, katalog produk, form builder, artikel, iklan. Permission-nya juga tidak di-seed; `PermissionSeeder` menambahkannya saat modulnya mendarat, dan seeder itu sudah menulis alasan kebijakan ini.
@@ -1174,11 +1211,9 @@ Masalahnya selisih antara PRD dan kode yang sudah dirilis:
 
 Sampai dijawab: `max_managers` di-seed sebagai feature key yang tidak membatasi apa pun, dan **tidak ada kode yang membacanya**. Jangan pasang gate-nya di Tahap 2 (lihat Tahap 1, catatan feature key).
 
-### 2. Invoice bisa diunduh PDF?
+### 2. Invoice bisa diunduh PDF? — **TERJAWAB 2026-12-10: ya**
 
-Kalau ya, ia butuh library PHP baru (dicari lewat **Context7** dulu — jangan render HTML ke PDF sendiri) dan satu endpoint yang membalas body biner, yaitu endpoint non-JSON kedua sesudah QR Code. Kalau tidak, halaman invoice yang rapi saat dicetak browser sudah memenuhi PRD §7.2 poin 12 ("Pengguna mendapatkan bukti transaksi").
-
-Tidak memblokir apa pun sampai **Tahap 7**. Rencananya saat ini: halaman invoice yang bisa dicetak, PDF menyusul kalau diminta.
+Jawaban user: invoice perlu PDF. Sudah dikerjakan — `barryvdh/laravel-dompdf` 3.1.2 (dipilih lewat Context7; `spatie/laravel-pdf` gugur karena butuh Chrome/Gotenberg yang tidak ada di image `php-fpm`), `GET /api/invoices/{ulid}/pdf`, `InvoicePdfTest` 7 test. Ini **endpoint non-JSON kedua** sesudah QR Code, seperti yang diperkirakan di pertanyaan ini. Rinciannya di Tahap 7 sub-bagian "Invoice PDF — keputusan user 2026-12-10".
 
 ### 3. Metode pembayaran Midtrans + `custom_expiry`
 

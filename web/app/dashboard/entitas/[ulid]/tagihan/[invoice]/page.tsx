@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
@@ -62,6 +63,14 @@ async function InvoiceDetailContent({
           <Row label="Jatuh tempo" value={formatTanggal(invoice.due_at)} />
           {invoice.paid_at && <Row label="Dibayar" value={formatTanggal(invoice.paid_at)} />}
         </dl>
+
+        <div className="mt-6 border-t border-fc-line pt-6">
+          <Button
+            render={<a href={`/api/invoices/${invoice.id}/pdf`} download={`tagihan-${invoice.number}.pdf`} />}
+          >
+            Unduh PDF
+          </Button>
+        </div>
       </div>
     </div>
   );

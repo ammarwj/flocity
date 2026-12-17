@@ -15,18 +15,23 @@ use App\Models\User;
  * `entity.members.manage` lewat `entity_member_permissions`. Policy ini
  * memeriksa permission, bukan slug role — kecuali untuk melindungi baris
  * owner, yang memang soal kepemilikan dan bukan soal wewenang.
+ *
+ * NOL `before()` yang meloloskan staf platform (keputusan user
+ * 2026-12-17, keempat dan terakhir dari pola yang sama — ketiga lain:
+ * `EntityMediaPolicy`, `EntityCatalogItemPolicy`, `EntityArticlePolicy`).
+ * Sebelumnya `hasPlatformPermission('entities.manage')` → `true` untuk
+ * SEMUA ability: staf platform tanpa keanggotaan bisa mengundang
+ * pengelola, melihat daftar anggota, dan mengeluarkan anggota (termasuk
+ * owner) di entitas MANA PUN. Rantai yang paling berbahaya: satu akun
+ * platform mengundang DIRINYA SENDIRI, lalu — sesudah menerima — punya
+ * akses yang sah ke kiriman formulir warga (`entity.forms.submissions.view`),
+ * data pribadi yang bukan miliknya. "Dua sumbu role terpisah" (CLAUDE.md)
+ * tidak mengenal pengecualian untuk sumbu yang lebih tinggi. Moderasi
+ * platform tetap lewat `EntityPolicy::manageStatus()`/`suspend()`
+ * (menyembunyikan profil), bukan lewat menjadi pengelolanya.
  */
 class EntityMemberPolicy
 {
-    public function before(User $user, string $ability): ?bool
-    {
-        if ($user->hasPlatformPermission('entities.manage')) {
-            return true;
-        }
-
-        return null;
-    }
-
     public function viewAny(User $user, Entity $entity): bool
     {
         return $user->hasEntityPermission($entity, 'entity.members.manage');

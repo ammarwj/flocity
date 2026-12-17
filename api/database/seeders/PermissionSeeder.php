@@ -81,6 +81,15 @@ class PermissionSeeder extends Seeder
             // tidak di-seed ke role mana pun (ERD §14 poin 7, alur
             // refund masih terbuka).
             'payments.view' => 'Melihat transaksi pembayaran seluruh entitas (PRD §8.6)',
+            // Phase 4 Tahap 1 (docs/phase4-progress.md §0.3, PRD §8.8).
+            // SENGAJA TIDAK masuk lantai role `admin` di bawah — super
+            // admin memberikannya per-anggota lewat
+            // `user_platform_permissions`, sama seperti `public_services.*`
+            // sebelumnya. `manage` (CRUD pengiklan & iklan) dan `publish`
+            // (mengubah status iklan jadi tayang) dipisah karena penerbit
+            // menentukan apa yang dilihat seluruh pengunjung.
+            'ads.manage' => 'Mengelola pengiklan dan iklan (PRD §8.8)',
+            'ads.publish' => 'Mengubah status iklan jadi tayang (PRD §8.8)',
         ];
 
         $entityPermissions = [
@@ -96,6 +105,24 @@ class PermissionSeeder extends Seeder
             // membelanjakan uang entitas bukan wewenang yang pantas
             // ikut otomatis dengan "boleh mengelola konten".
             'entity.subscription.manage' => 'Membeli dan mengelola langganan paket entitas',
+            // Phase 4 Tahap 1 (docs/phase4-progress.md §0.3). Lantai
+            // `owner` otomatis (array_keys di bawah); lantai `operator`
+            // TIDAK disentuh — tetap hanya `entity.qrcode.view` sampai
+            // owner memberi izin satu per satu. `manage`/`publish`
+            // artikel dan `manage`/`submissions.view`
+            // formulir sengaja dipisah granular (lihat komentar di CLAUDE.md
+            // dan progress doc): penyusun, penerbit, dan pembaca data
+            // pribadi pengirim adalah tiga wewenang berbeda.
+            'entity.catalog.manage' => 'Menambah, mengubah, menghapus produk dan layanan katalog',
+            'entity.articles.manage' => 'Menulis dan mengubah artikel, termasuk draft',
+            'entity.articles.publish' => 'Mengubah status artikel menjadi published',
+            'entity.forms.manage' => 'Merancang formulir dan field-nya',
+            'entity.forms.submissions.view' => 'Membaca data pengirim formulir (data pribadi, PRD §11.4)',
+            // `entity.forms.submissions.delete` DIBUANG (Tahap 5, §0.0f): hapus
+            // kiriman adalah hak OWNER (kepemilikan, pola EntityPolicy::delete),
+            // bukan izin — izin tanpa efek adalah UI yang berbohong.
+            // Baris di DB yang sudah ter-seed dibuang migration 000100.
+            'entity.analytics.view' => 'Membuka statistik entitas',
         ];
 
         $this->upsertPermissions('platform', $platformPermissions, $now);

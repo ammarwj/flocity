@@ -55,6 +55,13 @@ class FeatureSeeder extends Seeder
             ['key' => 'promo_features', 'name' => 'Fitur promosi khusus', 'type' => 'boolean', 'unit' => null],
             ['key' => 'category_priority', 'name' => 'Prioritas penempatan kategori', 'type' => 'boolean', 'unit' => null],
             ['key' => 'priority_support', 'name' => 'Dukungan pengelolaan profil prioritas', 'type' => 'boolean', 'unit' => null],
+            // Phase 4 Tahap 1 (docs/phase4-progress.md §0.3). Angka di
+            // PlanSeeder adalah USULAN, belum keputusan produk — lihat
+            // komentar di sana.
+            ['key' => 'catalog_max_items', 'name' => 'Jumlah produk dan layanan katalog', 'type' => 'limit', 'unit' => 'item'],
+            ['key' => 'articles_max', 'name' => 'Jumlah artikel', 'type' => 'limit', 'unit' => 'artikel'],
+            ['key' => 'form_fields_max', 'name' => 'Jumlah field per formulir', 'type' => 'limit', 'unit' => 'field'],
+            ['key' => 'analytics_history_days', 'name' => 'Periode riwayat statistik', 'type' => 'limit', 'unit' => 'hari'],
         ];
 
         $rows = array_map(

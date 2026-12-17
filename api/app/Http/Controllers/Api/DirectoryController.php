@@ -41,7 +41,7 @@ class DirectoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Entity::published()->with(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile']);
+        $query = Entity::published()->with(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile']);
 
         if ($q = QueryParam::string($request, 'q')) {
             $query->matching($q);
@@ -90,7 +90,7 @@ class DirectoryController extends Controller
     {
         $entity = Entity::published()
             ->where('slug', $slug)
-            ->with(['primaryCategory', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile'])
+            ->with(['primaryCategory', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms'])
             ->first();
 
         if ($entity) {

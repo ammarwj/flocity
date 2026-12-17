@@ -3,7 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Models\Entity;
-use App\Support\FeatureResolver;
+use App\Services\EntityFormService;
+use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -56,24 +57,22 @@ class EntityPublicResource extends JsonResource
                     'label' => $link->label,
                 ])->values()),
             /*
-             * Galeri publik dibatasi `FeatureResolver::limit($entity,
-             * 'gallery_max_photos')` — "downgrade menyembunyikan, tidak
-             * menghapus" (CLAUDE.md, PRD §2.2 aturan 9, §7.4 poin 5).
-             * Foto di luar limit TETAP ada di `entity_media` dan di R2;
-             * `->take($limit)` di sini hanya memotong KOLEKSI yang SUDAH
-             * di-load (lihat eager load `entityMedia` di
+             * Galeri publik dibatasi lewat `PlanVisibleSlice::take()` —
+             * "downgrade menyembunyikan, tidak menghapus" (CLAUDE.md,
+             * PRD §2.2 aturan 9, §7.4 poin 5), dan sejak Phase 4 Tahap 1
+             * ini satu-satunya pemotong koleksi publik (katalog, artikel,
+             * formulir memanggil kelas yang sama — docs/phase4-progress.md
+             * §0.2). Foto di luar limit TETAP ada di `entity_media` dan
+             * di R2; pemotongan di sini hanya menyaring KOLEKSI yang
+             * SUDAH di-load (lihat eager load `entityMedia` di
              * `DirectoryController`), bukan query exclude dan BUKAN
-             * penghapusan apa pun. Urutan deterministik `sort_order`
-             * lalu `id` — tanpa pembanding kedua, dua foto dengan
-             * `sort_order` sama (mis. keduanya 0, kondisi lama sebelum
-             * `sort_order` konsisten diisi) tampil dalam urutan acak
-             * tiap request.
+             * penghapusan apa pun.
              */
-            'gallery' => $this->whenLoaded('entityMedia', fn () => $this->entityMedia
-                ->where('collection', 'gallery')
-                ->sortBy(['sort_order', 'id'])
-                ->take(FeatureResolver::limit($this->resource, 'gallery_max_photos'))
-                ->values()
+            'gallery' => $this->whenLoaded('entityMedia', fn () => PlanVisibleSlice::take(
+                $this->entityMedia->where('collection', 'gallery'),
+                $this->resource,
+                'gallery_max_photos'
+            )
                 ->map(fn ($media) => [
                     'id' => $media->mediaFile?->ulid,
                     'caption' => $media->caption,
@@ -81,6 +80,46 @@ class EntityPublicResource extends JsonResource
                         ? Storage::disk($media->mediaFile->disk)->url($media->mediaFile->path)
                         : null,
                 ])),
+            /*
+             * Katalog produk & layanan (Phase 4 Tahap 2). Field BARU —
+             * aman bagi web ter-deploy yang belum membacanya. Dipotong
+             * lewat `PlanVisibleSlice` (penjawab tunggal, §0.2), bukan
+             * `->take()` kedua di sini. `entity_id`, `media_file_id`
+             * numerik, dan `created_at` SENGAJA tidak ikut — itu
+             * kolom internal.
+             */
+            'catalog' => $this->whenLoaded('entityCatalogItems', fn () => PlanVisibleSlice::take(
+                $this->entityCatalogItems,
+                $this->resource,
+                'catalog_max_items'
+            )
+                ->map(fn ($item) => [
+                    'id' => $item->ulid,
+                    'type' => $item->type,
+                    'name' => $item->name,
+                    'description' => $item->description,
+                    'price' => $item->price,
+                    'price_note' => $item->price_note,
+                    'is_available' => $item->is_available,
+                    'cta' => $item->cta,
+                    'image' => $item->mediaFile
+                        ? Storage::disk($item->mediaFile->disk)->url($item->mediaFile->path)
+                        : null,
+                ])),
+            /*
+             * Formulir kustom (Phase 4 Tahap 5). Field BARU. HANYA
+             * identitas formulir (slug, nama, deskripsi) — susunan field
+             * dibaca lewat `GET /entities/{slug}/forms/{formSlug}`, dan
+             * NOL hitungan/isi kiriman di mana pun. Pemotongan batas
+             * paket + `is_active` dijawab `EntityFormService::publicSlice()`.
+             */
+            'forms' => $this->whenLoaded('entityForms', fn () => EntityFormService::publicSlice($this->entityForms, $this->resource)
+                ->map(fn ($form) => [
+                    'id' => $form->ulid,
+                    'slug' => $form->slug,
+                    'name' => $form->name,
+                    'description' => $form->description,
+                ])->values()),
             'published_at' => $this->published_at,
         ];
     }

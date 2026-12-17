@@ -95,6 +95,27 @@ API menerbitkan hasil keputusannya, bukan bahan mentah untuk dihitung ulang fron
 | `subscription_active` | `true` kalau entitas punya baris `subscriptions` (apa pun statusnya — aktif, grace, bahkan yang sudah lewat grace tapi baris-nya masih ada). **Bukan** flag "paket berbayar masih berlaku" — itu sudah tercermin di `gallery_limit` dkk. Dipakai UI untuk membedakan "belum pernah berlangganan" dari "pernah berlangganan" |
 | `subscription_ends_at` | tanggal akhir periode baris `subscriptions` saat ini, `null` kalau `subscription_active` `false` |
 
+**Flag turunan Phase 4** (2026-12-17), seluruhnya di `EntityResource` dan seluruhnya **hanya menambah** field. Yang berakhiran `_limit` dibaca dari `plan_features`; yang berawalan `can_` adalah hasil policy untuk pemanggil **ini**:
+
+| Flag | Arti |
+|---|---|
+| `can_manage_catalog`, `catalog_limit`, `catalog_used` | katalog produk & layanan (`catalog_max_items`) |
+| `can_manage_articles` | menulis & mengubah artikel, **termasuk draft** |
+| `can_publish_articles` | mengubah status jadi `published` — **sumbu terpisah** dari `can_manage_articles` |
+| `articles_limit`, `articles_used` | `articles_max` |
+| `can_manage_forms`, `forms_limit`, `forms_used` | `custom_forms` |
+| `form_fields_limit` | `form_fields_max`. **Basic bernilai 0** dan itu disengaja: Basic nol formulir, jadi batas field-nya tidak punya pembaca |
+| `can_view_form_submissions` | izin `entity.forms.submissions.view` |
+| `can_delete_form_submissions` | **kepemilikan**, bukan izin — `owner` saja. Juga gate ekspor. Nilainya `false` untuk operator berizin apa pun dan untuk staf platform |
+| `can_view_analytics`, `analytics_history_days` | `basic_analytics` + batas periode |
+| `can_view_analytics_breakdown` | `advanced_analytics` — rincian per jenis kejadian |
+
+Seluruh `*_limit` dan `*_used` bernilai **0 untuk bukan-anggota**, bukan `null` dan bukan dihilangkan: nol adalah angka yang klien bisa render tanpa cabang.
+
+**Yang sengaja TIDAK ada**: `is_sponsored` di hasil direktori. Keputusan user 2026-12-17 — iklan hidup di slot terpisah, direktori tetap murni relevansi. Nol kemunculan di `api/app/`, dan itu diverifikasi `grep`, bukan diasumsikan.
+
+Iklan membawa penandanya sendiri: `PublicAdResource` **selalu** menyertakan `label` (nilainya `Advertisement::LABEL`). Tidak ada bentuk response yang bisa menyatakan "iklan tanpa label".
+
 Frontend **tidak pernah** menulis `if (role === 'owner')`. Role bukan wewenang — wewenang datang dari izin per-anggota (PRD §3.4), jadi satu-satunya pembaca yang benar adalah flag di atas.
 
 **Bentuk penolakan gate paket** (Phase 2 Tahap 2, docs/phase2-progress.md §0.4): upload yang melewati batas paket membalas `403` dengan body `{"message": "...", "feature": "<key>", "limit": <int>}`. Beda dari 403 izin/role polos (`{"message": "..."}` saja, tanpa `feature`) — frontend membedakan dua 403 ini dari ada-tidaknya key `feature`, bukan dari angka status. `402 Payment Required` TIDAK dipakai di mana pun.
@@ -115,6 +136,23 @@ Serializer yang mengembalikan seluruh model adalah kebocoran yang menunggu (CLAU
 - **`payments.raw_response`** (Phase 2 Tahap 4) — payload gateway mentah: data VA, nomor telepon, identitas pembayar. Ia `JSONB`, jadi tidak bisa diaudit sekali lihat
 - **`payment_webhooks.*` seluruhnya** — termasuk `signature_key` dan `payload`
 - `invoices.plan_id` dan PK auto-increment invoice/payment — `InvoiceResource` mengekspos `ulid` sebagai `id` dan membaca kolom `_snapshot`
+
+**Phase 4 (2026-12-17) — daftar ini sebelumnya kosong untuk modul-modul di bawah, dan kekosongan itu sendiri yang jadi masalah.** Kolom berikut **tidak pernah** ada di response mana pun, publik maupun dashboard, kecuali disebutkan sebaliknya:
+
+| Kolom | Tidak pernah muncul di | Kenapa |
+|---|---|---|
+| `form_submissions.ip_hash` | **mana pun**, termasuk ke owner | ia ada untuk rate limit & forensik, bukan untuk dibaca. Hash ber-salt tetap pengenal |
+| `form_submissions.data` mentah | response **publik** dan **daftar** kiriman | daftar hanya `id` + `submitted_at`. Isi kiriman hanya di endpoint detail, dan hanya dalam bentuk `answers` yang sudah dipetakan ke label |
+| `profile_events.visitor_hash` | **mana pun** | pemilik entitas melihat **angka**, bukan daftar pengunjung. Nol kemunculan di seluruh response — diverifikasi lewat serangan, bukan lewat `grep` saja |
+| `profile_events.referrer` | **mana pun** | disimpan tanpa userinfo, query, dan fragment; tetap tidak diterbitkan |
+| `advertisements.target_url` **mentah** | response **publik** `/api/ads` | publik hanya menerima `target.host`. URL penuh hanya di endpoint admin. Pengalihan selalu dari database, tidak pernah dari parameter request |
+| `advertisers.contact` | response **publik** | data pribadi pengiklan. Admin boleh; pengunjung tidak |
+| `public_services.verified_by` | response **publik** | warga perlu tahu **kapan** dan **dari sumber apa**, bukan **siapa** (Phase 3) |
+| **id numerik apa pun** | response **publik** dan dashboard | identifier publik selalu `ulid`/`slug`. Termasuk `form_id`, `entity_id`, `media_file_id`, `advertiser_id`, `plan_id` |
+
+> **Bentuk daftar vs detail tidak pernah dipilih lewat argumen posisi pada Resource.** Laravel `::collection()` → `mapInto` mengirim **kunci koleksi** sebagai argumen kedua constructor, jadi baris indeks 0 memakai bentuk daftar (karena `0` falsy) dan **baris 1 ke atas memakai bentuk detail**. Kelas bug ini sudah terjadi dua kali di Phase 4 — sekali membocorkan nama/email/telepon warga di endpoint daftar kiriman — sementara 707 test hijau, karena nol test memeriksa baris kedua.
+>
+> Sekarang: dua Resource terpisah per bentuk (`FormSubmissionListResource` / `FormSubmissionDetailResource`), dan audit 2026-12-17 memastikan **nol Resource dengan constructor kustom** dan **nol `::collection()` berargumen kedua** di seluruh `api/app/` — kelas bug ini mustahil secara konstruksi, bukan sekadar diperbaiki di dua tempat. Setiap test endpoint daftar memakai **minimal dua baris**.
 
 ---
 
@@ -322,6 +360,91 @@ Tabel path di atas pernah dipakai tanpa bagian ini dan menghasilkan dua kesalaha
 
 ---
 
+## 6b. Endpoint Phase 4 (Tahap 2–7, mendarat 2026-12-17)
+
+Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa token, **A** butuh token. Seluruh limiter **bernama** — nol `throttle:60,1` literal (temuan Phase 3: `throttle:` tak bernama berbagi satu bucket per IP untuk seluruh API).
+
+### Katalog produk & layanan (Tahap 2)
+
+| | Path | Gate |
+|---|---|---|
+| A | `GET/POST /api/entities/{ulid}/catalog` | `entity.catalog.manage` + `catalog`/`catalog_max_items` |
+| A | `PUT/DELETE /api/entities/{ulid}/catalog/{itemUlid}` | sama |
+| A | `PUT /api/entities/{ulid}/catalog/reorder` | sama. **Didaftarkan SEBELUM `{itemUlid}`** — kalau tidak, `reorder` dicocokkan sebagai ulid item |
+| A | `POST /api/entities/{ulid}/catalog/{itemUlid}/image` | sama + `throttle:entity-upload` |
+| P | katalog ikut di `GET /api/entities/{slug}/public` | dipotong `PlanVisibleSlice` |
+
+### Artikel (Tahap 3)
+
+| | Path | Catatan |
+|---|---|---|
+| A | `GET/POST /api/entities/{ulid}/articles`, `PUT/DELETE …/{articleUlid}` | `entity.articles.manage` |
+| A | `POST …/articles/{articleUlid}/publish` dan `/unpublish` | `entity.articles.publish` — **sumbu terpisah**. Didaftarkan **sebelum** `{articleUlid}` generik |
+| A | `POST …/articles/{articleUlid}/image` | `throttle:entity-upload` |
+| P | `GET /api/entities/{slug}/public/articles` | hanya `published`, berhalaman, `throttle:public-articles` |
+| P | `GET /api/entities/{slug}/public/articles/{articleSlug}` | **404** kalau `draft` |
+
+> Route publik artikel bersarang di bawah **`/public`**, bukan `/entities/{slug}/articles`. Alasannya tercatat di `routes/api.php`: `GET /entities/{ulid}/articles` milik dashboard, dan Laravel akan mencocokkan bentuk itu lebih dulu. Dua bentuk yang terlihat mirip akan bertabrakan diam-diam.
+
+### Galeri lanjutan (Tahap 4)
+
+| | Path |
+|---|---|
+| A | `PUT /api/entities/{ulid}/media/reorder` — urutan menentukan foto mana yang bertahan sesudah downgrade |
+| A | `PUT /api/entities/{ulid}/media/{mediaUlid}` — keterangan |
+
+### Formulir & kiriman (Tahap 5)
+
+| | Path | Gate |
+|---|---|---|
+| A | `GET/POST /api/entities/{ulid}/forms`, `PUT/DELETE …/forms/{formUlid}` | `entity.forms.manage` + `custom_forms` |
+| A | `PUT …/forms/{formUlid}/fields` | satu panggilan untuk **seluruh** susunan field. Bukan CRUD per field: susunan formulir adalah satu keputusan, dan dua request setengah jadi meninggalkan formulir yang tidak bisa dirender |
+| A | `GET …/forms/{formUlid}/submissions` | `entity.forms.submissions.view`. **Daftar: hanya `id` + `submitted_at`** |
+| A | `GET …/forms/{formUlid}/submissions/export` | **`owner` saja** (kepemilikan, bukan izin) + `throttle:forms-export`. Lebih dari `forms.export_max_rows` → **422**, bukan terpotong |
+| A | `DELETE …/forms/{formUlid}/submissions` | **`owner` saja**. Hapus sekaligus; daftar yang mencampur entitas lain → **nol** baris terhapus |
+| A | `GET /api/submissions/{ulid}` | `submissions.view`, isolasi dari `entity_id` baris |
+| A | `DELETE /api/submissions/{ulid}` | **`owner` saja** + audit log beraktor |
+| P | `GET /api/entities/{slug}/forms/{formSlug}` | susunan field saja, **nol** data kiriman. `throttle:public-forms` |
+| P | `POST /api/entities/{slug}/forms/{formSlug}/submissions` | `throttle:forms-submit`. Balasan **tanpa `ulid` kiriman** |
+
+> **Nol response publik membaca kiriman — termasuk hitungannya.** "Formulir ini sudah dikirim 12 kali" tidak ditampilkan ke siapa pun kecuali pengelola berizin.
+>
+> **Ekspor digerbangi kepemilikan, bukan `submissions.view`.** Membaca satu kiriman di layar dan menarik seluruhnya jadi berkas yang bisa dikirim ke mana saja adalah dua tindakan berbeda. Audit log ekspor mencatat **jumlah baris**, karena pertanyaan saat insiden adalah "berapa banyak yang keluar".
+
+### Analitik (Tahap 6)
+
+| | Path | Catatan |
+|---|---|---|
+| P | `POST /api/entities/{slug}/events` | `throttle:analytics-ingest`. `type` **daftar tertutup**; slug entitas draft → 404 dan nol baris |
+| A | `GET /api/entities/{ulid}/analytics?from=&to=` | `entity.analytics.view` + periode dibatasi `analytics_history_days`. `throttle:analytics-read` |
+
+> Dashboard membaca `daily_analytics` (agregat), **tidak pernah** `profile_events`. `profile_events` **tidak punya endpoint pembaca sama sekali** — dibuktikan dari `route:list`.
+>
+> Kunjungan dicatat dari **klien** (komponen daun `"use client"`), bukan di render server: halaman publik di-ISR, jadi satu hit cache = nol kunjungan tercatat, dan halaman populer justru paling salah hitung. Konsekuensi yang dikatakan di UI: angka ini **batas bawah**, bukan kebenaran. `qr_download` adalah pengecualian — dicatat **di server** dari endpoint QR ber-token, `visitor_hash` NULL, dan di UI berbunyi **"QR diunduh"**, bukan "dipindai".
+>
+> **Nol endpoint agregat tingkat platform.** Staf platform tidak punya cara melihat angka seluruh platform; itu modul "Laporan" PRD §12.2 dengan gate dan audit sendiri. Satu endpoint yang melihat lintas entitas tanpa keanggotaan adalah permukaan yang tidak dibuat tanpa keputusan.
+
+### Iklan (Tahap 7) — **API saja; `web/` belum punya permukaannya**
+
+| | Path | Gate |
+|---|---|---|
+| A | `GET/POST/PUT/DELETE /api/admin/advertisers[/{ulid}]` | `ads.manage` + `EnsurePlatformStaff` |
+| A | `GET/POST/PUT/DELETE /api/admin/advertisements[/{ulid}]` | `ads.manage` |
+| A | `POST /api/admin/advertisements/{ulid}/image` | `ads.manage` + `throttle:ads-admin-upload` |
+| A | `POST /api/admin/advertisements/{ulid}/publish` dan `/pause` | **`ads.publish`** — sumbu terpisah |
+| A | `GET /api/admin/advertisements/{ulid}/stats` | `ads.manage` |
+| P | `GET /api/ads?placement=…` | slot yang tayang, **selalu** ber-`label`. `throttle:ads-public` |
+| P | `GET /api/ads/{ulid}/click` | redirect; tujuan **selalu** dari database |
+| P | `POST /api/ads/{ulid}/impression` | impresi dicatat dari klien — alasan yang sama dengan kunjungan: halaman publik di-ISR |
+
+> **"Tayang" diturunkan dari tanggal + status**, lewat `Advertisement::scopeLive()`, bukan dari kolom boolean yang bisa basi. `is_live` di response admin membaca `scopeLive()` yang **sama** — ia pernah dihitung ulang dari `status`, dan dua penjawab untuk satu pertanyaan setuju di semua test sampai ada iklan `active` yang `ends_at`-nya lewat.
+>
+> **Klik sesudah masa tayang habis**: dialihkan **tanpa dihitung**, selama `ADS_CLICK_REDIRECT_GRACE_HOURS` (default 24). Halaman publik di-cache, jadi slot lama masih terlihat sebentar; pengunjung yang tidak melakukan kesalahan apa pun tidak diberi halaman mati, dan pengiklan tidak dihitungkan klik di luar masa tayangnya. Ini **bukan** perpanjangan tayang — `scopeLive()` tidak membaca nilai ini.
+>
+> `ads.manage` dan `ads.publish` **tidak** ada di lantai role `admin` mana pun. Sesudah deploy, hanya super admin yang bisa mengelola iklan sampai izinnya diberikan per-anggota.
+
+---
+
 ## 7. Search
 
 PostgreSQL FTS. Kolom `tsvector` **tersimpan dan ter-generate** (bukan dihitung per query), index GIN di atasnya.
@@ -332,6 +455,10 @@ Pencarian **hanya** menjangkau entitas terpublikasi. Query search yang lupa `pub
 
 > Uji dengan **membandingkan**: satu entitas published dan satu draft dengan nama sama persis; cari namanya, assert hanya yang published muncul.
 
+**Phase 4 tidak memperluas pencarian.** Artikel dan item katalog **tidak** masuk pencarian internal (keputusan user 2026-12-10): nol `search_vector` di `entity_articles`, nol sentuhan pada `Entity::scopeMatching()`, nol endpoint pencarian kedua. Artikel tetap dapat ditemukan lewat **mesin pencari** (SSR + meta + sitemap lengkap), bukan lewat kotak pencarian Flo City. Flo City adalah direktori, bukan portal berita; pencarian multi-jenis tetap Phase 5.
+
+> Uji dengan **membandingkan**: artikel terbit berjudul kata unik yang tidak ada di nama entitas mana pun → `GET /api/directory?q=<kata itu>` **nol hasil**; pembandingnya nama entitasnya sendiri → **ada**. Assert "artikel tidak muncul" saja akan hijau walau endpoint pencariannya rusak total.
+
 ---
 
 ## 8. Audit log
@@ -339,6 +466,17 @@ Pencarian **hanya** menjangkau entitas terpublikasi. Query search yang lupa `pub
 `AuditLog::record()` adalah penulis tunggal. Wajib dicatat beserta **aktornya**: verifikasi, perubahan role & izin, publikasi, perubahan status akun, pembayaran, dan nanti refund.
 
 `actor_id` NULL hanya untuk aksi sistem, dan saat itu `actor_type` = `'system'`.
+
+**Aksi Phase 4 yang wajib beraktor** (2026-12-17):
+
+| Aksi | Kenapa ia di sini |
+|---|---|
+| publikasi & pembatalan publikasi artikel | ia mengubah apa yang dilihat publik |
+| **hapus kiriman formulir** — satu-satu **dan** sekaligus | hard delete data pribadi warga, tidak bisa dibatalkan. Penghapusan sekaligus menghasilkan **N baris log untuk N kiriman**, bukan satu |
+| **ekspor kiriman formulir** | baris log memuat **jumlah baris** yang keluar. Log yang hanya mencatat "ekspor dilakukan" tidak bisa menjawab pertanyaan satu-satunya yang penting saat insiden |
+| perubahan status iklan (`publish`, `pause`) | ia menentukan apa yang dilihat seluruh pengunjung |
+
+Yang **tidak** dicatat per kejadian, dan itu disengaja: kunjungan profil, klik kontak, dan impresi iklan. Semuanya kejadian pengunjung anonim yang diagregasi; mencatatnya di audit log berarti menyimpan jejak perilaku orang yang tidak punya akun — kebalikan dari pembatasan data pribadi (PRD §11.4).
 
 Action yang ada per Phase 2 Tahap 4:
 

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\AdController;
+use App\Http\Controllers\Api\Admin\AdvertisementController as AdminAdvertisementController;
+use App\Http\Controllers\Api\Admin\AdvertiserController as AdminAdvertiserController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
@@ -14,16 +17,24 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DirectoryController;
+use App\Http\Controllers\Api\EntityAnalyticsController;
+use App\Http\Controllers\Api\EntityArticleController;
+use App\Http\Controllers\Api\EntityCatalogController;
 use App\Http\Controllers\Api\EntityController;
+use App\Http\Controllers\Api\EntityFormController;
 use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
 use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
+use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PlanController;
+use App\Http\Controllers\Api\ProfileEventController;
+use App\Http\Controllers\Api\PublicArticleController;
+use App\Http\Controllers\Api\PublicFormController;
 use App\Http\Controllers\Api\PublicServiceCategoryController;
 use App\Http\Controllers\Api\PublicServiceController;
 use App\Http\Controllers\Api\PublicServiceReportController;
@@ -112,7 +123,64 @@ Route::middleware('auth:api')->group(function (): void {
  * sebanding, bukan dua aturan bisnis berbeda.
  */
 Route::get('/directory', [DirectoryController::class, 'index'])->middleware('throttle:public-services-search');
+
+/**
+ * Phase 4 Tahap 7 — slot iklan PUBLIK (docs/phase4-progress.md §0.7),
+ * tanpa token. Blok TERPISAH dari `/directory`: direktori dan pencarian
+ * tidak memuat iklan. Semua limiter BERNAMA (nol throttle tak bernama).
+ * `click` mengalihkan ke tujuan yang dibaca dari database, tidak pernah
+ * dari parameter request.
+ */
+Route::get('/ads', [AdController::class, 'index'])->middleware('throttle:ads-public');
+Route::get('/ads/{ulid}/click', [AdController::class, 'click'])
+    ->middleware('throttle:ads-click')
+    ->name('ads.click');
+Route::post('/ads/{ulid}/impression', [AdController::class, 'impression'])
+    ->middleware('throttle:ads-impression')
+    ->name('ads.impression');
 Route::get('/entities/{slug}/public', [DirectoryController::class, 'show']);
+
+/**
+ * Artikel entitas — PUBLIK, tanpa token (Phase 4 Tahap 3,
+ * docs/phase4-progress.md). Di luar grup `auth:api` mana pun, sama
+ * alasan `/directory` di atas (PRD §19 poin 3–4). **Nol endpoint
+ * pencarian kedua di sini** (§0.0e) — artikel dicari HANYA dengan
+ * membuka profilnya, bukan lewat `?q=`.
+ *
+ * Bersarang di bawah `/public`, BUKAN `/entities/{slug}/articles`
+ * (audit keamanan 2026-12-11). Bentuk yang lama BERTABRAKAN dengan
+ * `GET /entities/{ulid}/articles` milik dashboard: Laravel mencocokkan
+ * route sesuai urutan pendaftaran, dan route publik ini terdaftar
+ * LEBIH DULU, jadi daftar artikel dashboard tidak pernah terjangkau —
+ * ULID masuk ke `{slug}`, entitasnya tidak ditemukan, 404. Akibat
+ * keamanannya lebih halus daripada akibat fungsionalnya:
+ * `EntityArticlePolicy::viewAny()` pada jalur itu jadi KODE MATI, dan
+ * test IDOR yang hanya menerima "403 atau 404" hijau karena 404 dari
+ * route publik — bukan karena gate-nya jalan. Dipisah lewat BENTUK
+ * path, bukan lewat urutan pendaftaran: urutan yang benar tidak
+ * terlihat salah saat seseorang memindahkan satu baris nanti.
+ */
+Route::get('/entities/{slug}/public/articles', [PublicArticleController::class, 'index'])
+    ->middleware('throttle:public-articles');
+Route::get('/entities/{slug}/public/articles/{articleSlug}', [PublicArticleController::class, 'show'])
+    ->middleware('throttle:public-articles');
+/**
+ * Formulir kustom entitas — PUBLIK/ANONIM (Phase 4 Tahap 5). Hanya dua
+ * rute: susunan field dan kirim. TIDAK ADA rute publik yang membaca
+ * kiriman, termasuk hitungannya (§0.5 poin 1) — dibuktikan dari
+ * `route:list` di `FormSubmissionLeakProbeTest`.
+ *
+ * `throttle:forms-submit` LIMITER BERNAMA, per IP pengunjung (bukan
+ * `throttle:N,M` literal — audit Phase 3: throttle tak bernama
+ * berbagi SATU bucket per IP dengan route lain dan mematikan login
+ * untuk semua orang). Web WAJIB meneruskan IP pengunjung
+ * (`web/lib/client-ip.ts`), kalau tidak API hanya melihat IP proses
+ * Next dan batasnya terasa global.
+ */
+Route::get('/entities/{slug}/forms/{formSlug}', [PublicFormController::class, 'show'])
+    ->middleware('throttle:public-forms');
+Route::post('/entities/{slug}/forms/{formSlug}/submissions', [PublicFormController::class, 'store'])
+    ->middleware('throttle:forms-submit');
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/plans', [PlanController::class, 'index']);
 Route::get('/regions/provinces', [RegionController::class, 'provinces']);
@@ -150,6 +218,15 @@ Route::post('/public-services/{slug}/reports', [PublicServiceReportController::c
     ->middleware('throttle:public-services-reports');
 
 /**
+ * Ingest kejadian profil (Phase 4 Tahap 6, docs/phase4-progress.md
+ * §0.6) — PUBLIK, tanpa token. `throttle:analytics-ingest` LIMITER
+ * BERNAMA (60/menit per IP pengunjung). Tidak ada rute publik yang
+ * MEMBACA kejadian, hanya `store`.
+ */
+Route::post('/entities/{slug}/events', [ProfileEventController::class, 'store'])
+    ->middleware('throttle:analytics-ingest');
+
+/**
  * Galeri media & QR Code entitas (api-contract.md §6 "Dashboard
  * entitas"). Grup TERPISAH dari grup `auth:api` di atas — param di
  * sini sengaja `{ulid}`/`{mediaUlid}` dan di-resolve manual di
@@ -158,9 +235,106 @@ Route::post('/public-services/{slug}/reports', [PublicServiceReportController::c
  * `Entity::getRouteKeyName()` yang menjawab `slug`.
  */
 Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): void {
-    Route::post('/media', [EntityMediaController::class, 'store']);
-    Route::delete('/media/{mediaUlid}', [EntityMediaController::class, 'destroy']);
+    Route::post('/media', [EntityMediaController::class, 'store'])
+        ->middleware('throttle:entity-upload');
+
+    /*
+     * Phase 4 Tahap 4 — galeri lanjutan (docs/phase4-progress.md).
+     * `reorder` WAJIB didaftarkan SEBELUM `{mediaUlid}` — keduanya PUT
+     * di segmen yang sama, dan Laravel mencocokkan route sesuai urutan
+     * pendaftaran; terbalik akan membuat `reorder` dicocokkan sebagai
+     * `{mediaUlid} = "reorder"` dan tidak pernah sampai ke method yang
+     * benar (persis catatan `catalog/reorder` di bawah).
+     *
+     * `throttle:entity-write` — limiter BERNAMA, sama
+     * dengan katalog/artikel (audit keamanan 2026-12-11): 60/menit per
+     * akun, bukan IP. Rute `store`/`destroy` lama Phase 1 TIDAK diubah
+     * limiternya di sini kecuali `store` yang sekarang dikunci
+     * `entity-upload` (sudah ada, dipakai katalog/artikel untuk rute
+     * upload gambar) — sebelumnya `/media` POST mendarat TANPA
+     * throttle apa pun, kelas temuan yang sama dengan audit
+     * 2026-12-11 pada katalog/artikel.
+     */
+    Route::put('/media/reorder', [EntityMediaController::class, 'reorder'])
+        ->middleware('throttle:entity-write');
+    Route::put('/media/{mediaUlid}', [EntityMediaController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/media/{mediaUlid}', [EntityMediaController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
     Route::get('/qr', [EntityQrController::class, 'show']);
+
+    /*
+     * Phase 4 Tahap 2 — katalog produk & layanan (docs/phase4-progress.md).
+     * `reorder` WAJIB didaftarkan SEBELUM `{itemUlid}` — keduanya PUT
+     * di segmen yang sama, dan Laravel mencocokkan route sesuai urutan
+     * pendaftaran; terbalik akan membuat `reorder` dicocokkan sebagai
+     * `{itemUlid} = "reorder"` dan tidak pernah sampai ke method yang
+     * benar.
+     */
+    Route::get('/catalog', [EntityCatalogController::class, 'index']);
+    Route::post('/catalog', [EntityCatalogController::class, 'store'])
+        ->middleware('throttle:entity-write');
+    Route::put('/catalog/reorder', [EntityCatalogController::class, 'reorder'])
+        ->middleware('throttle:entity-write');
+    Route::put('/catalog/{itemUlid}', [EntityCatalogController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/catalog/{itemUlid}', [EntityCatalogController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+    Route::post('/catalog/{itemUlid}/image', [EntityCatalogController::class, 'image'])
+        ->middleware('throttle:entity-upload');
+
+    /*
+     * Phase 4 Tahap 3 — artikel & publikasi (docs/phase4-progress.md).
+     * `publish`/`unpublish` WAJIB didaftarkan SEBELUM `{articleUlid}`
+     * generik TIDAK ada di sini (beda dari `catalog/reorder` vs
+     * `{itemUlid}`, tidak ada tabrakan bentuk) — tetap didaftarkan
+     * berurutan logis: CRUD dulu, aksi status sesudah.
+     */
+    Route::get('/articles', [EntityArticleController::class, 'index']);
+    Route::post('/articles', [EntityArticleController::class, 'store'])
+        ->middleware('throttle:entity-write');
+    Route::put('/articles/{articleUlid}', [EntityArticleController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/articles/{articleUlid}', [EntityArticleController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+    Route::post('/articles/{articleUlid}/publish', [EntityArticleController::class, 'publish'])
+        ->middleware('throttle:entity-write');
+    Route::post('/articles/{articleUlid}/unpublish', [EntityArticleController::class, 'unpublish'])
+        ->middleware('throttle:entity-write');
+    Route::post('/articles/{articleUlid}/image', [EntityArticleController::class, 'image'])
+        ->middleware('throttle:entity-upload');
+
+    /*
+     * Phase 4 Tahap 5 — form builder & kiriman formulir
+     * (docs/phase4-progress.md). Dua gerbang berbeda jenis:
+     *   - `forms/*` (perancang)  → izin `entity.forms.manage`
+     *   - `submissions` BACA     → izin `entity.forms.submissions.view`
+     *   - `submissions` HAPUS    → KEPEMILIKAN (owner), bukan izin
+     * Seluruhnya di `EntityFormPolicy`/`FormSubmissionPolicy`.
+     */
+    /*
+     * Phase 4 Tahap 6 — statistik entitas. Izin `entity.analytics.view`
+     * + gate paket `basic_analytics`/`analytics_history_days`
+     * (`EntityAnalyticsController`). Hanya MEMBACA agregat harian.
+     */
+    Route::get('/analytics', [EntityAnalyticsController::class, 'show'])
+        ->middleware('throttle:analytics-read');
+
+    Route::get('/forms', [EntityFormController::class, 'index']);
+    Route::post('/forms', [EntityFormController::class, 'store'])
+        ->middleware('throttle:entity-write');
+    Route::put('/forms/{formUlid}', [EntityFormController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/forms/{formUlid}', [EntityFormController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+    Route::put('/forms/{formUlid}/fields', [EntityFormController::class, 'fields'])
+        ->middleware('throttle:entity-write');
+    Route::get('/forms/{formUlid}/submissions', [FormSubmissionController::class, 'index']);
+    // Ekspor CSV — hak OWNER (bukan izin), limiter bernama, audit beraktor + jumlah baris.
+    Route::get('/forms/{formUlid}/submissions/export', [FormSubmissionController::class, 'export'])
+        ->middleware('throttle:forms-export');
+    Route::delete('/forms/{formUlid}/submissions', [FormSubmissionController::class, 'destroyMany'])
+        ->middleware('throttle:entity-write');
 
     /*
      * Phase 2 Tahap 4 — checkout langganan (PRD §7.2). Gate
@@ -221,6 +395,19 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
      */
     Route::get('/subscription/history', [SubscriptionController::class, 'history']);
     Route::get('/invoices', [InvoiceController::class, 'index']);
+});
+
+/**
+ * Kiriman formulir — satu kiriman by ULID-nya. Di LUAR grup
+ * `entities/{ulid}` dengan sengaja (pola yang sama dengan
+ * `/invoices/{ulid}`): isolasi ditegakkan `FormSubmissionPolicy` dari
+ * `entity_id` BARIS kiriman, bukan dari bentuk URL. BACA = izin
+ * `submissions.view`; HAPUS = owner saja (§0.0f).
+ */
+Route::middleware('auth:api')->group(function (): void {
+    Route::get('/submissions/{ulid}', [FormSubmissionController::class, 'show']);
+    Route::delete('/submissions/{ulid}', [FormSubmissionController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
 });
 
 /**
@@ -351,4 +538,25 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::get('/public-service-reports', [AdminPublicServiceReportController::class, 'index']);
     Route::get('/public-service-reports/{publicServiceReport:ulid}', [AdminPublicServiceReportController::class, 'show']);
     Route::post('/public-service-reports/{publicServiceReport:ulid}/handle', [AdminPublicServiceReportController::class, 'handle']);
+
+    /*
+     * Phase 4 Tahap 7 — iklan dikelola admin platform manual. Gerbang
+     * pertama `platform.staff` (grup ini), kedua `AdvertiserPolicy` /
+     * `AdvertisementPolicy` (`ads.manage` / `ads.publish`). Limiter bernama.
+     */
+    Route::get('/advertisers', [AdminAdvertiserController::class, 'index']);
+    Route::post('/advertisers', [AdminAdvertiserController::class, 'store'])->middleware('throttle:ads-admin-write');
+    Route::get('/advertisers/{advertiser:ulid}', [AdminAdvertiserController::class, 'show']);
+    Route::put('/advertisers/{advertiser:ulid}', [AdminAdvertiserController::class, 'update'])->middleware('throttle:ads-admin-write');
+    Route::delete('/advertisers/{advertiser:ulid}', [AdminAdvertiserController::class, 'destroy'])->middleware('throttle:ads-admin-write');
+
+    Route::get('/advertisements', [AdminAdvertisementController::class, 'index']);
+    Route::post('/advertisements', [AdminAdvertisementController::class, 'store'])->middleware('throttle:ads-admin-write');
+    Route::get('/advertisements/{advertisement:ulid}', [AdminAdvertisementController::class, 'show']);
+    Route::put('/advertisements/{advertisement:ulid}', [AdminAdvertisementController::class, 'update'])->middleware('throttle:ads-admin-write');
+    Route::delete('/advertisements/{advertisement:ulid}', [AdminAdvertisementController::class, 'destroy'])->middleware('throttle:ads-admin-write');
+    Route::post('/advertisements/{advertisement:ulid}/image', [AdminAdvertisementController::class, 'image'])->middleware('throttle:ads-admin-upload');
+    Route::post('/advertisements/{advertisement:ulid}/publish', [AdminAdvertisementController::class, 'publish'])->middleware('throttle:ads-admin-write');
+    Route::post('/advertisements/{advertisement:ulid}/pause', [AdminAdvertisementController::class, 'pause'])->middleware('throttle:ads-admin-write');
+    Route::get('/advertisements/{advertisement:ulid}/stats', [AdminAdvertisementController::class, 'stats']);
 });

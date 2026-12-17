@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\FeatureLimitException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Media\ReorderEntityMediaRequest;
 use App\Http\Requests\Media\StoreEntityMediaRequest;
+use App\Http\Requests\Media\UpdateEntityMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Entity;
 use App\Models\EntityMedia;
@@ -14,6 +16,7 @@ use App\Services\ImageConversionService;
 use App\Support\FeatureResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -80,6 +83,23 @@ class EntityMediaController extends Controller
                     $limit,
                 );
             }
+        }
+
+        /*
+         * Gate PAKET `custom_cover` (Phase 4 Tahap 4,
+         * docs/phase4-progress.md "Tahap 4 — Galeri lanjutan"). Boolean
+         * TUNGGAL, bukan limit — sama bentuk 403 dengan gate `catalog`
+         * di `EntityCatalogController::store()`: SEBELUM konversi
+         * gambar, BUKAN nama paket (`FeatureResolver::enabled()`).
+         * `gallery_max_photos` TIDAK ikut membatasi cover — cover bukan
+         * bagian hitungan galeri.
+         */
+        if ($collection === 'cover' && ! FeatureResolver::enabled($entity, 'custom_cover')) {
+            throw new FeatureLimitException(
+                'Paket Anda tidak mencakup cover profil khusus. Tingkatkan paket untuk mengaktifkannya.',
+                'custom_cover',
+                0,
+            );
         }
 
         $file = $request->file('file');
@@ -161,6 +181,83 @@ class EntityMediaController extends Controller
         $mediaFile->delete();
 
         Storage::disk($disk)->delete($path);
+
+        return response()->noContent();
+    }
+
+    /**
+     * `PUT /api/entities/{ulid}/media/{mediaUlid}`. Hanya mengubah
+     * `caption` — ganti berkas lewat upload baru, ganti urutan lewat
+     * `reorder()`. Gate wewenang sama dengan `destroy()`:
+     * `EntityMediaPolicy::update()` (`entity.gallery.manage`).
+     */
+    public function update(UpdateEntityMediaRequest $request, string $ulid, string $mediaUlid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $mediaFile = MediaFile::where('ulid', $mediaUlid)->firstOrFail();
+
+        $entityMedia = EntityMedia::where('entity_id', $entity->id)
+            ->where('media_file_id', $mediaFile->id)
+            ->firstOrFail();
+
+        $this->authorize('update', $entityMedia);
+
+        $entityMedia->update($request->validated());
+
+        $entityMedia->setRelation('mediaFile', $mediaFile);
+
+        return (new MediaResource($entityMedia))->response();
+    }
+
+    /**
+     * `PUT /api/entities/{ulid}/media/reorder`. Payload: `{items:
+     * [{media_ulid, sort_order}, ...]}`. `media_ulid` adalah
+     * `media_files.ulid` (sama identifier dengan `destroy()`), BUKAN
+     * `entity_media.id` numerik.
+     *
+     * Titik IDOR paling mudah lolos di endpoint berbasis payload id
+     * (persis `EntityCatalogController::reorder()`,
+     * docs/phase4-progress.md Tahap 4): tiap `media_ulid` WAJIB
+     * melekat ke baris `entity_media` milik entitas yang sama dengan
+     * `{ulid}` di route. Validasi kepemilikan dulu, SEMUA baris —
+     * kalau satu saja gagal, NOL baris diubah (semua-atau-tidak-ada
+     * dalam satu transaction).
+     *
+     * Urutan yang disimpan di sini adalah urutan yang `PlanVisibleSlice`
+     * pakai untuk memotong galeri publik (docs/phase4-progress.md §0.2,
+     * "Tahap 4") — mengubah urutan TIDAK PERNAH menghapus baris apa
+     * pun, nol `DELETE` di jalur ini.
+     */
+    public function reorder(ReorderEntityMediaRequest $request, string $ulid): Response
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('reorder', [EntityMedia::class, $entity]);
+
+        $rows = $request->validated('items');
+        $mediaUlids = array_column($rows, 'media_ulid');
+
+        $owned = EntityMedia::query()
+            ->join('media_files', 'media_files.id', '=', 'entity_media.media_file_id')
+            ->where('entity_media.entity_id', $entity->id)
+            ->whereIn('media_files.ulid', $mediaUlids)
+            ->pluck('entity_media.id', 'media_files.ulid');
+
+        $foreign = array_diff($mediaUlids, $owned->keys()->all());
+
+        if ($foreign !== []) {
+            throw ValidationException::withMessages([
+                'items' => ['Satu atau lebih foto bukan milik entitas ini.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($rows, $owned): void {
+            foreach ($rows as $row) {
+                EntityMedia::whereKey($owned[$row['media_ulid']])
+                    ->update(['sort_order' => $row['sort_order']]);
+            }
+        });
 
         return response()->noContent();
     }

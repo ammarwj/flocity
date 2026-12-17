@@ -46,6 +46,35 @@ class EntityResource extends JsonResource
             fn () => $this->entityMedia()->where('collection', 'gallery')->count()
         );
 
+        // Phase 4 Tahap 4 (keputusan user 2026-12-11) — sama pola
+        // dengan `gallery_limit`/`gallery_used` di atas: limit dari
+        // `FeatureResolver` (paket), pemakaian dari hitungan baris
+        // nyata. `catalog_limit`/`articles_limit` BUKAN gate "boleh
+        // tulis" (itu `can_manage_catalog`/`can_manage_articles` di
+        // bawah) — ini batas TAMPIL yang `PlanVisibleSlice` tegakkan
+        // di sisi publik, supaya dashboard bisa menunjukkan "N dari M"
+        // tanpa menyusun ulang aturan paket sendiri.
+        $catalogLimit = FeatureResolver::limit($entity, 'catalog_max_items');
+        $catalogUsed = $this->whenLoaded(
+            'entityCatalogItems',
+            fn () => $this->entityCatalogItems->count(),
+            fn () => $this->entityCatalogItems()->count()
+        );
+        $articlesLimit = FeatureResolver::limit($entity, 'articles_max');
+        $articlesUsed = $this->whenLoaded(
+            'entityArticles',
+            fn () => $this->entityArticles->count(),
+            fn () => $this->entityArticles()->count()
+        );
+
+        // Phase 4 Tahap 5 — formulir. Sama pola katalog/artikel di atas.
+        $formsLimit = FeatureResolver::limit($entity, 'custom_forms');
+        $formsUsed = $this->whenLoaded(
+            'entityForms',
+            fn () => $this->entityForms->count(),
+            fn () => $this->entityForms()->count()
+        );
+
         $subscription = $entity->subscription;
 
         /*
@@ -87,8 +116,50 @@ class EntityResource extends JsonResource
             'can_upload_photo' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
                 && $galleryUsed < $galleryLimit,
             'can_manage_members' => $user->hasEntityPermission($this->resource, 'entity.members.manage'),
+
+            /*
+             * Phase 4 Tahap 4 (B) — menutup gate optimis di frontend
+             * (tombol tampil lalu hilang pas 403, melanggar invarian
+             * "klien tidak menyusun ulang aturan server"). Satu-satunya
+             * penjawab: `User::hasEntityPermission()` → `PermissionResolver`
+             * (deny > grant > role), BUKAN nama role — anggota ber-role
+             * identik bisa berbeda hasil kalau salah satu diberi/dicabut
+             * izin per-anggota.
+             */
+            'can_manage_catalog' => $user->hasEntityPermission($this->resource, 'entity.catalog.manage'),
+            'can_manage_articles' => $user->hasEntityPermission($this->resource, 'entity.articles.manage'),
+
+            /*
+             * Phase 4 Tahap 5. TIGA wewenang formulir, tiga flag — bukan
+             * satu "can_manage_forms": merancang, membaca kiriman, dan
+             * menghapus kiriman adalah tiga gerbang berbeda. Yang
+             * terakhir HAK OWNER (kepemilikan), bukan izin per-anggota
+             * (§0.0f) — operator berizin apa pun tetap false.
+             */
+            'can_manage_forms' => $user->hasEntityPermission($this->resource, 'entity.forms.manage'),
+            'can_view_form_submissions' => $user->hasEntityPermission($this->resource, 'entity.forms.submissions.view'),
+            'can_delete_form_submissions' => $user->entityMembershipFor($this->resource)?->isRole('owner') ?? false,
+
+            /*
+             * Phase 4 Tahap 6. Satu-satunya penjawab menu "Statistik":
+             * izin DAN paket mencakup `basic_analytics`. `breakdown` =
+             * `advanced_analytics`. Klien tidak menyusun ulang aturan ini.
+             */
+            'can_view_analytics' => $user->hasEntityPermission($this->resource, 'entity.analytics.view')
+                && FeatureResolver::enabled($this->resource, 'basic_analytics'),
+            'can_view_analytics_breakdown' => $user->hasEntityPermission($this->resource, 'entity.analytics.view')
+                && FeatureResolver::enabled($this->resource, 'advanced_analytics'),
+            'analytics_history_days' => $isMember ? FeatureResolver::limit($this->resource, 'analytics_history_days') : 0,
+
             'gallery_limit' => $isMember ? $galleryLimit : 0,
             'gallery_used' => $isMember ? $galleryUsed : 0,
+            'catalog_limit' => $isMember ? $catalogLimit : 0,
+            'catalog_used' => $isMember ? $catalogUsed : 0,
+            'articles_limit' => $isMember ? $articlesLimit : 0,
+            'articles_used' => $isMember ? $articlesUsed : 0,
+            'forms_limit' => $isMember ? $formsLimit : 0,
+            'forms_used' => $isMember ? $formsUsed : 0,
+            'form_fields_limit' => $isMember ? FeatureResolver::limit($entity, 'form_fields_max') : 0,
 
             // Paket efektif — FeatureResolver::plan(), bukan baca
             // langsung `subscription.plan` (entitas tanpa baris

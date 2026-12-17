@@ -135,12 +135,147 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinutes(10, 3)->by($request->ip());
         });
 
+        /*
+         * Ekspor kiriman formulir (Phase 4, keputusan user 2026-12-17).
+         * Limiter BERNAMA tersendiri: satu ekspor membaca hingga
+         * `forms.export_max_rows` baris data pribadi warga sekaligus —
+         * jauh lebih mahal dan lebih sensitif dari membaca satu
+         * kiriman, jadi tidak boleh berbagi bucket `entity-write`.
+         * Kunci = akun (bukan IP): aktornya pengelola ber-token, dan
+         * IP web yang sama dipakai semua pengunjung.
+         */
+        RateLimiter::for('forms-export', function (Request $request) {
+            return Limit::perMinutes(10, 5)->by('forms-export:'.($request->user()?->id ?? $request->ip()));
+        });
+
         RateLimiter::for('subscription-write', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
 
         RateLimiter::for('midtrans-webhook', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
+        });
+
+        /*
+         * Phase 4 Tahap 2 — unggah gambar item katalog. Limiter
+         * BERNAMA, bukan `throttle:60,1` literal (audit Phase 3: satu
+         * bucket tak bernama per IP mematikan login untuk semua
+         * pengunjung). Dikunci per AKUN (`$request->user()->id`), bukan
+         * IP — route ini wajib `auth:api`, jadi user selalu ada; IP
+         * tetap dipakai sebagai jaring pengaman kalau suatu hari route
+         * ini dipindah ke luar guard tanpa limiter ini disesuaikan.
+         */
+        RateLimiter::for('entity-upload', function (Request $request) {
+            return Limit::perMinute(20)->by($request->user()?->id ?? $request->ip());
+        });
+
+        /*
+         * Audit keamanan 2026-12-11. Seluruh endpoint TULIS katalog &
+         * artikel (Phase 4 Tahap 2–3) mendarat TANPA throttle apa pun —
+         * dan aplikasi ini tidak punya throttle default di grup `api`
+         * (`bootstrap/app.php`), jadi "tanpa throttle" berarti tanpa
+         * batas. Terbukti: 40 `PUT /catalog/{itemUlid}` berturut-turut
+         * semuanya 200, dan 40 `POST /articles/{ulid}/publish` atas
+         * artikel yang SAMA menulis 40 baris `audit_logs`.
+         *
+         * Dikunci per AKUN, bukan IP: route-nya wajib `auth:api`, dan
+         * mengunci per IP akan membuat satu kantor ber-NAT berbagi satu
+         * kuota (pelajaran Phase 3 tentang bucket yang dibagi
+         * sembarangan). 60/menit longgar untuk dashboard yang
+         * mengirim satu request per klik urutkan, ketat untuk skrip.
+         */
+        RateLimiter::for('entity-write', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?? $request->ip());
+        });
+
+        /*
+         * Audit keamanan 2026-12-11. Dua endpoint artikel PUBLIK
+         * (anonim) juga mendarat tanpa throttle — temuan yang persis
+         * sama dengan `/directory` dan `/public-services` di audit
+         * Phase 3, di permukaan baru. Per IP, sama seperti
+         * `public-services-search`.
+         *
+         * CATATAN yang mengikat tahap web berikutnya: begitu halaman
+         * artikel di-SSR Next.js, fetch-nya WAJIB meneruskan IP
+         * pengunjung lewat `web/lib/client-ip.ts`. Tanpa itu API hanya
+         * melihat IP proses Next dan seluruh pengunjung berbagi satu
+         * kuota — bug yang gejalanya "rate limit terasa global".
+         */
+        /*
+         * Phase 4 Tahap 5 — formulir kustom, permukaan ANONIM yang
+         * menyimpan data pribadi warga. LIMITER BERNAMA per IP
+         * pengunjung. Dua jendela, dengan key BERBEDA (`m:`/`d:`) —
+         * dua `Limit` dengan key sama berbagi satu penghitung cache
+         * (kunci dari nama limiter + key) dan jendela yang kedua
+         * mengabaikan yang pertama.
+         *
+         * 5 per 10 menit cukup untuk warga yang mengisi dua-tiga
+         * formulir, terlalu sempit untuk skrip; 30 per hari menahan
+         * skrip yang sabar. Rate limit saja belum mencegah spam dari
+         * banyak IP — tidak ada CAPTCHA (dependensi pihak ketiga di
+         * halaman publik); itu keputusan baru kalau spam nyata muncul.
+         */
+        RateLimiter::for('forms-submit', function (Request $request) {
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinutes(10, 5)->by('m:'.$ip),
+                Limit::perDay(30)->by('d:'.$ip),
+            ];
+        });
+
+        RateLimiter::for('public-forms', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
+
+        RateLimiter::for('public-articles', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
+
+        /*
+         * Analitik (Phase 4 Tahap 6). Ingest PUBLIK: per IP pengunjung
+         * (web meneruskan IP lewat X-Forwarded-For). Pembaca dashboard:
+         * per akun.
+         */
+        RateLimiter::for('analytics-ingest', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
+
+        RateLimiter::for('analytics-read', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?? $request->ip());
+        });
+
+        /*
+         * Phase 4 Tahap 7 — iklan. Semua BERNAMA. Klik dan impresi
+         * dibatasi per (IP, iklan): satu pengunjung yang menekan tombol
+         * seribu kali tidak menggelembungkan statistik pengiklan, dan
+         * satu IP yang menembak satu iklan tidak menghabiskan jatah klik
+         * iklan lain. Admin dibatasi per akun.
+         */
+        RateLimiter::for('ads-public', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
+
+        RateLimiter::for('ads-click', function (Request $request) {
+            return [
+                Limit::perMinute(60)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('ad:'.$request->ip().'|'.$request->route('ulid')),
+            ];
+        });
+
+        RateLimiter::for('ads-impression', function (Request $request) {
+            return [
+                Limit::perMinute(120)->by('ip:'.$request->ip()),
+                Limit::perMinute(10)->by('ad:'.$request->ip().'|'.$request->route('ulid')),
+            ];
+        });
+
+        RateLimiter::for('ads-admin-write', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?? $request->ip());
+        });
+
+        RateLimiter::for('ads-admin-upload', function (Request $request) {
+            return Limit::perMinute(20)->by($request->user()?->id ?? $request->ip());
         });
     }
 }

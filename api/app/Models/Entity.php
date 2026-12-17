@@ -125,6 +125,39 @@ class Entity extends Model
     }
 
     /**
+     * Phase 4 Tahap 2 — katalog produk & layanan (ERD perubahan 1).
+     * Pemotongan untuk tampilan publik lewat `PlanVisibleSlice`, tidak
+     * di sini — relasi ini hanya memuat baris, tidak memutuskan berapa
+     * yang tampil.
+     */
+    public function entityCatalogItems(): HasMany
+    {
+        return $this->hasMany(EntityCatalogItem::class);
+    }
+
+    /**
+     * Phase 4 Tahap 3 — artikel & publikasi (ERD perubahan 2). Sama
+     * seperti `entityCatalogItems()`: pemotongan tampilan publik akibat
+     * `articles_max` lewat `PlanVisibleSlice`, TIDAK di sini — relasi
+     * ini hanya memuat baris (termasuk `draft`), tidak memutuskan
+     * mana yang tampil.
+     */
+    public function entityArticles(): HasMany
+    {
+        return $this->hasMany(EntityArticle::class);
+    }
+
+    /**
+     * Phase 4 Tahap 5 — formulir kustom (ERD perubahan 3). Pemotongan
+     * tampilan publik akibat `custom_forms` lewat
+     * `EntityFormService::publicSlice()`, TIDAK di sini.
+     */
+    public function entityForms(): HasMany
+    {
+        return $this->hasMany(EntityForm::class);
+    }
+
+    /**
      * ERD §5 `subscriptions` — satu baris per entitas. Entitas tanpa
      * baris di sini memakai paket default (`plans.is_default`), lihat
      * `FeatureResolver`. Relasi ini TIDAK menjawab "paket efektif" —

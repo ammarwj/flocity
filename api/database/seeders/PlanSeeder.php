@@ -55,6 +55,14 @@ use Illuminate\Support\Str;
  * diisi (Tahap 2 tidak akan menegakkannya tanpa baris di sini, jadi
  * tidak ada perilaku yang berubah akibat seeder ini).
  *
+ * Phase 4 Tahap 1 (docs/phase4-progress.md §0.3): `catalog_max_items`,
+ * `articles_max`, `form_fields_max`, `analytics_history_days` —
+ * ANGKA DI BAWAH ADALAH USULAN SEMENTARA `backend`, BUKAN KEPUTUSAN
+ * PRODUK. Belum ada modul katalog/artikel/formulir/analitik yang
+ * menegakkannya (Tahap 2–5), jadi nilai ini tidak mengubah perilaku
+ * apa pun hari ini — begitu user menjawabnya, admin mengubah angkanya
+ * lewat dashboard tanpa deploy, sama seperti fitur lain di sini.
+ *
  * DB::table(), bukan Model.
  */
 class PlanSeeder extends Seeder
@@ -87,6 +95,12 @@ class PlanSeeder extends Seeder
                     'contact_form' => true,
                     'basic_analytics' => true,
                     'no_third_party_ads' => true,
+                    // Phase 4 Tahap 1 — usulan, lihat catatan di atas kelas.
+                    // Basic TIDAK punya `custom_forms` maupun `form_fields_max`:
+                    // formulir kustom adalah fitur berbayar (keputusan user
+                    // 2026-12-17). `form_fields_max` dibuang karena angka tanpa
+                    // formulir yang bisa dibuat tidak pernah terpakai.
+                    'analytics_history_days' => 30,
                 ],
             ],
             'advance' => [
@@ -109,6 +123,11 @@ class PlanSeeder extends Seeder
                     'advanced_analytics' => true,
                     'custom_cta' => true,
                     'multi_category' => 3,
+                    // Phase 4 Tahap 1 — usulan, lihat catatan di atas kelas.
+                    'catalog_max_items' => 20,
+                    'articles_max' => 10,
+                    'form_fields_max' => 10,
+                    'analytics_history_days' => 90,
                 ],
             ],
             'premium' => [
@@ -135,6 +154,11 @@ class PlanSeeder extends Seeder
                     'promo_features' => true,
                     'category_priority' => true,
                     'priority_support' => true,
+                    // Phase 4 Tahap 1 — usulan, lihat catatan di atas kelas.
+                    'catalog_max_items' => 100,
+                    'articles_max' => 50,
+                    'form_fields_max' => 30,
+                    'analytics_history_days' => 365,
                 ],
             ],
         ];

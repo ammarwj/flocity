@@ -33,3 +33,28 @@ Schedule::command('subscriptions:expire')
 Schedule::command('subscriptions:notify-expiring')
     ->daily()
     ->withoutOverlapping();
+
+/*
+ * Analitik (docs/phase4-progress.md Tahap 6, §0.6a, §0.0c). TIGA entri
+ * harian, URUTANNYA bagian dari kontrak:
+ *
+ *   00:05 ensure-partitions   partisi ke depan ada DULU,
+ *   00:15 aggregate-daily     agregat hari kemarin final,
+ *   00:30 drop-old-partitions baru yang tua dibuang.
+ *
+ * `drop-old-partitions` juga menjalankan ensure + agregasi sendiri
+ * sebelum DROP, jadi urutan ini tidak menjadi satu-satunya pengaman.
+ * Scheduler yang mati = partisi tidak bertambah dan INSERT pertama
+ * bulan baru gagal (setelah jendela dua bulan habis) — pantau.
+ */
+Schedule::command('analytics:ensure-partitions')
+    ->dailyAt('00:05')
+    ->withoutOverlapping();
+
+Schedule::command('analytics:aggregate-daily')
+    ->dailyAt('00:15')
+    ->withoutOverlapping();
+
+Schedule::command('analytics:drop-old-partitions')
+    ->dailyAt('00:30')
+    ->withoutOverlapping();

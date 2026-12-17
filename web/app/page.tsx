@@ -8,6 +8,7 @@ import { HeroMap } from "@/components/site/hero-map";
 import { CategoryGrid } from "@/components/site/category-grid";
 import { PlanComparison } from "@/components/dashboard/plan-comparison";
 import { Button } from "@/components/ui/button";
+import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 import { HERO_UP_DELAYS } from "@/lib/motion";
 import { tempTrustRow } from "@/lib/temp-landing-data";
 import { getCategories } from "@/lib/api/categories";
@@ -104,6 +105,10 @@ export default function Home() {
           <CategorySection />
         </Suspense>
       </div>
+
+      <Suspense fallback={null}>
+        <SponsoredSlot placement="home" />
+      </Suspense>
 
       <div className="mx-auto max-w-[1280px] px-16 py-18 max-[900px]:px-6 max-[900px]:py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">

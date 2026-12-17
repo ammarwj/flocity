@@ -104,6 +104,22 @@ export type PublicEntity = {
   verification_status: VerificationStatus;
   location: EntityLocationPublic | null;
   links: EntityLink[];
+  /**
+   * Phase 4 Tahap 2 (docs/phase4-progress.md) — field BARU, sudah dipotong
+   * batas paket SERVER-SIDE lewat `PlanVisibleSlice` (`catalog_max_items`).
+   * Array kosong berarti "belum ada item" ATAU "paket tidak mencakup
+   * katalog" — API tidak membedakan keduanya untuk pemanggil publik, jadi
+   * `components/entity/catalog-list.tsx` tidak merender section apa pun
+   * kalau array ini kosong (bukan heading tanpa isi).
+   */
+  catalog: PublicCatalogItem[];
+  /**
+   * Phase 4 Tahap 5 — IDENTITAS formulir saja (id, slug, nama, deskripsi),
+   * sudah dipotong batas paket server-side. Susunan field dibaca lewat
+   * `getPublicForm()`; hitungan kiriman TIDAK pernah ada di sini. Array
+   * kosong = tidak ada formulir yang boleh tampil — section tidak dirender.
+   */
+  forms?: PublicFormSummary[];
   published_at: string;
 };
 
@@ -154,8 +170,55 @@ export type EntityDashboard = {
   can_publish: boolean;
   can_upload_photo: boolean;
   can_manage_members: boolean;
+  /**
+   * Phase 4 Tahap 4 (B) (keputusan user 2026-12-11) — flag PERMISSION
+   * (`entity.catalog.manage`/`entity.articles.manage`), BUKAN batas
+   * paket. Dulu `CatalogManager`/`ArticleManager` tampil OPTIMIS lalu
+   * menyembunyikan diri REAKTIF begitu 403 polos datang — gap yang
+   * `EntityResource` Phase 4 Tahap 2–3 catat eksplisit ("`EntityDashboard`
+   * belum punya flag ini"). Sekarang ADA: gate proaktif + reaktif
+   * dua-duanya (CLAUDE.md "Gate proaktif + reaktif"), bukan salah satu.
+   */
+  can_manage_catalog: boolean;
+  can_manage_articles: boolean;
   gallery_limit: number;
   gallery_used: number;
+  /**
+   * Batas TAMPIL (`PlanVisibleSlice`), BUKAN gate "boleh tulis" —
+   * `can_manage_catalog`/`can_manage_articles` di atas yang menjawab
+   * itu. `0` berarti paket TIDAK mencakup modul ini sama sekali
+   * ("tidak tersedia di paket ini"), BEDA dari modul yang tersedia
+   * tapi belum diisi siapa pun ("belum diisi") — CLAUDE.md "'Belum
+   * diisi' dan 'tidak tersedia di paket ini' adalah dua kalimat
+   * berbeda". Dua angka ini TIDAK pernah dipakai untuk menghitung
+   * ulang apakah tombol tulis boleh tampil — itu murni
+   * `can_manage_catalog`/`can_manage_articles` + limit > used.
+   */
+  catalog_limit: number;
+  catalog_used: number;
+  articles_limit: number;
+  articles_used: number;
+  /**
+   * Phase 4 Tahap 5 — TIGA wewenang formulir, tiga flag. `can_delete_form_submissions`
+   * adalah hak KEPEMILIKAN (owner), bukan izin yang bisa diberikan —
+   * operator yang diberi semua izin formulir tetap `false` di sini.
+   * `forms_limit` 0 berarti paket tidak mencakup formulir ("tidak
+   * tersedia di paket ini"), BUKAN "belum diisi".
+   */
+  can_manage_forms: boolean;
+  can_view_form_submissions: boolean;
+  can_delete_form_submissions: boolean;
+  forms_limit: number;
+  forms_used: number;
+  form_fields_limit: number;
+  /**
+   * Phase 4 Tahap 6 — sudah menggabungkan izin DAN paket
+   * (`basic_analytics` / `advanced_analytics`). `analytics_history_days`
+   * 0 = paket tanpa riwayat statistik.
+   */
+  can_view_analytics: boolean;
+  can_view_analytics_breakdown: boolean;
+  analytics_history_days: number;
   /**
    * `null` kalau pemanggil BUKAN anggota entitas ini. `EntityPolicy::view()`
    * meloloskan siapa pun yang login untuk entitas `published`, jadi API
@@ -230,6 +293,124 @@ export type MediaItem = {
   height: number | null;
   size_bytes: number | null;
   created_at: string | null;
+};
+
+// --- Phase 4 Tahap 2: katalog produk & layanan -------------------------
+
+export type CatalogItemType = "product" | "service";
+export type CatalogCtaType = "whatsapp" | "call" | "link";
+
+/**
+ * `cta` — WHITELIST tiga key, ditegakkan `StoreRequest`/`UpdateRequest`
+ * server-side (`cta` adalah JSONB bebas secara skema, bukan secara
+ * validasi). Klien tidak menambah key baru di objek ini.
+ */
+export type CatalogCta = {
+  label: string;
+  url: string;
+  type: CatalogCtaType;
+};
+
+/**
+ * GET/POST/PUT .../catalog — cerminan `CatalogItemResource.php`
+ * (DASHBOARD, butuh token). `image` berbentuk objek `{id, url}` —
+ * BEDA dari bentuk publik (`PublicCatalogItem.image`, string langsung)
+ * karena `EntityPublicResource` memetakannya berbeda. Dua tipe, jangan
+ * ditukar.
+ */
+export type CatalogItem = {
+  id: string;
+  type: CatalogItemType;
+  name: string;
+  description: string | null;
+  price: number | null;
+  price_note: string | null;
+  is_available: boolean;
+  cta: CatalogCta | null;
+  image: { id: string; url: string } | null;
+  sort_order: number;
+  updated_at: string;
+};
+
+/**
+ * Bagian `catalog` di GET /api/entities/{slug}/public — cerminan
+ * `EntityPublicResource`. Sudah dipotong batas paket SERVER-SIDE lewat
+ * `PlanVisibleSlice` — jangan hitung ulang limit di klien. `price`
+ * murni tampilan (PRD §17: nol transaksi) — jangan render tombol
+ * beli/keranjang di sekitar tipe ini.
+ */
+export type PublicCatalogItem = {
+  id: string;
+  type: CatalogItemType;
+  name: string;
+  description: string | null;
+  price: number | null;
+  price_note: string | null;
+  is_available: boolean;
+  cta: CatalogCta | null;
+  image: string | null;
+};
+
+// --- Phase 4 Tahap 3: artikel & publikasi ------------------------------
+
+export type ArticleStatus = "draft" | "published";
+
+export type ArticleCover = { id: string; url: string };
+
+/**
+ * GET/POST/PUT .../articles — cerminan `EntityArticleResource.php`
+ * (DASHBOARD, butuh token). `can_edit`/`can_publish` adalah flag turunan
+ * SERVER (CLAUDE.md "klien tidak menyusun ulang aturan server") — tombol
+ * "Ubah"/"Hapus" dan "Terbitkan"/"Batalkan terbit" dibaca dari sini per
+ * baris, bukan dihitung ulang dari role/permission di klien. Nilainya
+ * sama untuk setiap artikel milik entitas yang sama (keduanya pertanyaan
+ * "apakah SAYA, di entitas INI, punya izin ini" — bukan sesuatu yang
+ * berbeda per artikel), tapi tetap dibaca per baris karena itu bentuk
+ * yang API kirim; tidak ada flag setara di level `EntityDashboard` untuk
+ * entitas yang belum punya satu artikel pun (lihat `ArticleManager` untuk
+ * cara ia menggerbangi tombol "Tulis artikel" tanpa flag itu).
+ */
+export type Article = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  body: string;
+  cover: ArticleCover | null;
+  status: ArticleStatus;
+  is_published: boolean;
+  published_at: string | null;
+  can_edit: boolean;
+  can_publish: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * GET /api/entities/{slug}/public/articles — cerminan
+ * `EntityArticlePublicResource` bentuk DAFTAR (`includeBody: false`).
+ * TIDAK membawa key `body` sama sekali — lihat docblock PHP-nya, daftar
+ * artikel yang membawa isi penuh tiap baris adalah payload yang tidak
+ * perlu untuk halaman indeks.
+ */
+export type PublicArticleSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  cover: ArticleCover | null;
+  published_at: string;
+};
+
+/**
+ * GET /api/entities/{slug}/public/articles/{articleSlug} — bentuk SATU
+ * artikel (`includeBody: true`). `body` SUDAH disanitasi server lewat
+ * `Purify::config('articles')` saat ditulis (CLAUDE.md "Keamanan") —
+ * halaman yang me-render ini me-render HASIL sanitasi itu apa adanya,
+ * TIDAK menambah sanitasi klien sebagai pengganti.
+ */
+export type PublicArticleDetail = PublicArticleSummary & {
+  body: string;
 };
 
 /**
@@ -409,4 +590,142 @@ export type PublicService = {
   operating_hours: OperatingHours | null;
   source: string;
   last_verified_at: string;
+};
+
+// --- Phase 4 Tahap 5: formulir & kiriman -------------------------------
+
+export type FormFieldType =
+  | "name"
+  | "email"
+  | "phone"
+  | "text"
+  | "textarea"
+  | "radio"
+  | "checkbox"
+  | "date";
+
+/** Bagian `forms` di profil publik — identitas saja. */
+export type PublicFormSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+};
+
+export type PublicFormField = {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  help_text: string | null;
+  is_required: boolean;
+  options: string[] | null;
+};
+
+/** GET /api/entities/{slug}/forms/{formSlug} — cerminan `PublicFormResource`. */
+export type PublicForm = PublicFormSummary & {
+  fields: PublicFormField[];
+};
+
+export type EntityFormField = PublicFormField & { sort_order: number };
+
+/**
+ * GET/POST/PUT .../forms — cerminan `EntityFormResource` (DASHBOARD).
+ * Semua `can_*` dan `is_accepting_submissions` adalah jawaban server;
+ * jangan dihitung ulang dari role. `submissions_count` `null` untuk
+ * anggota tanpa izin lihat kiriman — bukan nol.
+ */
+export type EntityForm = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  success_message: string | null;
+  is_active: boolean;
+  is_accepting_submissions: boolean;
+  fields?: EntityFormField[];
+  submissions_count: number | null;
+  can_edit: boolean;
+  can_view_submissions: boolean;
+  can_delete_submissions: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Baris DAFTAR kiriman — sengaja tanpa isi (data pribadi warga). */
+export type FormSubmissionRow = {
+  id: string;
+  submitted_at: string;
+};
+
+export type FormSubmissionAnswer = {
+  label: string | null;
+  type: FormFieldType | null;
+  /** String, atau daftar string untuk `checkbox`. */
+  value: string | string[] | null;
+};
+
+export type FormSubmissionDetail = FormSubmissionRow & {
+  form: { id: string; slug: string; name: string };
+  answers: FormSubmissionAnswer[];
+  can_delete: boolean;
+};
+
+// --- Phase 4 Tahap 6: analitik -----------------------------------------
+
+export type AnalyticsPoint = {
+  date: string;
+  views: number;
+  unique_visitors: number;
+} & Partial<Record<AnalyticsBreakdownKey, number>>;
+
+export type AnalyticsBreakdownKey =
+  | "whatsapp"
+  | "phone"
+  | "location"
+  | "catalog"
+  | "article"
+  | "form"
+  | "qr_download";
+
+/**
+ * GET /api/entities/{ulid}/analytics — cerminan `EntityAnalyticsController`.
+ * `breakdown` TIDAK ADA (key-nya tidak dikirim) tanpa `advanced_analytics`;
+ * jangan menyimpulkannya dari nol. `definitions` ditampilkan apa adanya.
+ */
+export type EntityAnalytics = {
+  period: {
+    from: string;
+    to: string;
+    days: number;
+    history_days: number;
+    timezone: string;
+  };
+  summary: { views: number; unique_visitors_daily_total: number };
+  series: AnalyticsPoint[];
+  capabilities: { has_breakdown: boolean; history_days: number };
+  definitions: { views: string; unique_visitors: string };
+  breakdown?: {
+    items: Array<{ key: AnalyticsBreakdownKey; label: string; total: number }>;
+  };
+};
+
+/**
+ * GET /api/ads?placement=… — cerminan `PublicAdResource` (Phase 4 Tahap 7).
+ *
+ * `label` SELALU ada dan dirender apa adanya oleh `SponsoredSlot`; web
+ * tidak punya salinan katanya (sumbernya satu: `Advertisement::LABEL` di
+ * API). `target.host` hanya host — URL tujuan mentah sengaja tidak
+ * dikirim, tautannya `click_url` yang mengalihkan di server.
+ */
+export type PublicAd = {
+  id: string;
+  label: string;
+  title: string;
+  placement: "home" | "directory" | "profile";
+  image: { url: string; width: number; height: number } | null;
+  target:
+    | { type: "entity"; entity: { slug: string; name: string; category_slug: string | null }; host: null }
+    | { type: "external"; entity: null; host: string | null };
+  click_url: string;
+  impression_url: string;
 };

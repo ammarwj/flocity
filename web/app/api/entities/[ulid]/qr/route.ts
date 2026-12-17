@@ -23,8 +23,15 @@ export async function GET(request: Request, props: { params: Promise<{ ulid: str
     return NextResponse.json({ message: "Sesi berakhir. Masuk kembali." }, { status: 401 });
   }
 
-  const format = new URL(request.url).searchParams.get("format");
-  const qs = format ? `?format=${encodeURIComponent(format)}` : "";
+  // `download=1` dari tautan unduh (BUKAN dari pratinjau <img>) — API hanya
+  // mencatat "QR diunduh" bila ini ada. Hanya nilai "1" yang diteruskan,
+  // bukan query mentah.
+  const searchParams = new URL(request.url).searchParams;
+  const format = searchParams.get("format");
+  const params = new URLSearchParams();
+  if (format) params.set("format", format);
+  if (searchParams.get("download") === "1") params.set("download", "1");
+  const qs = params.size > 0 ? `?${params.toString()}` : "";
 
   const res = await fetch(`${getApiBaseUrl()}/api/entities/${ulid}/qr${qs}`, {
     headers: { Authorization: `Bearer ${token}` },

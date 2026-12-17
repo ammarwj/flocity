@@ -31,3 +31,30 @@ export function formatTanggal(value: string | null | undefined): string {
     year: "numeric",
   }).format(new Date(value))
 }
+
+/**
+ * Zona waktu tampilan untuk waktu kejadian (kiriman formulir). Ditulis
+ * eksplisit karena server Next.js di VPS biasanya UTC, dan waktu kiriman
+ * yang tampil 7 jam lebih awal dari jam warga mengirim lebih buruk dari
+ * tidak ada jamnya. Nama zonanya ikut dicetak ("WIB"), jadi tidak ambigu.
+ * Hanya dipanggil dari komponen server — formatter klien memakai zona
+ * peramban dan akan menghasilkan teks berbeda saat hidrasi.
+ */
+const DISPLAY_TIME_ZONE = "Asia/Jakarta";
+
+export function formatTanggalWaktu(value: string | null | undefined): string {
+  if (!value) return "—"
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    // Detik ikut dicetak: kiriman yang masuk dalam menit yang sama tidak
+    // punya isi di daftar (sengaja), jadi waktu adalah satu-satunya
+    // pembedanya.
+    second: "2-digit",
+    timeZone: DISPLAY_TIME_ZONE,
+    timeZoneName: "short",
+  }).format(new Date(value))
+}

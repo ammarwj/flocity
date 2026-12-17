@@ -8,6 +8,7 @@ const links = [
   { href: "/admin/kategori", label: "Kategori" },
   { href: "/admin/layanan", label: "Layanan Publik" },
   { href: "/admin/laporan-layanan", label: "Laporan Layanan" },
+  { href: "/admin/iklan", label: "Iklan" },
   { href: "/admin/paket", label: "Paket" },
   { href: "/admin/verifikasi", label: "Verifikasi" },
   { href: "/admin/wilayah", label: "Wilayah" },

@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CatalogList } from "@/components/entity/catalog-list";
+import { ArticleList } from "@/components/entity/article-list";
+import { FormList } from "@/components/entity/form-list";
+import { ProfileEventTracker } from "@/components/entity/profile-event-tracker";
+import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 import { getPublicEntity } from "@/lib/api/directory";
+import { getPublicArticles } from "@/lib/api/public-articles";
+import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
 import type { PublicEntity } from "@/lib/api/types";
 import { siteUrl } from "@/lib/site-url";
 import { safeJsonLd } from "@/lib/json-ld";
+
+/** Pratinjau: tiga artikel terbaru di profil, sisanya di `/artikel`. */
+const ARTICLE_PREVIEW_COUNT = 3;
 
 /**
  * Profil entitas publik — `flocity.id/<kategori>/<slug>` (PRD §5.4). Tidak
@@ -86,6 +96,13 @@ export default async function EntityProfilePage(
   const entity = await loadEntity(slug);
 
   if (entity.category.slug !== kategori) notFound();
+
+  // Pratinjau artikel — endpoint TERPISAH dari `getPublicEntity` (tidak
+  // seperti `catalog`, artikel bukan bagian `EntityPublicResource`,
+  // docs/phase4-progress.md Tahap 3). `clientIp` WAJIB diteruskan ke
+  // limiter `public-articles`, sama alasan di `lib/api/public-articles.ts`.
+  const clientIp = await getClientIp();
+  const articlesPreview = await getPublicArticles(entity.slug, 1, clientIp);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -173,7 +190,7 @@ export default async function EntityProfilePage(
                     <Button
                       key={link.type}
                       variant="outline"
-                      render={<a href={buildLinkHref(link.type, link.value)} target={isExternal(link.type) ? "_blank" : undefined} rel={isExternal(link.type) ? "noopener noreferrer" : undefined} />}
+                      render={<a data-track={trackTypeFor(link.type)} href={buildLinkHref(link.type, link.value)} target={isExternal(link.type) ? "_blank" : undefined} rel={isExternal(link.type) ? "noopener noreferrer" : undefined} />}
                     >
                       {linkLabel(link.type)}
                     </Button>
@@ -239,6 +256,35 @@ export default async function EntityProfilePage(
         </section>
       </div>
 
+      <FormList
+        forms={entity.forms ?? []}
+        categorySlug={entity.category.slug}
+        entitySlug={entity.slug}
+      />
+
+      <CatalogList items={entity.catalog} />
+
+      <ArticleList
+        items={articlesPreview.data.slice(0, ARTICLE_PREVIEW_COUNT)}
+        total={articlesPreview.meta.total}
+        categorySlug={entity.category.slug}
+        entitySlug={entity.slug}
+      />
+
+      {/* Entitas berpaket bebas-iklan: API membalas daftar kosong dan slot
+          tidak dirender — gerbangnya paket di server, bukan `if` di sini. */}
+      <Suspense fallback={null}>
+        <SponsoredSlot placement="profile" entitySlug={entity.slug} />
+      </Suspense>
+
+      {/*
+        Daun client kecil, tidak membungkus apa pun: mencatat kunjungan dan
+        klik (`data-track`) SETELAH hidrasi. Pencatatan sengaja
+        dari klien — halaman ini ISR, jadi kode server hanya jalan saat
+        regenerasi, bukan per pengunjung.
+      */}
+      <ProfileEventTracker slug={entity.slug} />
+
       {/*
         `<script>` biasa, BUKAN `next/script`.
 
@@ -257,6 +303,11 @@ export default async function EntityProfilePage(
       />
     </div>
   );
+}
+
+/** Jenis kejadian analitik untuk tautan kontak; null = tidak dicatat. */
+function trackTypeFor(type: string): "whatsapp" | "phone" | undefined {
+  return type === "whatsapp" || type === "phone" ? type : undefined;
 }
 
 function isContactable(type: string): boolean {

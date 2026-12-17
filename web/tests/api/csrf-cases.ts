@@ -1,0 +1,253 @@
+/**
+ * Daftar Route Handler tulis `web/app/api/**` — satu baris per
+ * (berkas, method). Dipakai DUA test, jadi ia hidup di berkas sendiri
+ * (bukan di dalam salah satu test): `same-origin.test.ts` menembaknya
+ * dengan tiga origin, dan `same-origin-coverage.test.ts` (audit
+ * `security` 2026-12-17) membandingkannya dengan isi disk supaya
+ * handler tulis baru tidak bisa mendarat tanpa baris di sini.
+ */
+
+export type Case = {
+  /** Label laporan — "berkas method" supaya satu method = satu baris. */
+  name: string;
+  /** Path modul relatif ke `web/`, tanpa ekstensi, cocok alias `@/*`. */
+  modulePath: string;
+  method: "POST" | "PUT" | "DELETE";
+  url: string;
+  /** `props.params` yang Route Handler-nya `await` — bentuk persis signature file. */
+  params?: Record<string, string>;
+};
+
+export const CSRF_CASES: Case[] = [
+  // --- Auth (nol params) --------------------------------------------
+  {
+    name: "auth/login POST",
+    modulePath: "@/app/api/auth/login/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/login",
+  },
+  {
+    name: "auth/register POST",
+    modulePath: "@/app/api/auth/register/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/register",
+  },
+  {
+    name: "auth/logout POST",
+    modulePath: "@/app/api/auth/logout/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/logout",
+  },
+  {
+    name: "auth/forgot-password POST",
+    modulePath: "@/app/api/auth/forgot-password/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/forgot-password",
+  },
+  {
+    name: "auth/reset-password POST",
+    modulePath: "@/app/api/auth/reset-password/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/reset-password",
+  },
+
+  // --- Laporan warga anonim -------------------------------------------
+  {
+    name: "public-services/[slug]/reports POST",
+    modulePath: "@/app/api/public-services/[slug]/reports/route",
+    method: "POST",
+    url: "https://flocity.id/api/public-services/damkar/reports",
+    params: { slug: "damkar" },
+  },
+
+  // --- Media galeri (Phase 1 + Phase 4 Tahap 4) -----------------------
+  {
+    name: "entities/[ulid]/media POST (upload)",
+    modulePath: "@/app/api/entities/[ulid]/media/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/media",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/media DELETE (hapus foto)",
+    modulePath: "@/app/api/entities/[ulid]/media/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/media",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/media/reorder PUT (urutkan)",
+    modulePath: "@/app/api/entities/[ulid]/media/reorder/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/media/reorder",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/media/[mediaUlid] PUT (keterangan)",
+    modulePath: "@/app/api/entities/[ulid]/media/[mediaUlid]/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/media/m1",
+    params: { ulid: "e1", mediaUlid: "m1" },
+  },
+
+  // --- Katalog (Phase 4 Tahap 2) ---------------------------------------
+  {
+    name: "entities/[ulid]/catalog POST",
+    modulePath: "@/app/api/entities/[ulid]/catalog/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/catalog",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/catalog/reorder PUT",
+    modulePath: "@/app/api/entities/[ulid]/catalog/reorder/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/catalog/reorder",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/catalog/[itemUlid] PUT",
+    modulePath: "@/app/api/entities/[ulid]/catalog/[itemUlid]/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/catalog/c1",
+    params: { ulid: "e1", itemUlid: "c1" },
+  },
+  {
+    name: "entities/[ulid]/catalog/[itemUlid] DELETE",
+    modulePath: "@/app/api/entities/[ulid]/catalog/[itemUlid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/catalog/c1",
+    params: { ulid: "e1", itemUlid: "c1" },
+  },
+  {
+    name: "entities/[ulid]/catalog/[itemUlid]/image POST",
+    modulePath: "@/app/api/entities/[ulid]/catalog/[itemUlid]/image/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/catalog/c1/image",
+    params: { ulid: "e1", itemUlid: "c1" },
+  },
+
+  // --- Artikel (Phase 4 Tahap 3) ---------------------------------------
+  {
+    name: "entities/[ulid]/articles POST",
+    modulePath: "@/app/api/entities/[ulid]/articles/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/articles",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/articles/[articleUlid] PUT",
+    modulePath: "@/app/api/entities/[ulid]/articles/[articleUlid]/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/articles/a1",
+    params: { ulid: "e1", articleUlid: "a1" },
+  },
+  {
+    name: "entities/[ulid]/articles/[articleUlid] DELETE",
+    modulePath: "@/app/api/entities/[ulid]/articles/[articleUlid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/articles/a1",
+    params: { ulid: "e1", articleUlid: "a1" },
+  },
+  {
+    name: "entities/[ulid]/articles/[articleUlid]/publish POST",
+    modulePath: "@/app/api/entities/[ulid]/articles/[articleUlid]/publish/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/articles/a1/publish",
+    params: { ulid: "e1", articleUlid: "a1" },
+  },
+  {
+    name: "entities/[ulid]/articles/[articleUlid]/unpublish POST",
+    modulePath: "@/app/api/entities/[ulid]/articles/[articleUlid]/unpublish/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/articles/a1/unpublish",
+    params: { ulid: "e1", articleUlid: "a1" },
+  },
+  {
+    name: "entities/[ulid]/articles/[articleUlid]/image POST",
+    modulePath: "@/app/api/entities/[ulid]/articles/[articleUlid]/image/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/articles/a1/image",
+    params: { ulid: "e1", articleUlid: "a1" },
+  },
+
+  // --- Formulir (Phase 4 Tahap 5) --------------------------------------
+  {
+    name: "entities/[ulid]/forms POST",
+    modulePath: "@/app/api/entities/[ulid]/forms/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/forms",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/forms/[formUlid] PUT",
+    modulePath: "@/app/api/entities/[ulid]/forms/[formUlid]/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/forms/f1",
+    params: { ulid: "e1", formUlid: "f1" },
+  },
+  {
+    name: "entities/[ulid]/forms/[formUlid] DELETE",
+    modulePath: "@/app/api/entities/[ulid]/forms/[formUlid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/forms/f1",
+    params: { ulid: "e1", formUlid: "f1" },
+  },
+  {
+    name: "entities/[ulid]/forms/[formUlid]/fields PUT",
+    modulePath: "@/app/api/entities/[ulid]/forms/[formUlid]/fields/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/forms/f1/fields",
+    params: { ulid: "e1", formUlid: "f1" },
+  },
+  {
+    name: "entities/[ulid]/forms/[formUlid]/submissions DELETE (hapus massal)",
+    modulePath: "@/app/api/entities/[ulid]/forms/[formUlid]/submissions/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/forms/f1/submissions",
+    params: { ulid: "e1", formUlid: "f1" },
+  },
+  {
+    name: "submissions/[ulid] DELETE (hapus satu kiriman)",
+    modulePath: "@/app/api/submissions/[ulid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/submissions/s1",
+    params: { ulid: "s1" },
+  },
+  {
+    name: "public-forms/[slug]/[formSlug] POST (kiriman warga anonim)",
+    modulePath: "@/app/api/public-forms/[slug]/[formSlug]/route",
+    method: "POST",
+    url: "https://flocity.id/api/public-forms/warung/pesan",
+    params: { slug: "warung", formSlug: "pesan" },
+  },
+
+  // --- Analitik (Phase 4 Tahap 6) ---------------------------------------
+  {
+    name: "events POST (pencatatan kunjungan)",
+    modulePath: "@/app/api/events/route",
+    method: "POST",
+    url: "https://flocity.id/api/events",
+  },
+
+  // --- Iklan admin (Phase 4 Tahap 7) -------------------------------------
+  // Hanya unggah banner yang berupa Route Handler; CRUD, publikasi, dan
+  // jeda iklan/pengiklan adalah Server Action (gerbang Origin bawaan Next.js,
+  // sama dengan seluruh halaman `/admin`).
+  {
+    name: "admin/advertisements/[ulid]/image POST (banner iklan)",
+    modulePath: "@/app/api/admin/advertisements/[ulid]/image/route",
+    method: "POST",
+    url: "https://flocity.id/api/admin/advertisements/ad1/image",
+    params: { ulid: "ad1" },
+  },
+
+  // --- Checkout (Phase 2) -----------------------------------------------
+  {
+    name: "entities/[ulid]/checkout POST",
+    modulePath: "@/app/api/entities/[ulid]/checkout/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/checkout",
+    params: { ulid: "e1" },
+  },
+];

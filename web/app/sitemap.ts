@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { getAllPublishedEntities } from "@/lib/api/directory";
 import { getAllPublicServices } from "@/lib/api/public-services";
+import { getAllPublicArticlesForSitemap } from "@/lib/api/public-articles";
 
 function getWebBaseUrl(): string {
   const baseUrl = process.env.NEXT_PUBLIC_WEB_BASE_URL;
@@ -29,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAllPublishedEntities(),
     getAllPublicServices(),
   ]);
+
+  // Artikel — Phase 4 Tahap 3. N+1 disengaja (satu entitas, satu endpoint
+  // artikel, nol endpoint gabungan — lihat docblock
+  // `getAllPublicArticlesForSitemap`); dijalankan SETELAH `entities`
+  // tersedia karena butuh daftar slug+kategori entitas yang sama.
+  const articles = await getAllPublicArticlesForSitemap(entities);
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "daily", priority: 1 },
@@ -58,5 +65,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...entityEntries, ...serviceEntries];
+  const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
+    url: `${baseUrl}/${article.categorySlug}/${article.entitySlug}/artikel/${article.articleSlug}`,
+    lastModified: article.publishedAt,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  return [...staticEntries, ...entityEntries, ...serviceEntries, ...articleEntries];
 }

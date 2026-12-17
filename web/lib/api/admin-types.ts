@@ -284,3 +284,71 @@ export const PLATFORM_PERMISSIONS: { slug: string; label: string }[] = [
   { slug: "public_services.manage", label: "Mengelola layanan publik" },
   { slug: "public_services.publish", label: "Menerbitkan layanan publik" },
 ];
+
+// --- Iklan (Phase 4 Tahap 7) --------------------------------------------
+
+export type AdPlacement = "home" | "directory" | "profile";
+
+/** Yang ditulis penerbit: `draft`, `active`, `paused`. "Berjalan/selesai" bukan status — lihat `schedule_phase`. */
+export type AdStatus = "draft" | "active" | "paused";
+
+/** GET/POST/PUT /api/admin/advertisers — cerminan `AdvertiserResource`. */
+export type AdminAdvertiser = {
+  ulid: string;
+  name: string;
+  contact: { name?: string | null; phone?: string | null; email?: string | null; notes?: string | null } | null;
+  entity: { ulid: string; slug: string; name: string } | null;
+  is_active: boolean;
+  advertisements_count?: number;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * GET/POST/PUT /api/admin/advertisements — cerminan `AdvertisementResource`.
+ * `is_live`, `schedule_phase`, `can_manage`, `can_publish` dihitung API;
+ * klien tidak menurunkan "sedang tayang" dari tanggal dan status sendiri.
+ */
+export type AdminAdvertisement = {
+  ulid: string;
+  label: string;
+  title: string;
+  placement: AdPlacement;
+  status: AdStatus;
+  starts_at: string;
+  ends_at: string;
+  is_live: boolean;
+  schedule_phase: "scheduled" | "running" | "ended";
+  target_url: string | null;
+  target_entity?: { ulid: string; slug: string; name: string; status: string } | null;
+  advertiser?: { ulid: string; name: string; is_active: boolean };
+  image: { url: string; width: number; height: number; size_bytes: number } | null;
+  can_manage: boolean;
+  can_publish: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminAdvertisementInput = {
+  advertiser: string;
+  title: string;
+  placement: AdPlacement;
+  starts_at: string;
+  ends_at: string;
+  target_url?: string | null;
+  target_entity?: string | null;
+};
+
+export type AdminAdvertiserInput = {
+  name: string;
+  contact: { name?: string | null; phone?: string | null; email?: string | null; notes?: string | null } | null;
+  is_active: boolean;
+};
+
+/** GET /api/admin/advertisements/{ulid}/stats */
+export type AdminAdvertisementStats = {
+  from: string;
+  to: string;
+  totals: { impressions: number; clicks: number };
+  days: Array<{ date: string; impressions: number; clicks: number }>;
+};

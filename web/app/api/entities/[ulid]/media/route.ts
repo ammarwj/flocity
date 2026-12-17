@@ -72,6 +72,19 @@ export async function POST(request: Request, props: { params: Promise<{ ulid: st
 }
 
 export async function DELETE(request: Request, props: { params: Promise<{ ulid: string }> }) {
+  // Lapis kedua di belakang SameSite=Lax (lihat lib/auth/same-origin.ts).
+  //
+  // BUG ditemukan Tahap 4b (2026-12-11, cakupan #1 "isSameOrigin di
+  // ketujuh — sekarang 17 — Route Handler tulis"): `POST` di berkas ini
+  // SUDAH memanggilnya sejak Phase 1, `DELETE` di bawahnya TIDAK PERNAH
+  // — persis kelas kesalahan yang Tahap 4b ada untuk menutup ("handler
+  // kedelapan yang lupa memanggilnya mendarat hijau"). Sabotase
+  // menghapus baris ini HARUS memerahkan HANYA test "media DELETE" di
+  // `tests/api/same-origin.test.ts`, bukan test lain.
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ ok: false, message: "Permintaan ditolak." }, { status: 403 });
+  }
+
   const { ulid } = await props.params;
   const token = await readAccessToken();
   if (!token) {

@@ -6,6 +6,7 @@ import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
 import { getProvinces } from "@/lib/api/regions";
 import { getDirectory } from "@/lib/api/directory";
+import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 
 export const metadata: Metadata = {
   title: "Direktori Entitas",
@@ -59,6 +60,14 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
             </Suspense>
           </div>
         </div>
+      </div>
+
+      {/* Slot terpisah di atas hasil, BUKAN sisipan di dalam daftar: pencarian
+          tetap murni relevansi (keputusan user 2026-12-17). */}
+      <div className="pt-6">
+        <Suspense fallback={null}>
+          <SponsoredSlot placement="directory" />
+        </Suspense>
       </div>
 
       <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">

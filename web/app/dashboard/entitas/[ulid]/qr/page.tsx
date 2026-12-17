@@ -28,6 +28,9 @@ async function EntityQrContent({
   const { ulid } = await params;
   const entity = await getEntity(ulid);
   const qrSrc = `/api/entities/${ulid}/qr`;
+  // Tautan unduh membawa `download=1` supaya API mencatat satu "QR diunduh";
+  // pratinjau <img> memakai `qrSrc` polos dan tidak terhitung.
+  const qrDownloadHref = `${qrSrc}?download=1`;
 
   return (
     <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
@@ -51,7 +54,7 @@ async function EntityQrContent({
           height={240}
           className="rounded-float border border-fc-line"
         />
-        <Button render={<a href={qrSrc} download={`qr-${entity.slug}.svg`} />}>
+        <Button render={<a href={qrDownloadHref} download={`qr-${entity.slug}.svg`} />}>
           Unduh QR Code
         </Button>
       </div>

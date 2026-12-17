@@ -32,6 +32,12 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...kecuali templatnya: CLAUDE.md mewajibkan `.env.example` lengkap berisi
+# nama variabel tanpa nilai, di web/ dan api/ masing-masing. Aturan `.env*`
+# bawaan create-next-app ikut menelannya, sehingga web/.env.example tidak
+# pernah ter-commit sepanjang Phase 0-4 — yang clone repo ini tidak punya
+# templat env web sama sekali.
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +45,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# keluaran runner test (rekaman per-putaran, termasuk putaran sabotase)
+.vitest/

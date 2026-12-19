@@ -12,14 +12,22 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Daftar Gratis"
-      description="Satu akun untuk mengelola banyak entitas di Flo City."
+      description="Sesudah akun dibuat, Anda langsung bisa menambahkan entitas pertama."
+      aside={{
+        heading: "Daftarkan usaha, sekolah, atau komunitas Anda supaya mudah ditemukan.",
+        points: [
+          "Profil dasar gratis, selamanya",
+          "Satu akun untuk banyak entitas, masing-masing dengan paketnya sendiri",
+          "QR Code profil tetap berlaku walau nama entitas berubah",
+        ],
+      }}
       footer={
         <>
           {/* `inline-flex min-h-11`: target sentuh ≥44px, sama dengan /masuk. */}
           Sudah punya akun?{" "}
           <Link
             href="/masuk"
-            className="inline-flex min-h-11 items-center font-medium text-fc-primary hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-fc-primary hover:underline"
           >
             Masuk
           </Link>

@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { FieldError } from "@/components/ui/field-error";
 
 /**
@@ -60,10 +60,9 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
 
       <div>
         <Label htmlFor="password">Kata sandi baru</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
@@ -75,10 +74,9 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
 
       <div>
         <Label htmlFor="password_confirmation">Ulangi kata sandi baru</Label>
-        <Input
+        <PasswordInput
           id="password_confirmation"
           name="password_confirmation"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}

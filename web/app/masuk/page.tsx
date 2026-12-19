@@ -13,30 +13,24 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Masuk"
-      description="Kelola entitas Anda di Flo City."
+      description="Masukkan email dan kata sandi akun Flo City Anda."
+      aside={{
+        heading: "Masuk untuk memperbarui profil yang dicari orang setiap hari.",
+        points: [
+          "Kelola beberapa entitas dari satu akun",
+          "Profil, galeri, dan kontak tampil di direktori tanpa perlu login",
+        ],
+      }}
       footer={
         <>
-          {/*
-            `inline-flex min-h-11`: CLAUDE.md "target sentuh ≥44px".
-            Tinggi alami baris teks ini 16px, dan dua tautan yang
-            bertumpuk sedekat itu saling tersenggol di ibu jari. Diukur
-            lewat CDP di 390px, bukan ditaksir.
-          */}
+          {/* `inline-flex min-h-11`: target sentuh ≥44px, diukur di 390px. */}
           Belum punya akun?{" "}
           <Link
             href="/daftar"
-            className="inline-flex min-h-11 items-center font-medium text-fc-primary hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-fc-primary hover:underline"
           >
             Daftar gratis
           </Link>
-          <div>
-            <Link
-              href="/lupa-sandi"
-              className="inline-flex min-h-11 items-center font-medium text-fc-primary hover:underline"
-            >
-              Lupa kata sandi?
-            </Link>
-          </div>
         </>
       }
     >

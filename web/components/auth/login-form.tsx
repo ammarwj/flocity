@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { FieldError } from "@/components/ui/field-error";
 
 type FormState = {
@@ -80,14 +82,23 @@ export function LoginForm() {
       </div>
 
       <div>
-        <Label htmlFor="password">Kata sandi</Label>
-        <Input
+        {/* Tautan lupa sandi di baris label: di situ mata mencarinya saat
+            sandi gagal. `min-h-11` menjaga target sentuh ≥44px. */}
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="password">Kata sandi</Label>
+          <Link
+            href="/lupa-sandi"
+            className="inline-flex min-h-11 items-center text-fc-body-sm font-medium text-fc-primary hover:underline"
+          >
+            Lupa kata sandi?
+          </Link>
+        </div>
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
-          className="mt-2"
+          className="mt-1"
           aria-invalid={Boolean(state.errors.password)}
         />
         <FieldError messages={state.errors.password} />

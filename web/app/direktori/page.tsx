@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
+import { SiteFooter } from "@/components/site/site-footer";
 import { DirectoryFilters } from "@/components/directory/directory-filters";
 import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
@@ -35,47 +36,50 @@ export const metadata: Metadata = {
  */
 export default function DirectoryPage(props: PageProps<"/direktori">) {
   return (
-    <div className="flex-1">
-      <div
-        className="relative"
-        style={{
-          background:
-            "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
-        }}
-      >
-        <SiteNav />
+    <>
+      <div className="flex-1">
+        <div
+          className="relative"
+          style={{
+            background:
+              "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
+          }}
+        >
+          <SiteNav />
 
-        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
-            Direktori Entitas
-          </h1>
-          <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
-            Cari bisnis, sekolah, klub, dan layanan publik dari Sabang sampai
-            Merauke.
-          </p>
+          <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
+            <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
+              Direktori Entitas
+            </h1>
+            <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
+              Cari bisnis, sekolah, klub, dan layanan publik dari Sabang sampai
+              Merauke.
+            </p>
 
-          <div className="mt-8 max-w-[800px]">
-            <Suspense fallback={<FiltersFallback />}>
-              <FiltersLoader />
-            </Suspense>
+            <div className="mt-8 max-w-[800px]">
+              <Suspense fallback={<FiltersFallback />}>
+                <FiltersLoader />
+              </Suspense>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Slot terpisah di atas hasil, BUKAN sisipan di dalam daftar: pencarian
-          tetap murni relevansi (keputusan user 2026-12-17). */}
-      <div className="pt-6">
-        <Suspense fallback={null}>
-          <SponsoredSlot placement="directory" />
-        </Suspense>
-      </div>
+        {/* Slot terpisah di atas hasil, BUKAN sisipan di dalam daftar: pencarian
+            tetap murni relevansi (keputusan user 2026-12-17). */}
+        <div className="pt-6">
+          <Suspense fallback={null}>
+            <SponsoredSlot placement="directory" />
+          </Suspense>
+        </div>
 
-      <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
-        <Suspense fallback={<ResultsFallback />}>
-          <Results searchParams={props.searchParams} />
-        </Suspense>
+        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
+          <Suspense fallback={<ResultsFallback />}>
+            <Results searchParams={props.searchParams} />
+          </Suspense>
+        </div>
       </div>
-    </div>
+      <SiteFooter />
+    </>
   );
 }
 

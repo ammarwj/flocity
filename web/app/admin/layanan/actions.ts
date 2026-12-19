@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   createAdminPublicService,
   deleteAdminPublicService,
@@ -113,6 +113,7 @@ export async function updatePublicServiceAction(
     await updateAdminPublicService(ulid, buildInput(formData));
     revalidatePath("/admin/layanan");
     revalidatePath(`/admin/layanan/${ulid}`);
+    updateTag("public-services-home");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -131,6 +132,7 @@ export async function deletePublicServiceAction(ulid: string): Promise<{ message
   }
 
   revalidatePath("/admin/layanan");
+  updateTag("public-services-home");
   redirect("/admin/layanan");
 }
 
@@ -150,6 +152,7 @@ export async function publishPublicServiceAction(ulid: string): Promise<PublicSe
     await publishAdminPublicService(ulid);
     revalidatePath("/admin/layanan");
     revalidatePath(`/admin/layanan/${ulid}`);
+    updateTag("public-services-home");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -164,6 +167,7 @@ export async function unpublishPublicServiceAction(ulid: string): Promise<Public
     await unpublishAdminPublicService(ulid);
     revalidatePath("/admin/layanan");
     revalidatePath(`/admin/layanan/${ulid}`);
+    updateTag("public-services-home");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -182,6 +186,7 @@ export async function verifyPublicServiceAction(ulid: string): Promise<PublicSer
     await verifyAdminPublicService(ulid);
     revalidatePath("/admin/layanan");
     revalidatePath(`/admin/layanan/${ulid}`);
+    updateTag("public-services-home");
     return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {

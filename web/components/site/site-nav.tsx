@@ -1,12 +1,24 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
+/**
+ * Setiap tautan adalah path absolut, bukan `#anchor` lepas. `SiteNav`
+ * dipasang di sembilan halaman; `#direktori` dan `#paket` hanya bisa
+ * berarti sesuatu di beranda, dan bahkan di sana anchor-nya tidak pernah
+ * ada — tiga dari lima tautan nav tidak membawa ke mana pun.
+ *
+ * - Direktori dan Paket punya halaman sendiri, jadi tautannya ke sana.
+ * - Bantuan → `/#faq`: FAQ hanya hidup di beranda, dan path absolut
+ *   membuatnya bekerja dari halaman mana pun.
+ * - Event DIHAPUS, bukan diarahkan ke section kosong: integrasi Flo Event
+ *   adalah Phase 5 (PRD §13). Tautan itu kembali saat ada event yang bisa
+ *   ditampilkan.
+ */
 const navLinks = [
-  { href: "#direktori", label: "Direktori" },
+  { href: "/direktori", label: "Direktori" },
   { href: "/layanan", label: "Layanan Publik" },
-  { href: "#event", label: "Event" },
-  { href: "#paket", label: "Paket" },
-  { href: "#faq", label: "Bantuan" },
+  { href: "/paket", label: "Paket" },
+  { href: "/#faq", label: "Bantuan" },
 ];
 
 /** Navigasi utama. Server-rendered — tidak ada interaksi client di sini. */
@@ -30,7 +42,7 @@ export function SiteNav() {
           <Link
             key={link.href}
             href={link.href}
-            className="text-fc-nav font-medium text-fc-ink-soft transition-colors hover:text-fc-primary"
+            className="inline-flex min-h-11 items-center text-fc-nav font-medium text-fc-ink-soft transition-colors hover:text-fc-primary"
           >
             {link.label}
           </Link>

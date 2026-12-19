@@ -729,3 +729,16 @@ export type PublicAd = {
   click_url: string;
   impression_url: string;
 };
+
+// --- FAQ beranda (PRD §8.7) ---------------------------------------------
+
+/**
+ * GET /api/faqs — FAQ terbit, sudah terurut dari server. `sort_order` dan
+ * `is_published` sengaja tidak ikut (`FaqResource`): klien tidak
+ * mengurutkan atau menyaring ulang.
+ */
+export type Faq = {
+  ulid: string;
+  question: string;
+  answer: string;
+};

@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { apiGet } from "@/lib/api/client";
 import type { ApiCollection, ApiResource, PublicEntity } from "@/lib/api/types";
 import type { DirectoryEntity } from "@/lib/api/types";
@@ -58,4 +59,29 @@ export async function getAllPublishedEntities(maxPages = 50): Promise<DirectoryE
   }
 
   return entities;
+}
+
+/**
+ * Entitas terbaru untuk beranda — halaman pertama `/api/directory`
+ * (urutan server: `published_at` terbaru), dipotong `limit`.
+ *
+ * Ini BUKAN "entitas pilihan": API belum punya konsep kurasi, jadi
+ * section yang memakainya diberi judul sesuai isinya ("Baru di Flo
+ * City"). Kalau nanti admin bisa memilih entitas unggulan, itu endpoint
+ * baru, bukan menamai ulang daftar ini.
+ *
+ * Dicache (`"use cache"`, TTL menit), berbeda dari `getDirectory()`:
+ * beranda adalah halaman terpanas, dan `/api/directory` berada di balik
+ * limiter per-IP `public-services-search`. Tanpa cache setiap kunjungan
+ * beranda membakar kuota itu; dengan cache, server Next memanggil API
+ * sekali per jendela TTL. Entitas yang baru terbit muncul paling lambat
+ * beberapa menit kemudian — itu harga yang wajar untuk daftar "terbaru".
+ */
+export async function getLatestEntities(limit = 4): Promise<DirectoryEntity[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("home-entities");
+
+  const res = await getDirectory({ page: 1 });
+  return res.data.slice(0, limit);
 }

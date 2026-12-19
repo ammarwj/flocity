@@ -352,3 +352,12 @@ export type AdminAdvertisementStats = {
   totals: { impressions: number; clicks: number };
   days: Array<{ date: string; impressions: number; clicks: number }>;
 };
+
+/** GET /api/admin/faqs — bentuk admin, termasuk draft dan urutannya (`AdminFaqResource`). */
+export type AdminFaq = {
+  ulid: string;
+  question: string;
+  answer: string;
+  sort_order: number;
+  is_published: boolean;
+};

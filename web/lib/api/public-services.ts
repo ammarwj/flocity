@@ -98,3 +98,26 @@ export async function getAllPublicServices(maxPages = 50): Promise<PublicService
 
   return services;
 }
+
+/**
+ * Layanan darurat untuk panel beranda — halaman pertama `?emergency=1`,
+ * dipotong `limit`. Beranda tidak tahu wilayah pengunjung, jadi panel ini
+ * pintu masuk ke `/layanan/darurat` (yang punya filter wilayah), bukan
+ * penggantinya.
+ *
+ * Dicache dengan tag `public-services-home`, dan berbeda dari alasan
+ * `getPublicService()` tetap dinamis: di sini jalur invalidasinya ADA.
+ * Setiap action admin yang mengubah layanan (`app/admin/layanan/actions.ts`:
+ * ubah, hapus, publikasikan, tarik, verifikasi) memanggil
+ * `updateTag("public-services-home")`, jadi nomor yang ditarik admin
+ * hilang dari beranda segera, bukan sesudah TTL. TTL menit tetap ada
+ * sebagai jaring kalau perubahan datang dari jalur lain.
+ */
+export async function getHomeEmergencyServices(limit = 4): Promise<PublicService[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-services-home");
+
+  const res = await apiGet<ApiCollection<PublicService>>("/api/public-services?emergency=1");
+  return res.data.slice(0, limit);
+}

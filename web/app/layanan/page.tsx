@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
+import { SiteFooter } from "@/components/site/site-footer";
 import { LayananFilters } from "@/components/layanan/layanan-filters";
 import { PublicServiceCard } from "@/components/layanan/public-service-card";
 import { getPublicServiceCategories, getPublicServices } from "@/lib/api/public-services";
@@ -32,36 +33,39 @@ export const metadata: Metadata = {
  */
 export default function LayananPage(props: PageProps<"/layanan">) {
   return (
-    <div className="flex-1">
-      <div
-        className="relative"
-        style={{
-          background: "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
-        }}
-      >
-        <SiteNav />
+    <>
+      <div className="flex-1">
+        <div
+          className="relative"
+          style={{
+            background: "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
+          }}
+        >
+          <SiteNav />
 
-        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">Layanan Publik</h1>
-          <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
-            Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah —
-            gratis dan tanpa masuk akun.
-          </p>
+          <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
+            <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">Layanan Publik</h1>
+            <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
+              Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah —
+              gratis dan tanpa masuk akun.
+            </p>
 
-          <div className="mt-8 max-w-[900px]">
-            <Suspense fallback={<FiltersFallback />}>
-              <FiltersLoader />
-            </Suspense>
+            <div className="mt-8 max-w-[900px]">
+              <Suspense fallback={<FiltersFallback />}>
+                <FiltersLoader />
+              </Suspense>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
-        <Suspense fallback={<ResultsFallback />}>
-          <Results searchParams={props.searchParams} />
-        </Suspense>
+        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
+          <Suspense fallback={<ResultsFallback />}>
+            <Results searchParams={props.searchParams} />
+          </Suspense>
+        </div>
       </div>
-    </div>
+      <SiteFooter />
+    </>
   );
 }
 

@@ -4,6 +4,7 @@ import { apiFetchAuthed } from "@/lib/api/authed-client";
 import type { ApiResource } from "@/lib/api/types";
 import type {
   AdminCategory,
+  AdminFaq,
   AdminCollection,
   AdminEntity,
   AdminFeature,
@@ -496,4 +497,44 @@ export async function updateRegionName(
     method: "PUT",
     body: { name },
   });
+}
+
+// --- FAQ beranda (PRD §8.7) ----------------------------------------------
+//
+// Gate `faqs.manage` — SENGAJA tidak ada di lantai role `admin`
+// (`PermissionSeeder`), jadi sesudah deploy hanya super admin yang lolos
+// sampai izinnya diberikan per-anggota. 403 di sini berarti "belum
+// diberi izin", bukan error. Daftar tanpa paginasi (`AdminFaqResource::
+// collection` atas `->get()`), bentuknya `{ data: [...] }`.
+
+export type AdminFaqInput = {
+  question: string;
+  answer: string;
+  sort_order: number;
+  is_published: boolean;
+};
+
+export async function listAdminFaqs(): Promise<AdminFaq[]> {
+  const res = await apiFetchAuthed<ApiResource<AdminFaq[]>>("/api/admin/faqs");
+  return res.data;
+}
+
+export async function createAdminFaq(input: AdminFaqInput): Promise<AdminFaq> {
+  const res = await apiFetchAuthed<ApiResource<AdminFaq>>("/api/admin/faqs", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function updateAdminFaq(ulid: string, input: AdminFaqInput): Promise<AdminFaq> {
+  const res = await apiFetchAuthed<ApiResource<AdminFaq>>(`/api/admin/faqs/${ulid}`, {
+    method: "PUT",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function deleteAdminFaq(ulid: string): Promise<void> {
+  await apiFetchAuthed<void>(`/api/admin/faqs/${ulid}`, { method: "DELETE" });
 }

@@ -66,6 +66,9 @@
   --color-fc-ok-ink: #14612c;
   --color-fc-sponsor-bg: #fff1d2;
   --color-fc-sponsor-ink: #6b4a00;
+  /* nomor langkah "Cara kerja" (01/02/03) — dari mockup; biru pucat supaya angka besar
+     tidak bersaing dengan judul langkah. Dekoratif, aria-hidden, jadi kontras teks tidak berlaku. */
+  --color-fc-step: #a9c6ee;
 
   /* --- tint kategori, skill design-system §1 (kategori sendiri dinamis dari API) --- */
   --color-fc-tint-pendidikan: #e3f1ff;

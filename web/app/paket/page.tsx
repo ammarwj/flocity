@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
+import { SiteFooter } from "@/components/site/site-footer";
 import { PlanLadder } from "@/components/site/plan-ladder";
 import { PlanMatrix } from "@/components/site/plan-matrix";
 import { getPublicPlans } from "@/lib/api/plans";
@@ -36,38 +37,41 @@ export const metadata: Metadata = {
  */
 export default function PlansPage() {
   return (
-    <div className="flex-1">
-      <div
-        className="relative"
-        style={{
-          background:
-            "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
-        }}
-      >
-        <SiteNav />
+    <>
+      <div className="flex-1">
+        <div
+          className="relative"
+          style={{
+            background:
+              "linear-gradient(180deg, #E9F1FB 0%, #E9F1FB 72%, #F4F8FC 100%)",
+          }}
+        >
+          <SiteNav />
 
-        <div className="mx-auto max-w-[1280px] px-16 pb-12 pt-6 text-center max-[900px]:px-6">
-          <h1 className="mx-auto max-w-[700px] text-fc-h2-lg font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Satu paket untuk setiap tahap
-          </h1>
-          <p className="mx-auto mt-3 max-w-[540px] text-fc-lead text-fc-muted">
-            Profil dasar gratis selamanya. Tingkatkan kapan pun Anda butuh
-            lebih banyak galeri atau fitur tambahan.
-          </p>
+          <div className="mx-auto max-w-[1280px] px-16 pb-12 pt-6 text-center max-[900px]:px-6">
+            <h1 className="mx-auto max-w-[700px] text-fc-h2-lg font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
+              Satu paket untuk setiap tahap
+            </h1>
+            <p className="mx-auto mt-3 max-w-[540px] text-fc-lead text-fc-muted">
+              Profil dasar gratis selamanya. Tingkatkan kapan pun Anda butuh
+              lebih banyak galeri atau fitur tambahan.
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-[1280px] px-16 py-14 max-[900px]:px-6 max-[900px]:py-10">
-        <Suspense fallback={<PlanComparisonFallback />}>
-          <PlanSection />
-        </Suspense>
-      </div>
+        <div className="mx-auto max-w-[1280px] px-16 py-14 max-[900px]:px-6 max-[900px]:py-10">
+          <Suspense fallback={<PlanComparisonFallback />}>
+            <PlanSection />
+          </Suspense>
+        </div>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredDataPlaceholder()) }}
-      />
-    </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredDataPlaceholder()) }}
+        />
+      </div>
+      <SiteFooter />
+    </>
   );
 }
 

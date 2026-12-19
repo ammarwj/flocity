@@ -46,6 +46,20 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // `render` dipakai di seluruh aplikasi untuk memberi rupa tombol
+      // pada `<Link>` ("Masuk", "Daftar Gratis", "Lihat semua paket",
+      // "Ubah paket"). Base UI menganggap setiap Button sebagai
+      // `<button>` native kecuali diberi tahu sebaliknya, dan elemen
+      // yang dirender BUKAN `<button>` kehilangan semantik tombolnya —
+      // peringatannya muncul di konsol setiap halaman ber-CTA
+      // (`/paket` menyalakan tiga sekaligus).
+      //
+      // Dibereskan SEKALI di sini, bukan dengan menambah
+      // `nativeButton={false}` di tiap pemanggil: skill design-system §8
+      // "sesuaikan sekali di komponen dasarnya, jangan menambal di tiap
+      // pemanggil". Pemanggil yang memang ingin `<button>` native tidak
+      // mengirim `render` sama sekali, jadi tetap dapat `true`.
+      nativeButton={props.render === undefined}
       {...props}
     />
   )

@@ -6,7 +6,7 @@ import { HeroReveal } from "@/components/site/reveal";
 import { HeroSearchBar } from "@/components/site/hero-search-bar";
 import { HeroMap } from "@/components/site/hero-map";
 import { CategoryGrid } from "@/components/site/category-grid";
-import { PlanComparison } from "@/components/dashboard/plan-comparison";
+import { PlanLadder } from "@/components/site/plan-ladder";
 import { Button } from "@/components/ui/button";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 import { HERO_UP_DELAYS } from "@/lib/motion";
@@ -140,8 +140,8 @@ function PlanGridFallback() {
       className="mt-8 grid gap-[18px]"
       style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}
     >
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="h-[360px] rounded-card bg-fc-bg-hero" />
+      {[0, 1, 2, 3].map((item) => (
+        <div key={item} className="h-[480px] rounded-card bg-fc-bg-hero" />
       ))}
     </div>
   );
@@ -151,7 +151,7 @@ async function PlanSection() {
   const plans = await getPublicPlans();
   return (
     <div className="mt-8">
-      <PlanComparison plans={plans} />
+      <PlanLadder plans={plans} />
     </div>
   );
 }

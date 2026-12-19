@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { BackToTop } from "@/components/site/back-to-top";
 import "./globals.css";
 
 /**
@@ -46,10 +47,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${inter.variable} h-full antialiased`}>
+    // `data-scroll-behavior="smooth"`: Next.js 16 tidak lagi mematikan
+    // smooth scroll saat pindah route kecuali atribut ini ada. Tanpanya,
+    // setiap navigasi antarhalaman ikut menggulir pelan ke atas; dengannya
+    // hanya lompatan ke anchor di halaman yang sama yang halus.
+    <html
+      lang="id"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col bg-fc-bg text-fc-ink">
         {children}
-        <Toaster position="bottom-right" />
+        {/* Toast di kanan ATAS: kanan bawah ditempati tombol kembali ke
+            atas, dan toast yang menimpanya menyembunyikan tombol itu. */}
+        <Toaster position="top-right" />
+        {/* Sekali untuk seluruh situs: tombol hanya muncul sesudah gulir
+            lebih dari satu tinggi layar, jadi halaman pendek tidak pernah
+            menampilkannya. */}
+        <BackToTop />
       </body>
     </html>
   );

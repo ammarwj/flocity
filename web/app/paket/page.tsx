@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
-import { PlanComparison } from "@/components/dashboard/plan-comparison";
+import { PlanLadder } from "@/components/site/plan-ladder";
+import { PlanMatrix } from "@/components/site/plan-matrix";
 import { getPublicPlans } from "@/lib/api/plans";
 import { siteUrl } from "@/lib/site-url";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -72,18 +73,25 @@ export default function PlansPage() {
 
 async function PlanSection() {
   const plans = await getPublicPlans();
-  return <PlanComparison plans={plans} />;
+  return (
+    <>
+      <PlanLadder plans={plans} moreHref="#perbandingan" />
+      <div className="mt-20 max-[900px]:mt-14">
+        <PlanMatrix plans={plans} />
+      </div>
+    </>
+  );
 }
 
 function PlanComparisonFallback() {
   return (
     <div
       aria-hidden="true"
-      className="grid gap-5"
+      className="grid gap-[18px]"
       style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}
     >
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="h-[360px] rounded-card bg-fc-bg-hero" />
+      {[0, 1, 2, 3].map((item) => (
+        <div key={item} className="h-[480px] rounded-card bg-fc-bg-hero" />
       ))}
     </div>
   );

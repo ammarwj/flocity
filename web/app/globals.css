@@ -185,6 +185,17 @@
   }
 }
 
+/* Lompatan ke anchor di halaman yang sama (mis. "N fitur lainnya" →
+   #perbandingan) digulir halus, bukan meloncat. Ini perilaku gulir bawaan
+   browser, bukan animasi — jadi bukan wilayah motion.dev. Hanya untuk yang
+   tidak meminta gerak dikurangi; perpindahan route tetap instan lewat
+   `data-scroll-behavior="smooth"` di <html> (app/layout.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

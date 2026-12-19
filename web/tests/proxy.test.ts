@@ -71,3 +71,41 @@ describe("proxy — redirect slug layanan publik", () => {
     expect(res.status).not.toBe(308);
   });
 });
+
+/**
+ * `/masuk` dan `/daftar` untuk pengguna yang sudah masuk. Pembandingnya
+ * permintaan yang SAMA tanpa cookie: test "dengan cookie → 307" saja akan
+ * hijau walau proxy mengalihkan semua orang, termasuk tamu yang justru
+ * butuh form-nya.
+ */
+describe("proxy — halaman tamu saat sudah masuk", () => {
+  function withSession(pathname: string): NextRequest {
+    const req = request(pathname);
+    req.cookies.set("fc_at", "token-apa-saja");
+    return req;
+  }
+
+  test.each(["/masuk", "/daftar"])("%s DENGAN sesi → 307 ke /dashboard", async (path) => {
+    const res = await proxy(withSession(path));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://flocity.id/dashboard");
+  });
+
+  test.each(["/masuk", "/daftar"])("%s TANPA sesi → lanjut ke form", async (path) => {
+    const res = await proxy(request(path));
+
+    expect(res.status).not.toBe(307);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  test("cookie sesi tidak mengubah apa pun di /layanan/darurat", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = await proxy(withSession("/layanan/darurat"));
+
+    expect(res.headers.get("location")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});

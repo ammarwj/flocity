@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 
 /**
  * Redirect slug lama layanan publik ke slug kanonik (docs/phase3-progress.md
@@ -36,8 +37,27 @@ import type { NextRequest } from "next/server";
  * pekerjaan Tahap 4, dan Next.js sendiri menganggap `noindex` sebagai
  * mitigasi resminya untuk pola ini.
  */
+/**
+ * `/masuk` dan `/daftar` → `/dashboard` kalau cookie sesi ada.
+ *
+ * Di sini, bukan di halaman: proxy membalas 307 sungguhan sebelum render,
+ * jadi form tidak sempat berkedip, dan halaman masuk/daftar tetap statis
+ * (membaca `cookies()` di page akan membuatnya render per request).
+ *
+ * Cukup keberadaan cookie, tanpa bertanya ke API — sama dengan tombol
+ * "Dashboard" di `SiteNav`. Cookie yang tokennya sudah dicabut TIDAK
+ * menimbulkan loop: `apiFetchAuthed` membalas 401 ke
+ * `/api/auth/session-expired`, yang menghapus cookie itu sebelum
+ * meneruskan ke `/masuk`. Tanpa route itu, redirect di bawah ini adalah
+ * loop tak berujung.
+ *
+ * 307, bukan 308: jawabannya bergantung pada keadaan login, dan browser
+ * tidak boleh mengingatnya.
+ */
+const GUEST_ONLY_PATHS = new Set(["/masuk", "/daftar"]);
+
 export const config = {
-  matcher: "/layanan/:slug",
+  matcher: ["/layanan/:slug", "/masuk", "/daftar"],
 };
 
 function getApiBaseUrl(): string {
@@ -49,6 +69,12 @@ function getApiBaseUrl(): string {
 }
 
 export async function proxy(request: NextRequest) {
+  if (GUEST_ONLY_PATHS.has(request.nextUrl.pathname)) {
+    return request.cookies.get(ACCESS_TOKEN_COOKIE)?.value
+      ? NextResponse.redirect(new URL("/dashboard", request.url), 307)
+      : NextResponse.next();
+  }
+
   const match = request.nextUrl.pathname.match(/^\/layanan\/([^/]+)$/);
   const slug = match?.[1];
 

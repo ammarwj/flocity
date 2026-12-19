@@ -90,6 +90,19 @@ class PermissionSeeder extends Seeder
             // menentukan apa yang dilihat seluruh pengunjung.
             'ads.manage' => 'Mengelola pengiklan dan iklan (PRD §8.8)',
             'ads.publish' => 'Mengubah status iklan jadi tayang (PRD §8.8)',
+            // FAQ beranda (PRD §8.7). SENGAJA TIDAK masuk lantai role
+            // `admin` di bawah, pola yang sama dengan `ads.*` dan
+            // `public_services.*`: jawaban FAQ adalah pernyataan resmi
+            // platform yang dibaca setiap pengunjung anonim — "apakah
+            // Terverifikasi bisa dibeli?" dijawab di sana — jadi
+            // penulisnya dipilih super admin per-anggota lewat
+            // `user_platform_permissions`, bukan didapat otomatis oleh
+            // setiap akun admin baru.
+            //
+            // Konsekuensi yang mengikat: sesudah deploy HANYA super
+            // admin yang bisa mengelola FAQ sampai izinnya diberikan,
+            // dan gejalanya "halaman menolak", bukan error.
+            'faqs.manage' => 'Mengelola pertanyaan dan jawaban FAQ beranda (PRD §8.7)',
         ];
 
         $entityPermissions = [

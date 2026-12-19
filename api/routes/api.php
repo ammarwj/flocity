@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\AdvertiserController as AdminAdvertiserContro
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
+use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
+use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
@@ -182,6 +184,12 @@ Route::get('/entities/{slug}/forms/{formSlug}', [PublicFormController::class, 's
 Route::post('/entities/{slug}/forms/{formSlug}/submissions', [PublicFormController::class, 'store'])
     ->middleware('throttle:forms-submit');
 Route::get('/categories', [CategoryController::class, 'index']);
+/**
+ * FAQ beranda — PUBLIK tanpa token (PRD §8.7 dikelola admin, §19 poin 3
+ * informasi dasar terbuka). Yang membaca section ini justru pengunjung
+ * yang belum punya akun.
+ */
+Route::get('/faqs', [FaqController::class, 'index']);
 Route::get('/plans', [PlanController::class, 'index']);
 Route::get('/regions/provinces', [RegionController::class, 'provinces']);
 Route::get('/regions/provinces/{code}/regencies', [RegionController::class, 'regencies']);
@@ -470,6 +478,11 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::get('/categories', [AdminCategoryController::class, 'index']);
     Route::post('/categories', [AdminCategoryController::class, 'store']);
     Route::put('/categories/{category:slug}', [AdminCategoryController::class, 'update']);
+
+    Route::get('/faqs', [AdminFaqController::class, 'index']);
+    Route::post('/faqs', [AdminFaqController::class, 'store']);
+    Route::put('/faqs/{faq:ulid}', [AdminFaqController::class, 'update']);
+    Route::delete('/faqs/{faq:ulid}', [AdminFaqController::class, 'destroy']);
 
     Route::get('/verifications', [EntityVerificationController::class, 'index']);
     Route::put('/verifications/{entity:ulid}', [EntityVerificationController::class, 'update']);

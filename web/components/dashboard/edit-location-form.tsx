@@ -6,13 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/combobox";
 import type { District, EntityLocationAuthed, Province, Regency, Village } from "@/lib/api/types";
 import {
   getDistrictsClient,
@@ -35,6 +29,11 @@ const initialState: UpdateLocationState = { errors: {}, message: null, success: 
  *
  * Peta/geolocation TIDAK dipasang di sini (CLAUDE.md "Peta & geolocation
  * ditunda ke Phase 3") — hanya pilihan wilayah + alamat teks.
+ *
+ * Keempat level bisa diketik untuk dicari (`SearchableSelect`). Nilai
+ * dikirim ke server action lewat `<input type="hidden">` eksplisit, bukan
+ * input combobox-nya: input itu berisi LABEL yang tampil ("Kota Kupang"),
+ * sedangkan action membaca KODE (`regency_code`).
  */
 export function EditLocationForm({
   ulid,
@@ -101,6 +100,9 @@ export function EditLocationForm({
     setVillages(value ? await getVillagesClient(value) : []);
   }
 
+  const toOptions = (items: { code: string; name: string }[]) =>
+    items.map((item) => ({ value: item.code, label: item.name }));
+
   return (
     <form action={formAction} className="flex flex-col gap-5">
       {state.message && (
@@ -125,84 +127,64 @@ export function EditLocationForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="province_code">Provinsi</Label>
-          <Select name="province_code" value={provinceCode} onValueChange={(v) => handleProvinceChange(v ?? "")}>
-            <SelectTrigger id="province_code" className="mt-2 w-full">
-              <SelectValue placeholder="Pilih provinsi" />
-            </SelectTrigger>
-            <SelectContent>
-              {provinces.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <input type="hidden" name="province_code" value={provinceCode} />
+          <SearchableSelect
+            id="province_code"
+            placeholder="Pilih provinsi"
+            options={toOptions(provinces)}
+            value={provinceCode}
+            onValueChange={(v) => void handleProvinceChange(v)}
+            aria-invalid={Boolean(state.errors.province_code?.length)}
+            className="mt-2 w-full"
+          />
           <FieldError messages={state.errors.province_code} />
         </div>
 
         <div>
           <Label htmlFor="regency_code">Kabupaten/Kota</Label>
-          <Select
-            name="regency_code"
+          <input type="hidden" name="regency_code" value={regencyCode} />
+          <SearchableSelect
+            id="regency_code"
+            placeholder={!provinceCode ? "Pilih provinsi dulu" : "Pilih kabupaten/kota"}
+            options={toOptions(regencies)}
             value={regencyCode}
-            onValueChange={(v) => handleRegencyChange(v ?? "")}
+            onValueChange={(v) => void handleRegencyChange(v)}
             disabled={!provinceCode}
-          >
-            <SelectTrigger id="regency_code" className="mt-2 w-full">
-              <SelectValue placeholder="Pilih kabupaten/kota" />
-            </SelectTrigger>
-            <SelectContent>
-              {regencies.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            aria-invalid={Boolean(state.errors.regency_code?.length)}
+            className="mt-2 w-full"
+          />
           <FieldError messages={state.errors.regency_code} />
         </div>
 
         <div>
           <Label htmlFor="district_code">Kecamatan</Label>
-          <Select
-            name="district_code"
+          <input type="hidden" name="district_code" value={districtCode} />
+          <SearchableSelect
+            id="district_code"
+            placeholder={!regencyCode ? "Pilih kabupaten/kota dulu" : "Pilih kecamatan"}
+            options={toOptions(districts)}
             value={districtCode}
-            onValueChange={(v) => handleDistrictChange(v ?? "")}
+            onValueChange={(v) => void handleDistrictChange(v)}
             disabled={!regencyCode}
-          >
-            <SelectTrigger id="district_code" className="mt-2 w-full">
-              <SelectValue placeholder="Pilih kecamatan" />
-            </SelectTrigger>
-            <SelectContent>
-              {districts.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            aria-invalid={Boolean(state.errors.district_code?.length)}
+            className="mt-2 w-full"
+          />
           <FieldError messages={state.errors.district_code} />
         </div>
 
         <div>
           <Label htmlFor="village_code">Desa/Kelurahan</Label>
-          <Select
-            name="village_code"
+          <input type="hidden" name="village_code" value={villageCode} />
+          <SearchableSelect
+            id="village_code"
+            placeholder={!districtCode ? "Pilih kecamatan dulu" : "Pilih desa/kelurahan"}
+            options={toOptions(villages)}
             value={villageCode}
-            onValueChange={(v) => setVillageCode(v ?? "")}
+            onValueChange={setVillageCode}
             disabled={!districtCode}
-          >
-            <SelectTrigger id="village_code" className="mt-2 w-full">
-              <SelectValue placeholder="Pilih desa/kelurahan" />
-            </SelectTrigger>
-            <SelectContent>
-              {villages.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            aria-invalid={Boolean(state.errors.village_code?.length)}
+            className="mt-2 w-full"
+          />
           <FieldError messages={state.errors.village_code} />
         </div>
       </div>

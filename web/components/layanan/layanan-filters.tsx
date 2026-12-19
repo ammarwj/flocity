@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/combobox";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,11 @@ import type {
  * village) memakai `lib/api/regions-client.ts` yang sama dipakai
  * `EditLocationForm` — cascading fetch client-side, bukan slugifier atau
  * klien wilayah baru.
+ *
+ * Keempat level wilayah bisa diketik untuk dicari (`SearchableSelect`):
+ * daftarnya terlalu panjang untuk di-scroll, terutama desa/kelurahan.
+ * Kosongkan pilihan lewat tombol X. `Select` kategori diberi `items`
+ * supaya trigger menampilkan nama, bukan slug mentah (perilaku Base UI).
  *
  * Tidak ada filter `emergency` di sini — halaman darurat adalah rute
  * terpisah (`/layanan/darurat`) yang sudah tersaring `is_emergency` di
@@ -110,6 +116,13 @@ export function LayananFilters({
     router.push(`/layanan${params.toString() ? `?${params}` : ""}`);
   }
 
+  const categoryItems = [
+    { value: "", label: "Semua kategori" },
+    ...categories.map((item) => ({ value: item.slug, label: item.name })),
+  ];
+  const toOptions = (items: { code: string; name: string }[]) =>
+    items.map((item) => ({ value: item.code, label: item.name }));
+
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2.5 rounded-pill bg-white p-2.5 shadow-fc-search max-[900px]:flex-col max-[900px]:items-stretch max-[900px]:rounded-[28px]">
@@ -121,7 +134,7 @@ export function LayananFilters({
           className="h-13 min-h-[46px] flex-1 basis-60 border-0 shadow-none focus-visible:border-transparent max-[900px]:basis-full"
         />
 
-        <Select value={category} onValueChange={(value) => setCategory(value ?? "")}>
+        <Select items={categoryItems} value={category} onValueChange={(value) => setCategory(value ?? "")}>
           <SelectTrigger
             aria-label="Filter kategori"
             className="h-13 min-h-[46px] flex-1 basis-40 border-0 shadow-none max-[900px]:basis-full max-[900px]:w-full"
@@ -145,71 +158,45 @@ export function LayananFilters({
 
       <div className="rounded-float bg-fc-surface p-4 shadow-fc-card">
         <p className="mb-3 text-fc-body-sm text-fc-muted">Filter wilayah</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Select value={provinceCode} onValueChange={(value) => handleProvinceChange(value ?? "")}>
-            <SelectTrigger aria-label="Filter provinsi" className="w-full">
-              <SelectValue placeholder="Provinsi" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">Seluruh Indonesia</SelectItem>
-              {provinces.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SearchableSelect
+            aria-label="Filter provinsi"
+            placeholder="Seluruh Indonesia"
+            options={toOptions(provinces)}
+            value={provinceCode}
+            onValueChange={(value) => void handleProvinceChange(value)}
+            className="w-full"
+          />
 
-          <Select
+          <SearchableSelect
+            aria-label="Filter kabupaten/kota"
+            placeholder={provinceCode ? "Semua kabupaten/kota" : "Pilih provinsi dulu"}
+            options={toOptions(regencies)}
             value={regencyCode}
-            onValueChange={(value) => handleRegencyChange(value ?? "")}
+            onValueChange={(value) => void handleRegencyChange(value)}
             disabled={!provinceCode}
-          >
-            <SelectTrigger aria-label="Filter kabupaten/kota" className="w-full">
-              <SelectValue placeholder="Kabupaten/Kota" />
-            </SelectTrigger>
-            <SelectContent>
-              {regencies.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            className="w-full"
+          />
 
-          <Select
+          <SearchableSelect
+            aria-label="Filter kecamatan"
+            placeholder={regencyCode ? "Semua kecamatan" : "Pilih kabupaten/kota dulu"}
+            options={toOptions(districts)}
             value={districtCode}
-            onValueChange={(value) => handleDistrictChange(value ?? "")}
+            onValueChange={(value) => void handleDistrictChange(value)}
             disabled={!regencyCode}
-          >
-            <SelectTrigger aria-label="Filter kecamatan" className="w-full">
-              <SelectValue placeholder="Kecamatan" />
-            </SelectTrigger>
-            <SelectContent>
-              {districts.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            className="w-full"
+          />
 
-          <Select
+          <SearchableSelect
+            aria-label="Filter desa/kelurahan"
+            placeholder={districtCode ? "Semua desa/kelurahan" : "Pilih kecamatan dulu"}
+            options={toOptions(villages)}
             value={villageCode}
-            onValueChange={(value) => setVillageCode(value ?? "")}
+            onValueChange={setVillageCode}
             disabled={!districtCode}
-          >
-            <SelectTrigger aria-label="Filter desa/kelurahan" className="w-full">
-              <SelectValue placeholder="Desa/Kelurahan" />
-            </SelectTrigger>
-            <SelectContent>
-              {villages.map((item) => (
-                <SelectItem key={item.code} value={item.code}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            className="w-full"
+          />
         </div>
       </div>
     </form>

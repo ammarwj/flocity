@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/combobox";
 import {
   Select,
   SelectContent,
@@ -23,6 +24,10 @@ import type { Category, Province } from "@/lib/api/types";
  * Submit menavigasi ke `/direktori?q=...&category=...&province=...` —
  * state filter hidup di URL supaya halaman tetap bisa di-render server
  * dan link difilter bisa dibagikan/diindeks.
+ *
+ * Provinsi bisa diketik untuk dicari (`SearchableSelect`) — 38 provinsi
+ * terlalu panjang untuk di-scroll. `Select` kategori diberi `items`
+ * supaya trigger menampilkan nama, bukan slug mentah (perilaku Base UI).
  */
 export function DirectoryFilters({
   categories,
@@ -47,6 +52,12 @@ export function DirectoryFilters({
     router.push(`/direktori${params.toString() ? `?${params}` : ""}`);
   }
 
+  const categoryItems = [
+    { value: "", label: "Semua kategori" },
+    ...categories.map((item) => ({ value: item.slug, label: item.name })),
+  ];
+  const provinceOptions = provinces.map((item) => ({ value: item.code, label: item.name }));
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -57,10 +68,10 @@ export function DirectoryFilters({
         placeholder="Cari nama"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="h-13 min-h-[46px] flex-1 basis-60 border-0 shadow-none focus-visible:border-transparent max-[900px]:basis-full"
+        className="h-13 min-h-[46px] flex-1 basis-44 border-0 shadow-none focus-visible:border-transparent max-[900px]:basis-full"
       />
 
-      <Select value={category} onValueChange={(value) => setCategory(value ?? "")}>
+      <Select items={categoryItems} value={category} onValueChange={(value) => setCategory(value ?? "")}>
         <SelectTrigger
           aria-label="Filter kategori"
           className="h-13 min-h-[46px] flex-1 basis-40 border-0 shadow-none max-[900px]:basis-full max-[900px]:w-full"
@@ -77,22 +88,15 @@ export function DirectoryFilters({
         </SelectContent>
       </Select>
 
-      <Select value={province} onValueChange={(value) => setProvince(value ?? "")}>
-        <SelectTrigger
-          aria-label="Filter provinsi"
-          className="h-13 min-h-[46px] flex-1 basis-40 border-0 shadow-none max-[900px]:basis-full max-[900px]:w-full"
-        >
-          <SelectValue placeholder="Seluruh Indonesia" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="">Seluruh Indonesia</SelectItem>
-          {provinces.map((item) => (
-            <SelectItem key={item.code} value={item.code}>
-              {item.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <SearchableSelect
+        aria-label="Filter provinsi"
+        placeholder="Seluruh Indonesia"
+        options={provinceOptions}
+        value={province}
+        onValueChange={setProvince}
+        className="flex-[1.4] basis-56 max-[900px]:basis-full max-[900px]:w-full"
+        inputClassName="border-0 focus-visible:border-transparent"
+      />
 
       <Button type="submit" className="px-9 max-[900px]:w-full">
         Cari

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/combobox";
 import {
   Select,
   SelectContent,
@@ -22,9 +23,8 @@ import type { Province, PublicServiceCategory, Regency } from "@/lib/api/types";
  * disentuh, jadi tetap "nol pencarian yang harus diketik lebih dulu"
  * (brief Tahap 4).
  *
- * Tiap `Select` diberi `items` (nilai → label). Tanpa itu Base UI
- * menampilkan NILAI MENTAH di trigger — kode wilayah `53.71` alih-alih
- * "Kota Kupang".
+ * `Select` jenis layanan diberi `items` (nilai → label). Tanpa itu Base UI
+ * menampilkan NILAI MENTAH di trigger — kode alih-alih nama.
  *
  * `categories` yang diterima SUDAH kategori darurat saja (`is_emergency`
  * — §0.8); pemanggil menyaringnya, bukan di sini, supaya komponen ini
@@ -74,14 +74,11 @@ export function DaruratFilters({
     { value: "", label: "Semua jenis" },
     ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
-  const provinceItems = [
-    { value: "", label: "Seluruh Indonesia" },
-    ...provinces.map((item) => ({ value: item.code, label: item.name })),
-  ];
-  const regencyItems = [
-    { value: "", label: "Semua kabupaten/kota" },
-    ...regencies.map((item) => ({ value: item.code, label: item.name })),
-  ];
+  // Provinsi & kabupaten/kota bisa diketik untuk dicari (`SearchableSelect`):
+  // 38 provinsi dan ratusan kabupaten terlalu panjang untuk di-scroll.
+  // Kosongkan pilihan lewat tombol X — tidak ada opsi "Semua …" di daftar.
+  const provinceOptions = provinces.map((item) => ({ value: item.code, label: item.name }));
+  const regencyOptions = regencies.map((item) => ({ value: item.code, label: item.name }));
 
   return (
     <form
@@ -91,14 +88,14 @@ export function DaruratFilters({
       <Input
         type="search"
         aria-label="Cari nama layanan darurat"
-        placeholder="Cari nama layanan, mis. RSUD"
+        placeholder="Cari nama layanan"
         value={q}
         onChange={(event) => setQ(event.target.value)}
-        className="h-13 min-h-[46px] flex-1 basis-60 max-[900px]:basis-auto"
+        className="h-13 min-h-[46px] flex-1 basis-40 max-[900px]:basis-auto"
       />
 
       <Select items={categoryItems} value={category} onValueChange={(value) => setCategory(value ?? "")}>
-        <SelectTrigger aria-label="Filter jenis layanan darurat" className="flex-1 basis-40 max-[900px]:w-full">
+        <SelectTrigger aria-label="Filter jenis layanan darurat" className="flex-1 basis-40 max-[900px]:w-full max-[900px]:basis-auto">
           <SelectValue placeholder="Semua jenis" />
         </SelectTrigger>
         <SelectContent>
@@ -111,38 +108,24 @@ export function DaruratFilters({
         </SelectContent>
       </Select>
 
-      <Select items={provinceItems} value={provinceCode} onValueChange={(value) => handleProvinceChange(value ?? "")}>
-        <SelectTrigger aria-label="Filter provinsi" className="flex-1 basis-40 max-[900px]:w-full">
-          <SelectValue placeholder="Seluruh Indonesia" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="">Seluruh Indonesia</SelectItem>
-          {provinces.map((item) => (
-            <SelectItem key={item.code} value={item.code}>
-              {item.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <SearchableSelect
+        aria-label="Filter provinsi"
+        placeholder="Seluruh Indonesia"
+        options={provinceOptions}
+        value={provinceCode}
+        onValueChange={(value) => void handleProvinceChange(value)}
+        className="flex-[1.4] basis-52 max-[900px]:w-full max-[900px]:basis-auto"
+      />
 
-      <Select
-        items={regencyItems}
+      <SearchableSelect
+        aria-label="Filter kabupaten/kota"
+        placeholder={provinceCode ? "Semua kabupaten/kota" : "Pilih provinsi dulu"}
+        options={regencyOptions}
         value={regencyCode}
-        onValueChange={(value) => setRegencyCode(value ?? "")}
+        onValueChange={setRegencyCode}
         disabled={!provinceCode}
-      >
-        <SelectTrigger aria-label="Filter kabupaten/kota" className="flex-1 basis-40 max-[900px]:w-full">
-          <SelectValue placeholder="Kabupaten/Kota" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="">Semua kabupaten/kota</SelectItem>
-          {regencies.map((item) => (
-            <SelectItem key={item.code} value={item.code}>
-              {item.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        className="flex-[1.4] basis-52 max-[900px]:w-full max-[900px]:basis-auto"
+      />
 
       <Button type="submit" variant="outline" className="max-[900px]:w-full">
         Cari

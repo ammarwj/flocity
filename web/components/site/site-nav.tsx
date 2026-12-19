@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { readAccessToken } from "@/lib/auth/session";
 
 /**
  * Setiap tautan adalah path absolut, bukan `#anchor` lepas. `SiteNav`
@@ -21,7 +23,15 @@ const navLinks = [
   { href: "/#faq", label: "Bantuan" },
 ];
 
-/** Navigasi utama. Server-rendered — tidak ada interaksi client di sini. */
+/**
+ * Navigasi utama. Server-rendered — tidak ada interaksi client di sini.
+ *
+ * Tombol akun dibaca dari cookie sesi, dan HANYA bagian itu yang dinamis:
+ * ia dibungkus `<Suspense>` supaya shell halaman publik tetap bisa
+ * di-prerender (`cacheComponents`). Membaca `cookies()` langsung di sini
+ * akan menarik seluruh halaman publik — beranda, direktori, profil — jadi
+ * render per request.
+ */
 export function SiteNav() {
   return (
     <nav className="relative z-[3] mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-16 py-6 max-[900px]:px-6 max-[900px]:py-4">
@@ -48,29 +58,63 @@ export function SiteNav() {
           </Link>
         ))}
       </div>
-      <div className="flex gap-2.5">
-        {/*
-          `min-h-11` menimpa tinggi `size="sm"` (36px) tanpa mengubah
-          padding horizontalnya, jadi proporsi nav di desktop tetap
-          seperti mockup sementara targetnya memenuhi 44px.
-        */}
-        <Button
-          variant="outline"
-          size="sm"
-          className="min-h-11"
-          render={<Link href="/masuk" />}
-        >
-          Masuk
-        </Button>
-        <Button
-          variant="accent"
-          size="sm"
-          className="min-h-11"
-          render={<Link href="/daftar" />}
-        >
-          Daftar Gratis
-        </Button>
-      </div>
+      <Suspense fallback={<GuestActions placeholder />}>
+        <AccountActions />
+      </Suspense>
     </nav>
+  );
+}
+
+/**
+ * Ada sesi → satu tombol "Dashboard"; tidak ada → "Masuk" + "Daftar Gratis".
+ *
+ * Cukup memeriksa keberadaan cookie, tanpa memanggil API: cookie `fc_at`
+ * kedaluwarsa bersamaan dengan tokennya (`maxAge = expires_in`,
+ * lib/auth/session.ts), dan token yang sudah dicabut tetap dijaga di
+ * `/dashboard` — `apiFetchAuthed` mengalihkan ke `/masuk` saat API
+ * membalas 401. Satu panggilan API per kunjungan halaman publik hanya
+ * untuk memilih label tombol bukan harga yang pantas.
+ */
+async function AccountActions() {
+  const token = await readAccessToken();
+
+  if (!token) return <GuestActions />;
+
+  return (
+    <div className="flex gap-2.5">
+      {/* Tetap aksen kuning: ia menggantikan "Daftar Gratis" sebagai satu
+          aksi terpenting nav (skill design-system §1, satu kuning per halaman). */}
+      <Button variant="accent" size="sm" className="min-h-11" render={<Link href="/dashboard" />}>
+        Dashboard
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * `placeholder`: dipakai sebagai fallback Suspense. Tidak terlihat, tidak
+ * bisa difokus, dan tidak terbaca pembaca layar — hanya menyewa lebar yang
+ * sama supaya nav tidak melompat, dan supaya pengguna yang sudah masuk
+ * tidak sempat melihat "Masuk/Daftar" berkedip sebelum "Dashboard".
+ */
+function GuestActions({ placeholder = false }: { placeholder?: boolean }) {
+  return (
+    <div
+      className={placeholder ? "invisible flex gap-2.5" : "flex gap-2.5"}
+      aria-hidden={placeholder || undefined}
+      inert={placeholder || undefined}
+    >
+      {/*
+        `min-h-11` menimpa tinggi `size="sm"` (36px) tanpa mengubah
+        padding horizontalnya, jadi proporsi nav di desktop tetap
+        seperti mockup sementara targetnya memenuhi 44px.
+      */}
+      <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/masuk" />}>
+        Masuk
+      </Button>
+      <Button variant="accent" size="sm" className="min-h-11" render={<Link href="/daftar" />}>
+        Daftar Gratis
+      </Button>
+    </div>
   );
 }

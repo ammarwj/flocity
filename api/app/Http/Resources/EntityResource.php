@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Entity;
 use App\Models\User;
 use App\Support\FeatureResolver;
+use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -174,8 +175,67 @@ class EntityResource extends JsonResource
             'subscription_active' => $isMember ? $subscription !== null : false,
             'subscription_ends_at' => $isMember ? $subscription?->ends_at : null,
 
+            /*
+             * Media tersimpan (field BARU 2026-12-20). Sebelumnya dashboard
+             * tidak punya cara membaca galeri/logo/cover yang sudah
+             * diunggah — halaman kosong tiap reload walau fotonya ada di
+             * R2, dan pemilik mengunggah ulang sampai kuotanya habis.
+             *
+             * HANYA anggota: galeri di sini memuat foto yang DISEMBUNYIKAN
+             * dari profil publik sesudah downgrade — memperlihatkannya ke
+             * akun login mana pun (jalur `EntityPolicy::view()` untuk
+             * entitas published) membocorkan apa yang paket entitas itu
+             * sembunyikan. Hanya dikirim kalau `entityMedia` di-load
+             * (`EntityController::show`), supaya daftar entitas tidak
+             * menarik seluruh galeri.
+             *
+             * `is_public` dijawab `PlanVisibleSlice` — penjawab yang SAMA
+             * dengan profil publik, bukan dihitung ulang di sini.
+             */
+            'logo' => $this->when($isMember && $this->relationLoaded('entityMedia'), fn () => $this->latestMedia('logo', $request)),
+            'cover' => $this->when($isMember && $this->relationLoaded('entityMedia'), fn () => $this->latestMedia('cover', $request)),
+            'gallery' => $this->when($isMember && $this->relationLoaded('entityMedia'), fn () => $this->galleryItems($request)),
+            'can_manage_media' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage'),
+            // Paket mencakup cover khusus. Flag ini yang membuat dashboard
+            // proaktif (bukan menunggu 403) — gate sungguhannya tetap di
+            // `EntityMediaController::store()`.
+            'can_upload_cover' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
+                && FeatureResolver::enabled($this->resource, 'custom_cover'),
+
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function latestMedia(string $collection, Request $request): ?array
+    {
+        $media = $this->entityMedia
+            ->where('collection', $collection)
+            ->sortByDesc('id')
+            ->first();
+
+        return $media ? (new MediaResource($media))->toArray($request) : null;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function galleryItems(Request $request): array
+    {
+        $gallery = $this->entityMedia->where('collection', 'gallery');
+        $publicIds = PlanVisibleSlice::take($gallery, $this->resource, 'gallery_max_photos')
+            ->pluck('id')
+            ->all();
+
+        return $gallery
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+            ->values()
+            ->map(fn ($media) => (new MediaResource($media))->toArray($request) + [
+                'is_public' => in_array($media->id, $publicIds, true),
+            ])
+            ->all();
     }
 }

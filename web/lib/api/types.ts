@@ -253,9 +253,23 @@ export type EntityDashboard = {
   plan: { slug: string; name: string } | null;
   subscription_active: boolean;
   subscription_ends_at: string | null;
+  /**
+   * Field BARU 2026-12-20, opsional: hanya dikirim `GET /api/entities/{ulid}`
+   * dan hanya untuk ANGGOTA entitas (bukan respons update/publish, bukan
+   * akun lain yang membuka entitas published). `gallery` memuat SEMUA foto
+   * tersimpan; `is_public` dijawab server (`PlanVisibleSlice`) — klien tidak
+   * menghitung sendiri foto mana yang tampil.
+   */
+  logo?: MediaItem | null;
+  cover?: MediaItem | null;
+  gallery?: DashboardGalleryItem[];
+  can_manage_media?: boolean;
+  can_upload_cover?: boolean;
   created_at: string;
   updated_at: string;
 };
+
+export type DashboardGalleryItem = MediaItem & { is_public?: boolean };
 
 /**
  * GET/PUT /api/entities/{ulid}/location — cerminan

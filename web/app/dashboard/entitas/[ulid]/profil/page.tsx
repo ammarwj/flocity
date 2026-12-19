@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
+import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
 
@@ -39,7 +40,16 @@ async function EntityProfileContent({
         <EntitySubNav ulid={entity.id} active="profil" />
       </div>
 
-      <div className="mt-7 max-w-[560px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+      {/*
+        Logo & cover di sini, bukan di Galeri: keduanya bagian kepala
+        profil, seperti nama dan deskripsi di bawahnya — dan tidak ikut
+        hitungan kuota foto galeri.
+      */}
+      <div className="mt-7 max-w-[760px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+        <BrandMediaManager entity={entity} />
+      </div>
+
+      <div className="mt-5 max-w-[760px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditProfileForm entity={entity} categories={categories} />
         ) : (

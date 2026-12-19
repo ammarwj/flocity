@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
-import type { EntityDashboard, MediaItem } from "@/lib/api/types";
+import type { DashboardGalleryItem, EntityDashboard, MediaItem } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_CAPTION_LENGTH = 500;
@@ -38,38 +39,24 @@ type ApiErrorPayload = {
  * keterangan, cover — docs/phase4-progress.md "Tahap 4 — Galeri
  * lanjutan").
  *
- * **Keterbatasan yang DIWARISKAN dari Phase 1, BUKAN regresi tugas ini**
- * (dicatat ulang karena masih berlaku): endpoint dashboard TIDAK punya
- * `GET` untuk daftar foto tersimpan (`routes/api.php`, grup
- * `entities/{ulid}` hanya `POST`/`PUT reorder`/`PUT {mediaUlid}`/
- * `DELETE {mediaUlid}`/`GET /qr`) — kerja tugas ini TERBATAS pada
- * `web/`, jadi daftar foto di sini tetap hanya berisi yang
- * diunggah/diurutkan/diubah SELAMA sesi ini berjalan di browser;
- * me-refresh halaman mengosongkan daftar meski foto tetap ada di R2 dan
- * `gallery_used` di atas tetap benar (dihitung server). Konsekuensi yang
- * sama berlaku untuk COVER: tidak ada cara membaca cover yang sudah
- * tersimpan dari sesi sebelumnya, jadi bagian "Cover profil" di bawah
- * mulai kosong setiap reload walau sudah pernah diisi.
+ * Foto tersimpan datang dari server (`entity.gallery`, field 2026-12-20)
+ * beserta `is_public` — foto di luar batas paket tetap tersimpan dan
+ * ditandai "tidak tampil di profil". Sesudah unggah/hapus/urutkan,
+ * `router.refresh()` membaca ulang dari server, termasuk `is_public`
+ * baru; klien tidak menghitung sendiri foto mana yang tampil.
  *
- * **Gate `custom_cover` SENGAJA hanya REAKTIF** (dicatat di laporan
- * akhir, bukan diam-diam dibiarkan): `EntityResource` (lihat
- * `lib/api/types.ts` `EntityDashboard`) TIDAK menerbitkan flag paket
- * untuk `custom_cover` — hanya `gallery_limit`/`gallery_used` dan
- * (Tahap 4 B) `catalog_limit`/`articles_limit` yang ada. Tanpa flag itu,
- * proaktif berarti MENEBAK aturan paket di klien, yang CLAUDE.md
- * "klien tidak menyusun ulang aturan server" melarang. Upload/ganti
- * cover karena itu tampil dulu dan menyembunyikan dirinya REAKTIF begitu
- * server membalas 403 `feature: "custom_cover"` — pola yang sama dengan
- * `CatalogManager` SEBELUM Tahap 4 B menambah `can_manage_catalog`,
- * sekarang BERBEDA dari galeri/katalog/artikel yang semuanya sudah
- * proaktif lewat flag turunan masing-masing.
+ * Cover dan logo pindah ke halaman Profil (`BrandMediaManager`).
  */
 export function GalleryManager({ entity }: { entity: EntityDashboard }) {
-  const [items, setItems] = useState<MediaItem[]>([]);
-  const [cover, setCover] = useState<MediaItem | null>(null);
+  const router = useRouter();
+  const [items, setItems] = useState<DashboardGalleryItem[]>(entity.gallery ?? []);
+  // Sinkron ulang saat server mengirim galeri baru (sesudah router.refresh()).
+  const [syncedFrom, setSyncedFrom] = useState(entity.gallery);
+  if (entity.gallery !== syncedFrom) {
+    setSyncedFrom(entity.gallery);
+    setItems(entity.gallery ?? []);
+  }
   const [pending, setPending] = useState(false);
-  const [coverPending, setCoverPending] = useState(false);
-  const [coverLimitMessage, setCoverLimitMessage] = useState<string | null>(null);
   const [reorderPending, setReorderPending] = useState(false);
   const [captionTarget, setCaptionTarget] = useState<MediaItem | null>(null);
   const [captionValue, setCaptionValue] = useState("");
@@ -88,7 +75,6 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
    */
   const [limitHit, setLimitHit] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const shouldReduceMotion = useReducedMotion();
   const atLimit = limitHit || entity.gallery_used >= entity.gallery_limit;
@@ -124,43 +110,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
 
     setItems((prev) => [...prev, payload.data]);
     toast.success("Foto ditambahkan");
-  }
-
-  async function handleCoverChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    if (file.size > MAX_UPLOAD_BYTES) {
-      toast.error("Ukuran berkas maksimal 10MB.");
-      return;
-    }
-
-    setCoverPending(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("collection", "cover");
-
-    const res = await fetch(`/api/entities/${entity.id}/media`, { method: "POST", body: formData });
-    const payload = (await res.json()) as { ok: true; data: MediaItem } | ApiErrorPayload;
-    setCoverPending(false);
-
-    if (!payload.ok) {
-      // Lihat docblock komponen — `custom_cover` TIDAK punya flag
-      // proaktif di `EntityDashboard`, jadi ini SATU-SATUNYA gerbang
-      // untuk fitur ini (reaktif murni, disengaja).
-      if (payload.feature) {
-        setCoverLimitMessage(
-          payload.message ?? "Paket Anda tidak mencakup cover profil khusus."
-        );
-      } else {
-        toast.error(payload.message ?? "Gagal mengunggah cover.");
-      }
-      return;
-    }
-
-    setCover(payload.data);
-    toast.success("Cover profil disimpan");
+    router.refresh();
   }
 
   async function handleDelete() {
@@ -184,6 +134,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
     setItems((prev) => prev.filter((item) => item.id !== deleteTarget.id));
     toast.success("Foto dihapus");
     setDeleteTarget(null);
+    router.refresh();
   }
 
   async function persistOrder(ordered: MediaItem[]) {
@@ -204,6 +155,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
     }
 
     toast.success("Urutan disimpan");
+    router.refresh();
   }
 
   function openCaption(item: MediaItem) {
@@ -235,7 +187,9 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
       return;
     }
 
-    setItems((prev) => prev.map((item) => (item.id === payload.data.id ? payload.data : item)));
+    setItems((prev) =>
+      prev.map((item) => (item.id === payload.data.id ? { ...item, ...payload.data } : item))
+    );
     toast.success("Keterangan disimpan");
     setCaptionTarget(null);
   }
@@ -299,8 +253,17 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
           </div>
         ) : null}
 
+        {items.some((item) => item.is_public === false) && (
+          <p className="rounded-float bg-fc-bg-hero px-4 py-3 text-fc-body-sm text-fc-ink-soft">
+            Sebagian foto tersimpan tetapi tidak tampil di profil karena melebihi batas paket Anda.
+            Yang tampil adalah foto dari urutan teratas, jadi seret foto untuk memilih mana yang tampil.
+          </p>
+        )}
+
         {items.length === 0 ? (
-          <p className="text-fc-body text-fc-muted">Belum ada foto ditambahkan di sesi ini.</p>
+          <p className="text-fc-body text-fc-muted">
+            Belum ada foto. Foto pertama tampil paling besar di profil publik.
+          </p>
         ) : (
           <DragDropProvider
             onDragEnd={(event) => {
@@ -329,51 +292,6 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
               ))}
             </div>
           </DragDropProvider>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-4 rounded-float border border-fc-line p-5">
-        <div>
-          <h3 className="text-fc-h3-card font-semibold text-fc-ink">Cover profil</h3>
-          <p className="mt-1 text-fc-body-sm text-fc-muted">
-            Gambar lebar yang tampil di bagian atas profil publik Anda, terpisah dari galeri foto.
-          </p>
-        </div>
-
-        {coverLimitMessage ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
-            <p className="text-fc-body-sm text-fc-danger-cta">{coverLimitMessage}</p>
-            <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-              Lihat paket
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-float bg-fc-bg-hero">
-              {cover?.url && cover.width && cover.height ? (
-                <Image src={cover.url} alt="Cover profil" fill sizes="160px" className="object-cover" />
-              ) : null}
-            </div>
-            <div>
-              <input
-                ref={coverInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={handleCoverChange}
-                className="sr-only"
-                id="cover-upload"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={coverPending}
-                onClick={() => coverInputRef.current?.click()}
-              >
-                <UploadIcon />
-                {coverPending ? "Mengunggah..." : cover ? "Ganti cover" : "Tambah cover"}
-              </Button>
-            </div>
-          </div>
         )}
       </div>
 
@@ -430,7 +348,7 @@ function GalleryCard({
   onEditCaption,
   onDelete,
 }: {
-  item: MediaItem;
+  item: DashboardGalleryItem;
   index: number;
   disabled: boolean;
   reduceMotion: boolean;
@@ -500,6 +418,9 @@ function GalleryCard({
         </div>
       </div>
 
+      {item.is_public === false && (
+        <p className="px-3 pt-2 text-fc-body-sm font-semibold text-fc-ink-soft">Tidak tampil di profil</p>
+      )}
       {item.caption && (
         <p className="line-clamp-2 px-3 py-2 text-fc-body-sm text-fc-muted">{item.caption}</p>
       )}

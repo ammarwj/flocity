@@ -157,9 +157,37 @@ class EntityMediaController extends Controller
 
         $entityMedia->setRelation('mediaFile', $mediaFile);
 
+        // Logo & cover itu SATU per entitas: unggahan baru adalah
+        // penggantian yang diminta pemiliknya, jadi yang lama dibuang —
+        // baris, berkas, dan objek R2-nya. Ini BUKAN jalur downgrade
+        // (downgrade tidak pernah menghapus, `PlanVisibleSlice`); galeri
+        // tidak pernah melewati blok ini.
+        if (in_array($entityMedia->collection, ['logo', 'cover'], true)) {
+            $this->removeOlder($entity, $entityMedia);
+        }
+
         return (new MediaResource($entityMedia))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    private function removeOlder(Entity $entity, EntityMedia $keep): void
+    {
+        $older = EntityMedia::with('mediaFile')
+            ->where('entity_id', $entity->id)
+            ->where('collection', $keep->collection)
+            ->whereKeyNot($keep->getKey())
+            ->get();
+
+        foreach ($older as $media) {
+            $file = $media->mediaFile;
+            $media->delete();
+
+            if ($file !== null) {
+                $file->delete();
+                Storage::disk($file->disk)->delete($file->path);
+            }
+        }
     }
 
     public function destroy(string $ulid, string $mediaUlid): Response

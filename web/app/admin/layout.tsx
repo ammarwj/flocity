@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { AdminNav } from "@/components/admin/admin-nav";
+import { AppShell } from "@/components/shell/app-shell";
+import { AdminAccount } from "@/components/shell/sidebar-account";
 import { getCurrentUser } from "@/lib/api/auth";
 
 /**
@@ -24,9 +25,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-fc-bg">
-      <AdminNav user={user} />
-      <div className="flex-1">{children}</div>
-    </div>
+    <AppShell variant="admin" account={<AdminAccount user={user} />}>
+      {children}
+    </AppShell>
   );
 }

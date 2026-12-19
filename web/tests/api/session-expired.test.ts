@@ -41,7 +41,7 @@ beforeEach(() => {
   cookieStore.deleted = [];
 });
 
-describe("session-expired — hanya token yang ditolak API yang dihapus", () => {
+describe("session-expired: hanya token yang ditolak API yang dihapus", () => {
   test("token DITOLAK API (401) → cookie dihapus, 303 ke /masuk", async () => {
     cookieStore.token = "token-dicabut";
     const api = stubApi(401);
@@ -93,7 +93,7 @@ describe("session-expired — hanya token yang ditolak API yang dihapus", () => 
   });
 });
 
-describe("apiFetchAuthed — tujuan redirect", () => {
+describe("apiFetchAuthed: tujuan redirect", () => {
   test("401 dari API → ke session-expired, BUKAN langsung /masuk (loop dengan proxy)", async () => {
     cookieStore.token = "token-dicabut";
     stubApi(401);

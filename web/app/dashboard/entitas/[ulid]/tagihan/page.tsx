@@ -10,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { getEntity } from "@/lib/api/entities";
 import { listEntityInvoices } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
@@ -40,10 +39,6 @@ async function EntityInvoicesContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="tagihan" />
-      </div>
-
       {/*
         Entitas tanpa invoice sama sekali — panel BERBINGKAI dengan
         pesan, bukan heading tanpa isi (skill design-system §7 "panel

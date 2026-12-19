@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Layanan Darurat | Flo City",
     description:
-      "Nomor telepon darurat terverifikasi — ambulans, pemadam kebakaran, kepolisian, SAR, BPBD.",
+      "Nomor telepon darurat terverifikasi: ambulans, pemadam kebakaran, kepolisian, SAR, BPBD.",
     url: "/layanan/darurat",
     siteName: "Flo City",
     locale: "id_ID",

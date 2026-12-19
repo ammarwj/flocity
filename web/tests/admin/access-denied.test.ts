@@ -73,7 +73,7 @@ function collectStrings(node: unknown, acc: string[] = []): string[] {
   return acc;
 }
 
-describe("AccessDenied — halaman admin (app/admin/pengguna/page.tsx)", () => {
+describe("AccessDenied: halaman admin (app/admin/pengguna/page.tsx)", () => {
   test("akun BUKAN staf: 403 -> pesan tidak berhak, NOL data", async () => {
     const { listAdminUsers } = await import("@/lib/api/admin");
     const { getCurrentUser } = await import("@/lib/api/auth");

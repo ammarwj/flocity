@@ -50,7 +50,7 @@ function getApiBaseUrl(): string {
     // Gagal keras di build/runtime lebih baik daripada diam-diam memanggil
     // "" dan mendarat ke origin web sendiri.
     throw new Error(
-      "NEXT_PUBLIC_API_BASE_URL belum di-set — lihat web/.env.example."
+      "NEXT_PUBLIC_API_BASE_URL belum di-set: lihat web/.env.example."
     );
   }
   return baseUrl;

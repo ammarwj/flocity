@@ -103,6 +103,10 @@ class EntityResource extends JsonResource
             'category' => $this->whenLoaded('primaryCategory', fn () => [
                 'slug' => $this->primaryCategory?->slug,
                 'name' => $this->primaryCategory?->name,
+                // Field tambahan 2026-12-20 (aman bagi web lama): kartu di
+                // daftar entitas dashboard memakai tint kategori sebagai
+                // pengganti cover — sama dengan `CategorySummary` di web.
+                'tint' => $this->primaryCategory?->tint,
             ]),
             'short_description' => $this->short_description,
             'status' => $this->status,

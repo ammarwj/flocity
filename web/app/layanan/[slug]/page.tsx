@@ -57,7 +57,7 @@ export async function generateMetadata(
   // untuk URL yang akan dialihkan — crawler yang membaca `<head>` lebih
   // dulu sebelum mengikuti redirect tetap melihat canonical yang benar.
   const canonicalPath = `/layanan/${service.canonical_slug}`;
-  const description = `${service.name} — ${service.phone}. Sumber: ${service.source}, diverifikasi ${formatVerifiedDate(service.last_verified_at)}.`;
+  const description = `${service.name}: ${service.phone}. Sumber: ${service.source}, diverifikasi ${formatVerifiedDate(service.last_verified_at)}.`;
 
   return {
     title: service.name,

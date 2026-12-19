@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { InviteMemberForm } from "@/components/dashboard/invite-member-form";
 import { MemberList } from "@/components/dashboard/member-list";
 import { getEntity, listEntityMembers } from "@/lib/api/entities";
@@ -43,10 +42,6 @@ async function EntityMembersContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="anggota" />
-      </div>
-
       <div className="mt-7 flex max-w-[800px] flex-col gap-6">
         {entity.can_manage_members && (
           <div className="rounded-card bg-fc-surface p-6 shadow-fc-card">

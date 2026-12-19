@@ -24,7 +24,7 @@ describe("cn mengenal skala tipografi Flo City", () => {
     expect(cn(`text-${token}`, "text-white")).toBe(`text-${token} text-white`);
   });
 
-  it("dua ukuran tetap saling menimpa — yang terakhir menang", () => {
+  it("dua ukuran tetap saling menimpa, yang terakhir menang", () => {
     expect(cn("text-fc-body", "text-fc-tag")).toBe("text-fc-tag");
   });
 });

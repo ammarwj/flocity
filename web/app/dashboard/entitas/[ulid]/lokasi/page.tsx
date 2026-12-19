@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { EditLocationForm } from "@/components/dashboard/edit-location-form";
 import { getEntity, getEntityLocation } from "@/lib/api/entities";
 import { getProvinces } from "@/lib/api/regions";
@@ -33,10 +32,6 @@ async function EntityLocationContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="lokasi" />
-      </div>
-
       <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLocationForm ulid={entity.id} location={location} provinces={provinces} />

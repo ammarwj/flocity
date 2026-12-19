@@ -55,7 +55,7 @@ const REFRESH_HINT_COOKIE = "fc_rt_exp";
 function isSecureContext(): boolean {
   const base = process.env.NEXT_PUBLIC_WEB_BASE_URL;
   if (!base) {
-    throw new Error("NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example.");
+    throw new Error("NEXT_PUBLIC_WEB_BASE_URL belum di-set: lihat web/.env.example.");
   }
   return !base.startsWith("http://localhost");
 }

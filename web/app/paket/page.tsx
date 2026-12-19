@@ -11,12 +11,12 @@ import { safeJsonLd } from "@/lib/json-ld";
 export const metadata: Metadata = {
   title: "Paket",
   description:
-    "Bandingkan paket Flo City — profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
+    "Bandingkan paket Flo City: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
   alternates: { canonical: "/paket" },
   openGraph: {
     title: "Paket | Flo City",
     description:
-      "Bandingkan paket Flo City — profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
+      "Bandingkan paket Flo City: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
     url: "/paket",
     siteName: "Flo City",
     locale: "id_ID",

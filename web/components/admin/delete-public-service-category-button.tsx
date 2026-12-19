@@ -53,7 +53,7 @@ export function DeletePublicServiceCategoryButton({ slug, name }: { slug: string
         <DialogHeader>
           <DialogTitle>Hapus {name}?</DialogTitle>
           <DialogDescription>
-            Kategori yang masih dipakai layanan publik tidak bisa dihapus — pindahkan layanannya
+            Kategori yang masih dipakai layanan publik tidak bisa dihapus. Pindahkan layanannya
             ke kategori lain dulu.
           </DialogDescription>
         </DialogHeader>

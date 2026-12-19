@@ -126,7 +126,7 @@ export default async function AdminVerificationsPage(
                     {Array.isArray(verification.documents) ? verification.documents.length : 0} berkas
                   </TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
-                    {verification.reviewed_by ?? "—"}
+                    {verification.reviewed_by ?? "-"}
                   </TableCell>
                   <TableCell>
                     <Badge variant={verification.status === "verified" ? "ok" : "outline"}>

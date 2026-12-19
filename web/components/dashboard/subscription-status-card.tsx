@@ -61,7 +61,7 @@ export function SubscriptionStatusCard({
           </div>
           <p className="mt-1.5 text-fc-body text-fc-danger-cta">
             Masa aktif berakhir {formatTanggal(subscription.ends_at)}. Fitur paket Anda masih
-            berjalan sampai masa tenggang selesai — perpanjang sekarang supaya tidak terputus.
+            berjalan sampai masa tenggang selesai. Perpanjang sekarang supaya tidak terputus.
           </p>
         </div>
         <Button variant="accent" size="lg" className="self-start" render={<Link href="/paket" />}>

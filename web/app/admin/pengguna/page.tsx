@@ -153,10 +153,10 @@ export default async function AdminUsersPage(
                         <PermissionManageDialog ulid={row.id} userName={row.name} />
                       ) : row.platform_role === "super_admin" ? (
                         <span className="text-fc-body-sm text-fc-muted">
-                          Super Admin — akses penuh
+                          Super Admin: akses penuh
                         </span>
                       ) : (
-                        <span className="text-fc-body-sm text-fc-muted">—</span>
+                        <span className="text-fc-body-sm text-fc-muted">-</span>
                       )}
                     </TableCell>
                   </TableRow>

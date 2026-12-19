@@ -164,7 +164,7 @@ export function PublicServiceCategoryFormDialog({
               className="size-5 rounded border-fc-line accent-fc-primary"
             />
             <span className="text-fc-body-sm text-fc-ink">
-              Kategori darurat — tampil di halaman darurat
+              Kategori darurat: tampil di halaman darurat
             </span>
           </label>
 

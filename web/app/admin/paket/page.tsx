@@ -98,7 +98,7 @@ export default async function AdminPlansPage() {
             Paket
           </h1>
           <p className="mt-2 max-w-[540px] text-fc-body text-fc-muted">
-            Harga, batas, dan status paket berlaku langsung bagi pelanggan — tanpa
+            Harga, batas, dan status paket berlaku langsung bagi pelanggan. Tanpa
             rilis ulang web atau API.
           </p>
         </div>
@@ -135,7 +135,7 @@ export default async function AdminPlansPage() {
                 </TableCell>
                 <TableCell className="tabular-nums text-fc-body-sm text-fc-ink">
                   {plan.price_yearly === null
-                    ? "—"
+                    ? "-"
                     : plan.price_yearly === 0
                       ? "Gratis"
                       : formatRupiah(plan.price_yearly)}
@@ -209,7 +209,7 @@ export default async function AdminPlansPage() {
                   {feature.type === "limit" ? "Batas angka" : "Aktif / nonaktif"}
                 </TableCell>
                 <TableCell className="text-fc-body-sm text-fc-muted">
-                  {feature.unit ?? "—"}
+                  {feature.unit ?? "-"}
                 </TableCell>
                 <TableCell className="text-right">
                   <FeatureFormDialog mode="edit" feature={feature} />

@@ -179,7 +179,7 @@ describe("POST /api/public-forms/[slug]/[formSlug]", () => {
   });
 });
 
-describe("GET /api/entities/[ulid]/qr — download=1", () => {
+describe("GET /api/entities/[ulid]/qr: download=1", () => {
   beforeEach(() => vi.unstubAllGlobals());
 
   async function fetchQr(query: string) {

@@ -31,7 +31,7 @@ const baseUrl = process.env.NEXT_PUBLIC_WEB_BASE_URL;
 
 if (!baseUrl) {
   throw new Error(
-    "NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example."
+    "NEXT_PUBLIC_WEB_BASE_URL belum di-set: lihat web/.env.example."
   );
 }
 
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     template: "%s | Flo City",
   },
   description:
-    "Satu platform untuk semua informasi — bisnis, sekolah, layanan publik, dan event dari Sabang sampai Merauke.",
+    "Satu platform untuk semua informasi: bisnis, sekolah, layanan publik, dan event dari Sabang sampai Merauke.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

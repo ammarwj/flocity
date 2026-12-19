@@ -22,7 +22,7 @@ export function siteUrl(path = ""): string {
 
   if (!base) {
     throw new Error(
-      "NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example."
+      "NEXT_PUBLIC_WEB_BASE_URL belum di-set: lihat web/.env.example."
     );
   }
 

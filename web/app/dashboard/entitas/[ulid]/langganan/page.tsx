@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { SubscriptionStatusCard } from "@/components/dashboard/subscription-status-card";
 import { DowngradePicker } from "@/components/dashboard/downgrade-picker";
 import { UpgradePicker } from "@/components/dashboard/upgrade-picker";
@@ -54,10 +53,6 @@ async function EntitySubscriptionContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="langganan" />
-      </div>
-
       <div className="mt-7 grid gap-5 md:grid-cols-[1.3fr_1fr]">
         <SubscriptionStatusCard entityUlid={entity.id} subscription={subscription} />
 
@@ -83,7 +78,7 @@ async function EntitySubscriptionContent({
         <div className="mt-7 rounded-card bg-fc-surface p-6 shadow-fc-card">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Tingkatkan paket</h2>
           <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-            Harga penuh berlaku langsung, periode baru dimulai dari tanggal bayar — rinciannya
+            Harga penuh berlaku langsung, periode baru dimulai dari tanggal bayar. Rinciannya
             tampil lagi sebelum Anda membayar.
           </p>
           <div className="mt-4">
@@ -96,7 +91,7 @@ async function EntitySubscriptionContent({
         <div className="mt-7 rounded-card bg-fc-surface p-6 shadow-fc-card">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Turunkan paket</h2>
           <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-            Penurunan berlaku di akhir periode berjalan — fitur paket saat ini tetap aktif
+            Penurunan berlaku di akhir periode berjalan. Fitur paket saat ini tetap aktif
             sampai {formatTanggal(subscription.ends_at)}.
           </p>
           <div className="mt-4">

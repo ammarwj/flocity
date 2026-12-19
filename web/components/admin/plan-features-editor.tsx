@@ -176,11 +176,10 @@ export function PlanFeaturesEditor({
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Batas fitur — {plan.name}</DialogTitle>
+          <DialogTitle>Batas fitur: {plan.name}</DialogTitle>
           <DialogDescription>
             Berlaku langsung untuk entitas yang berlangganan paket ini, tanpa deploy.
-            Fitur yang Termasuk-nya dimatikan tidak tersedia pada paket {plan.name} —
-            beda dengan batas angka bernilai 0, yang berarti tersedia tapi dibatasi
+            Fitur yang Termasuk-nya dimatikan tidak tersedia pada paket {plan.name}. Beda dengan batas angka bernilai 0, yang berarti tersedia tapi dibatasi
             sama sekali.
           </DialogDescription>
         </DialogHeader>
@@ -234,7 +233,7 @@ export function PlanFeaturesEditor({
                         inputMode="numeric"
                         disabled={!row.included}
                         value={row.value ?? ""}
-                        placeholder={row.included ? "Isi batas" : "—"}
+                        placeholder={row.included ? "Isi batas" : "-"}
                         onChange={(e) =>
                           updateRow(row.key, {
                             value: e.target.value === "" ? null : Number(e.target.value),

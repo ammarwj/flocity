@@ -77,7 +77,7 @@ export async function generateMetadata(
   const title = entity.name;
   const description =
     entity.short_description ??
-    `Profil ${entity.name} di Flo City — ${entity.category.name}.`;
+    `Profil ${entity.name} di Flo City: ${entity.category.name}.`;
   const canonicalPath = `/${entity.category.slug}/${entity.slug}`;
 
   return {

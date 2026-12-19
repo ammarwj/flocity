@@ -48,5 +48,12 @@ export async function POST(request: Request) {
     expiresIn: result.data.expires_in,
   });
 
-  return NextResponse.json({ ok: true });
+  // Tujuan sesudah masuk diputuskan dari flag turunan server
+  // (`is_platform_staff`), bukan dari nama role di klien. Staf platform
+  // tidak wajib punya entitas, jadi `/dashboard` ("Entitas Saya") bukan
+  // rumah mereka.
+  return NextResponse.json({
+    ok: true,
+    redirectTo: result.data.user.is_platform_staff ? "/admin" : "/dashboard",
+  });
 }

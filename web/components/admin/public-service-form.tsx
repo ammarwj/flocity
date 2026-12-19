@@ -260,7 +260,7 @@ function PublicServiceEditableForm({
         */}
         <p className="mt-2 text-fc-body-sm text-fc-muted">
           Tombol &quot;Petunjuk arah&quot; di halaman publik membuka aplikasi peta dengan alamat
-          ini sebagai kata kunci — bukan koordinat. Tulis selengkap mungkin (patokan, RT/RW);
+          ini sebagai kata kunci, bukan koordinat. Tulis selengkap mungkin (patokan, RT/RW);
           alamat yang kabur menghasilkan arah yang kabur, dan tombolnya disembunyikan kalau
           kolom ini kosong.
         </p>
@@ -429,7 +429,7 @@ function PublicServiceEditableForm({
         />
         <FieldError messages={state.errors.source} />
         <p className="mt-2 text-fc-body-sm text-fc-muted">
-          Wajib diisi sebelum layanan ini bisa diterbitkan (bersama verifikasi) — tulis instansi
+          Wajib diisi sebelum layanan ini bisa diterbitkan (bersama verifikasi). Tulis instansi
           atau dokumen yang jadi dasar data ini, bukan nama Anda sendiri.
         </p>
       </div>
@@ -466,7 +466,7 @@ function ReadOnlyPublicService({ service }: { service: AdminPublicService }) {
         </div>
         <div>
           <dt className="text-fc-body-sm text-fc-muted">Kategori</dt>
-          <dd className="mt-1 text-fc-body text-fc-ink">{service.category?.name ?? "—"}</dd>
+          <dd className="mt-1 text-fc-body text-fc-ink">{service.category?.name ?? "-"}</dd>
         </div>
         <div>
           <dt className="text-fc-body-sm text-fc-muted">Nomor telepon utama</dt>

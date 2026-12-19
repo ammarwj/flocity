@@ -24,7 +24,7 @@ export function formatRupiah(amount: number): string {
  * supaya kolom tabel tidak collapse.
  */
 export function formatTanggal(value: string | null | undefined): string {
-  if (!value) return "—"
+  if (!value) return "-"
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",
@@ -43,7 +43,7 @@ export function formatTanggal(value: string | null | undefined): string {
 const DISPLAY_TIME_ZONE = "Asia/Jakarta";
 
 export function formatTanggalWaktu(value: string | null | undefined): string {
-  if (!value) return "—"
+  if (!value) return "-"
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",

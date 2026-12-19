@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { EditLinksForm } from "@/components/dashboard/edit-links-form";
 import { getEntity, getEntityLinks } from "@/lib/api/entities";
 
@@ -28,10 +27,6 @@ async function EntityLinksContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="kontak" />
-      </div>
-
       <div className="mt-7 max-w-[720px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLinksForm ulid={entity.id} links={links} />

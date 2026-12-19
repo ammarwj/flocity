@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { PublishToggle } from "@/components/dashboard/publish-toggle";
 import {
   ProfileReadiness,
@@ -93,10 +92,6 @@ async function EntityOverviewContent({
           <PublishToggle ulid={entity.id} isPublished={entity.is_published} />
         )}
       </header>
-
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="" />
-      </div>
 
       {/*
         Dua kolom, bukan grid kartu seragam: kiri adalah pekerjaan
@@ -223,7 +218,7 @@ function PlanPanel({ entity }: { entity: EntityDashboard }) {
       <h2 className="text-fc-h3-card font-semibold text-fc-ink">Paket</h2>
 
       <p className="mt-2 text-fc-stat font-extrabold text-fc-ink">
-        {entity.plan?.name ?? "—"}
+        {entity.plan?.name ?? "-"}
       </p>
 
       {entity.subscription_active && entity.subscription_ends_at && (

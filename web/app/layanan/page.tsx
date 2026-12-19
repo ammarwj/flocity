@@ -11,7 +11,7 @@ import { getClientIp } from "@/lib/client-ip";
 export const metadata: Metadata = {
   title: "Layanan Publik",
   description:
-    "Cari layanan publik — rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah — dari seluruh Indonesia. Gratis, tanpa login.",
+    "Cari layanan publik (rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah) dari seluruh Indonesia. Gratis, tanpa login.",
   alternates: { canonical: "/layanan" },
   openGraph: {
     title: "Layanan Publik | Flo City",
@@ -46,8 +46,7 @@ export default function LayananPage(props: PageProps<"/layanan">) {
           <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
             <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">Layanan Publik</h1>
             <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
-              Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah —
-              gratis dan tanpa masuk akun.
+              Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah. Gratis dan tanpa masuk akun.
             </p>
 
             <div className="mt-8 max-w-[900px]">

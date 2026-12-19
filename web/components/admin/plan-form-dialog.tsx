@@ -155,7 +155,7 @@ export function PlanFormDialog({
               />
               <FieldError messages={state.errors.price_yearly} />
               <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-                Diisi bebas — tidak dihitung otomatis dari harga bulanan.
+                Diisi bebas. Tidak dihitung otomatis dari harga bulanan.
               </p>
             </div>
           </div>
@@ -183,7 +183,7 @@ export function PlanFormDialog({
               className="mt-1 size-5 rounded border-fc-line accent-fc-primary"
             />
             <div>
-              <Label htmlFor="is_active">Aktif — tampil di daftar paket publik</Label>
+              <Label htmlFor="is_active">Aktif: tampil di daftar paket publik</Label>
               <p className="mt-1 text-fc-body-sm text-fc-muted">
                 Menonaktifkan bukan mencabut layanan: pelanggan yang sudah berlangganan
                 paket ini tetap mendapat fiturnya. Paket hanya hilang dari daftar untuk
@@ -204,7 +204,7 @@ export function PlanFormDialog({
             <div>
               <Label htmlFor="is_default">Jadikan paket default</Label>
               <p className="mt-1 text-fc-body-sm text-fc-muted">
-                Hanya satu paket boleh jadi default — paket inilah yang didapat entitas
+                Hanya satu paket boleh jadi default. Paket inilah yang didapat entitas
                 tanpa langganan aktif. Menyalakan ini akan mematikannya di paket yang
                 sebelumnya default, dalam satu langkah.
               </p>

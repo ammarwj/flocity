@@ -106,7 +106,7 @@ export default async function AdminEntitiesPage(
                     <p className="text-fc-body-sm text-fc-muted">/{entity.slug}</p>
                   </TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
-                    {entity.primary_category ?? "—"}
+                    {entity.primary_category ?? "-"}
                   </TableCell>
                   <TableCell>
                     {entity.verification_status === "verified" ? (

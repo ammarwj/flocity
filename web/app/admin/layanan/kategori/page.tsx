@@ -68,7 +68,7 @@ export default async function AdminPublicServiceCategoriesPage() {
             Kategori Layanan Publik
           </h1>
           <p className="mt-2 text-fc-body text-fc-muted">
-            Kategori darurat ditandai di sini — admin tidak menulisnya di kode mana pun.
+            Kategori darurat ditandai di sini. Admin tidak menulisnya di kode mana pun.
           </p>
         </div>
         <PublicServiceCategoryFormDialog mode="create" />
@@ -99,7 +99,7 @@ export default async function AdminPublicServiceCategoriesPage() {
                   <p className="text-fc-body-sm text-fc-muted">{category.slug}</p>
                 </TableCell>
                 <TableCell className="text-fc-body-sm text-fc-muted">
-                  {category.icon ?? "—"}
+                  {category.icon ?? "-"}
                 </TableCell>
                 <TableCell className="tabular-nums text-fc-body-sm text-fc-muted">
                   {category.sort_order}
@@ -108,7 +108,7 @@ export default async function AdminPublicServiceCategoriesPage() {
                   {category.is_emergency ? (
                     <Badge variant="outline">Darurat</Badge>
                   ) : (
-                    <span className="text-fc-body-sm text-fc-muted">—</span>
+                    <span className="text-fc-body-sm text-fc-muted">-</span>
                   )}
                 </TableCell>
                 <TableCell className="text-right">

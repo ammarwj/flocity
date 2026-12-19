@@ -20,7 +20,7 @@ function request(pathname: string): NextRequest {
   return new NextRequest(new URL(`https://flocity.id${pathname}`));
 }
 
-describe("proxy — redirect slug layanan publik", () => {
+describe("proxy: redirect slug layanan publik", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
@@ -78,7 +78,7 @@ describe("proxy — redirect slug layanan publik", () => {
  * hijau walau proxy mengalihkan semua orang, termasuk tamu yang justru
  * butuh form-nya.
  */
-describe("proxy — halaman tamu saat sudah masuk", () => {
+describe("proxy: halaman tamu saat sudah masuk", () => {
   function withSession(pathname: string): NextRequest {
     const req = request(pathname);
     req.cookies.set("fc_at", "token-apa-saja");

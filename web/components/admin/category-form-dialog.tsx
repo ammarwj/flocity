@@ -186,7 +186,7 @@ export function CategoryFormDialog({
               defaultChecked={category?.is_active ?? true}
               className="size-5 rounded border-fc-line accent-fc-primary"
             />
-            <Label htmlFor="is_active">Aktif — tampil di direktori dan filter</Label>
+            <Label htmlFor="is_active">Aktif: tampil di direktori dan filter</Label>
           </div>
 
           <DialogFooter className="-mx-0 -mb-0 rounded-none border-0 bg-transparent p-0">

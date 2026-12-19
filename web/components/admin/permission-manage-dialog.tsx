@@ -69,7 +69,7 @@ export function PermissionManageDialog({ ulid, userName }: { ulid: string; userN
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Izin platform — {userName}</DialogTitle>
+          <DialogTitle>Izin platform: {userName}</DialogTitle>
           <DialogDescription>
             Lantai role `admin` sempit secara sengaja. Beri atau larang wewenang satu
             per satu; mencabut kembalikan ke default role.

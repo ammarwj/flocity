@@ -126,7 +126,7 @@ export default async function AdminAuditLogPage(
                   <TableCell className="text-fc-body-sm text-fc-ink">{entry.action}</TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">{entry.subject_type}</TableCell>
                   <TableCell className="max-w-xs truncate text-fc-body-sm text-fc-muted">
-                    {entry.changes ? JSON.stringify(entry.changes) : "—"}
+                    {entry.changes ? JSON.stringify(entry.changes) : "-"}
                   </TableCell>
                 </TableRow>
               ))}

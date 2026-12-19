@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
@@ -32,10 +31,6 @@ async function InvoiceDetailContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="tagihan" />
-      </div>
-
       <div className="mx-auto mt-7 max-w-[560px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <div className="flex items-start justify-between gap-4">
           <div>

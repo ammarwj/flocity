@@ -33,13 +33,34 @@ export function CatalogList({ items }: { items: PublicCatalogItem[] }) {
 }
 
 function CatalogRow({ item }: { item: PublicCatalogItem }) {
+  return (
+    <li className="flex gap-4 border-b border-fc-line py-5 last:border-b-0">
+      <CatalogRowBody item={item} />
+    </li>
+  );
+}
+
+/**
+ * Isi satu baris papan menu, tanpa `<li>`-nya. Diekspor supaya dashboard
+ * katalog (daftar + pratinjau di editor) memakai bentuk yang SAMA PERSIS
+ * dengan profil publik — bukan salinan yang lama-lama menyimpang.
+ * `blob:` dari berkas yang belum diunggah tidak bisa lewat optimizer Next.
+ */
+export function CatalogRowBody({ item }: { item: PublicCatalogItem }) {
   const external = item.cta?.type !== "call";
 
   return (
-    <li className="flex gap-4 border-b border-fc-line py-5 last:border-b-0">
+    <>
       {item.image && (
         <div className={cn("relative size-18 shrink-0 overflow-hidden rounded-icon bg-fc-tint-default", !item.is_available && "opacity-60")}>
-          <Image src={item.image} alt={item.name} fill sizes="72px" className="object-cover" />
+          <Image
+            src={item.image}
+            alt={item.name}
+            fill
+            sizes="72px"
+            unoptimized={item.image.startsWith("blob:")}
+            className="object-cover"
+          />
         </div>
       )}
       <div className="min-w-0 flex-1">
@@ -78,6 +99,6 @@ function CatalogRow({ item }: { item: PublicCatalogItem }) {
           </div>
         )}
       </div>
-    </li>
+    </>
   );
 }

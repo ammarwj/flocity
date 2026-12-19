@@ -25,12 +25,12 @@ import { getCategories } from "@/lib/api/categories";
 import { getPublicPlans } from "@/lib/api/plans";
 
 export const metadata: Metadata = {
-  title: "Flo City — Satu Platform, Semua Informasi",
+  title: "Flo City: Satu Platform, Semua Informasi",
   description:
     "Cari bisnis, sekolah, klub, dan layanan publik dari Sabang sampai Merauke. Flo City adalah direktori digital dan pusat informasi nasional.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Flo City — Satu Platform, Semua Informasi",
+    title: "Flo City: Satu Platform, Semua Informasi",
     description:
       "Cari bisnis, sekolah, klub, dan layanan publik dari Sabang sampai Merauke.",
     url: "/",

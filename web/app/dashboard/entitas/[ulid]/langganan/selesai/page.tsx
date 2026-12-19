@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { InvoiceStatusPoller } from "@/components/dashboard/invoice-status-poller";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
@@ -44,10 +43,6 @@ async function CheckoutDoneContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="langganan" />
-      </div>
-
       <div className="mx-auto mt-7 max-w-[560px]">
         <InvoiceStatusPoller initialInvoice={invoice} />
       </div>

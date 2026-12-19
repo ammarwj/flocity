@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
 import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
 import { getEntity } from "@/lib/api/entities";
@@ -36,10 +35,6 @@ async function EntityProfileContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="profil" />
-      </div>
-
       {/*
         Logo & cover di sini, bukan di Galeri: keduanya bagian kepala
         profil, seperti nama dan deskripsi di bawahnya — dan tidak ikut

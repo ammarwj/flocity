@@ -112,7 +112,7 @@ export default async function AdminPublicServicesPage(
             Layanan Publik
           </h1>
           <p className="mt-2 text-fc-body text-fc-muted">
-            Disusun urut layanan yang paling lama belum diverifikasi — bukan jadwal otomatis,
+            Disusun urut layanan yang paling lama belum diverifikasi. Ini bukan jadwal otomatis,
             hanya urutan baca. Tanggal tua tetap tampil ke publik apa adanya.
           </p>
         </div>
@@ -160,7 +160,7 @@ export default async function AdminPublicServicesPage(
                   </TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
                     <div className="flex items-center gap-1.5">
-                      {service.category?.name ?? "—"}
+                      {service.category?.name ?? "-"}
                       {service.category &&
                         categories.find((c) => c.slug === service.category?.slug)?.is_emergency && (
                           <Badge variant="outline">Darurat</Badge>

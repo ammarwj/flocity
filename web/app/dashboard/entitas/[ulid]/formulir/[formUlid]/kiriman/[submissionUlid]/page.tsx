@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { DeleteSubmissionButton } from "@/components/dashboard/delete-submission-button";
 import { getEntity } from "@/lib/api/entities";
 import { getFormSubmission } from "@/lib/api/forms";
@@ -54,10 +53,6 @@ async function SubmissionDetailContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="formulir" />
-      </div>
-
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <Link
           href={backHref}
@@ -77,7 +72,7 @@ async function SubmissionDetailContent({
                 {answer.label ?? "Isian"}
               </dt>
               <dd className="mt-1 whitespace-pre-wrap break-words text-fc-body text-fc-ink">
-                {Array.isArray(answer.value) ? answer.value.join(", ") : (answer.value ?? "—")}
+                {Array.isArray(answer.value) ? answer.value.join(", ") : (answer.value ?? "-")}
               </dd>
             </div>
           ))}

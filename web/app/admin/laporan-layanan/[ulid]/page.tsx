@@ -77,7 +77,7 @@ export default async function AdminPublicServiceReportPage(
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Laporan — {issueTypeLabel(report.issue_type)}
+            Laporan: {issueTypeLabel(report.issue_type)}
           </h1>
           <p className="mt-2 text-fc-body text-fc-muted">
             Dilaporkan {formatDateTime(report.created_at)}
@@ -133,7 +133,7 @@ export default async function AdminPublicServiceReportPage(
             </dl>
           ) : (
             <p className="mt-2 text-fc-body text-fc-muted">
-              Pelapor tidak menyertakan identitas apa pun — laporan ini anonim.
+              Pelapor tidak menyertakan identitas apa pun. Laporan ini anonim.
             </p>
           )}
         </section>
@@ -149,7 +149,7 @@ export default async function AdminPublicServiceReportPage(
             <dl className="mt-3 flex flex-col gap-1.5 text-fc-body text-fc-ink-soft">
               <div className="flex gap-2">
                 <dt className="font-medium text-fc-ink">Ditindak oleh:</dt>
-                <dd>{report.handled_by ?? "—"}</dd>
+                <dd>{report.handled_by ?? "-"}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="font-medium text-fc-ink">Pada:</dt>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { FormsManager } from "@/components/dashboard/forms-manager";
 import { getEntity } from "@/lib/api/entities";
 import { listForms } from "@/lib/api/forms";
@@ -27,10 +26,6 @@ async function EntityFormsContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="formulir" />
-      </div>
-
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <FormsManager entity={entity} forms={forms} />
       </div>

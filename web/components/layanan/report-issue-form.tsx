@@ -89,7 +89,7 @@ export function ReportIssueForm({ slug }: { slug: string }) {
       <div className="mt-4 border-t border-fc-line pt-4">
         {status === "sent" ? (
           <p role="status" className="text-fc-body text-fc-ink-soft">
-            Laporan Anda telah diterima. Admin Flo City akan memeriksanya — data pada halaman ini
+            Laporan Anda telah diterima. Admin Flo City akan memeriksanya. Data pada halaman ini
             belum berubah, dan hanya berubah kalau admin memutuskan untuk memperbaikinya.
           </p>
         ) : status === "rate_limited" ? (
@@ -183,7 +183,7 @@ export function ReportIssueForm({ slug }: { slug: string }) {
               </div>
             </div>
             <p className="text-fc-body-sm text-fc-muted">
-              Keduanya boleh dikosongkan — laporan tetap diproses tanpa identitas. Diminta hanya
+              Keduanya boleh dikosongkan. Laporan tetap diproses tanpa identitas. Diminta hanya
               untuk admin menghubungi Anda balik kalau perlu klarifikasi.
             </p>
 

@@ -260,7 +260,7 @@ export function ArticleManager({
     <div className="flex flex-col gap-6">
       <p className="text-fc-body-sm text-fc-muted">
         Artikel yang Anda terbitkan tampil di profil publik dan dapat ditemukan lewat mesin
-        pencari. Artikel belum masuk ke kotak pencarian Flo City sendiri — direktori ini mencari
+        pencari. Artikel belum masuk ke kotak pencarian Flo City sendiri. Direktori ini mencari
         entitas, bukan isi artikel.
       </p>
 

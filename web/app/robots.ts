@@ -4,7 +4,7 @@ function getWebBaseUrl(): string {
   const baseUrl = process.env.NEXT_PUBLIC_WEB_BASE_URL;
   if (!baseUrl) {
     throw new Error(
-      "NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example."
+      "NEXT_PUBLIC_WEB_BASE_URL belum di-set: lihat web/.env.example."
     );
   }
   return baseUrl;

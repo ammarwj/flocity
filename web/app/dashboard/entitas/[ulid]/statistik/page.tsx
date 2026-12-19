@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { VisitsChart } from "@/components/dashboard/visits-chart";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
@@ -54,11 +53,7 @@ async function EntityAnalyticsContent({
     <>
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
-      </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="statistik" />
-      </div>
-    </>
+      </h1>    </>
   );
 
   let data: EntityAnalytics | null = null;

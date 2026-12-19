@@ -113,7 +113,7 @@ export default async function AdminCategoriesPage() {
                   </div>
                 </TableCell>
                 <TableCell className="text-fc-body-sm text-fc-muted">
-                  {category.parent ?? "—"}
+                  {category.parent ?? "-"}
                 </TableCell>
                 <TableCell className="tabular-nums text-fc-body-sm text-fc-muted">
                   {category.sort_order}

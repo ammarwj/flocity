@@ -203,7 +203,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
           ditolak"), bukan di pesan error setelah ditolak.
         */}
         <p className="text-fc-body-sm text-fc-muted">
-          Format JPG, PNG, WebP, atau GIF. Maksimal 10MB per berkas — dikonversi otomatis ke WebP.
+          Format JPG, PNG, WebP, atau GIF. Maksimal 10MB per berkas, dikonversi otomatis ke WebP.
           Seret kartu foto untuk mengubah urutan tampil di profil publik.
         </p>
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { FormDesigner } from "@/components/dashboard/form-designer";
 import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
@@ -34,10 +33,6 @@ async function EntityFormDesignerContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="formulir" />
-      </div>
-
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>

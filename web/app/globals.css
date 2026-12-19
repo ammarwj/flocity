@@ -70,6 +70,14 @@
      tidak bersaing dengan judul langkah. Dekoratif, aria-hidden, jadi kontras teks tidak berlaku. */
   --color-fc-step: #a9c6ee;
 
+  /* --- bingkai aplikasi (dashboard entitas & admin), skill design-system §1 "Bingkai aplikasi".
+     Biru laut-dalam turunan primary: satu-satunya bidang gelap di produk, dan hanya
+     di balik login. Teks redup memakai --color-fc-step (#A9C6EE, kontras ~7:1). --- */
+  --color-fc-deep: #062b66;
+  --color-fc-deep-hover: #0b3a80;
+  --color-fc-deep-line: rgba(169, 198, 238, 0.16);
+  --color-fc-deep-ink: #a9c6ee;
+
   /* --- tint kategori, skill design-system §1 (kategori sendiri dinamis dari API) --- */
   --color-fc-tint-pendidikan: #e3f1ff;
   --color-fc-tint-kesehatan: #fde8ec;

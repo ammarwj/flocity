@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 
@@ -37,10 +36,6 @@ async function EntityQrContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="qr" />
-      </div>
-
       <div className="mt-7 flex max-w-[420px] flex-col items-center gap-5 rounded-card bg-fc-surface p-9 text-center shadow-fc-card">
         <p className="text-fc-body text-fc-muted">
           QR Code ini selalu mengarah ke profil terbaru entitas Anda, termasuk setelah nama atau

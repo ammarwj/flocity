@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { SnapCheckoutButton } from "@/components/dashboard/snap-checkout-button";
 import { getEntity } from "@/lib/api/entities";
 import { getEntitySubscription } from "@/lib/api/subscriptions";
@@ -66,10 +65,6 @@ async function CheckoutContent({
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         {entity.name}
       </h1>
-      <div className="mt-6">
-        <EntitySubNav ulid={entity.id} active="langganan" />
-      </div>
-
       <div className="mx-auto mt-7 max-w-[560px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <h2 className="text-fc-h3-card font-semibold text-fc-ink">
           Checkout {plan.name}
@@ -88,7 +83,7 @@ async function CheckoutContent({
           >
             Paket Anda saat ini ({subscription.plan.name}) masih berlaku sampai{" "}
             {formatTanggal(subscription.ends_at)}. Membayar sekarang memulai periode baru dari
-            hari ini — sisa masa paket lama tidak dihitung ke periode baru.
+            hari ini. Sisa masa paket lama tidak dihitung ke periode baru.
           </p>
         )}
 
@@ -102,7 +97,7 @@ async function CheckoutContent({
         </div>
 
         <p className="mt-4 text-fc-body-sm text-fc-muted">
-          Pembayaran diproses Midtrans. Paket aktif setelah pembayaran dikonfirmasi — ini bisa
+          Pembayaran diproses Midtrans. Paket aktif setelah pembayaran dikonfirmasi. Ini bisa
           memakan waktu beberapa saat untuk metode transfer bank/gerai ritel.
         </p>
 

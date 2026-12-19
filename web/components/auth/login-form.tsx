@@ -52,7 +52,7 @@ export function LoginForm() {
       return;
     }
 
-    router.push("/dashboard");
+    router.push(payload.redirectTo === "/admin" ? "/admin" : "/dashboard");
     router.refresh();
   }
 

@@ -29,7 +29,7 @@ import "server-only";
 function expectedOrigin(): string {
   const base = process.env.NEXT_PUBLIC_WEB_BASE_URL;
   if (!base) {
-    throw new Error("NEXT_PUBLIC_WEB_BASE_URL belum di-set — lihat web/.env.example.");
+    throw new Error("NEXT_PUBLIC_WEB_BASE_URL belum di-set: lihat web/.env.example.");
   }
   return new URL(base).origin;
 }

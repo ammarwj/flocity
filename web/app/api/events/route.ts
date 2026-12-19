@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (!base) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL belum di-set — lihat web/.env.example.");
+    throw new Error("NEXT_PUBLIC_API_BASE_URL belum di-set: lihat web/.env.example.");
   }
 
   const userAgent = request.headers.get("user-agent");

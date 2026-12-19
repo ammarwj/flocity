@@ -85,7 +85,7 @@ export default async function AdminAdvertisersPage(props: PageProps<"/admin/ikla
                 <TableRow key={advertiser.ulid}>
                   <TableCell className="font-medium text-fc-ink">{advertiser.name}</TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
-                    {advertiser.contact?.name ?? "—"}
+                    {advertiser.contact?.name ?? "-"}
                     {advertiser.contact?.phone && <p>{advertiser.contact.phone}</p>}
                   </TableCell>
                   <TableCell className="tabular-nums text-fc-body-sm text-fc-muted">

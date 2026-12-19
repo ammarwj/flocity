@@ -74,7 +74,7 @@ async function callHandler(testCase: Case, origin: string | undefined): Promise<
   return handler(request, { params: Promise.resolve(testCase.params ?? {}) });
 }
 
-describe("isSameOrigin — Route Handler tulis", () => {
+describe("isSameOrigin: Route Handler tulis", () => {
   for (const testCase of CSRF_CASES) {
     describe(testCase.name, () => {
       test("Origin hilang -> 403", async () => {

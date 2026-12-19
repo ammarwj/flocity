@@ -85,7 +85,7 @@ export function InvoiceStatusPoller({ initialInvoice }: { initialInvoice: Invoic
         </div>
         <p className="text-fc-body text-fc-danger-cta">
           Pembayaran {invoice.status === "expired" ? "kedaluwarsa sebelum selesai" : "tidak berhasil"}.
-          Paket belum aktif — coba lagi dari halaman paket.
+          Paket belum aktif. Coba lagi dari halaman paket.
         </p>
         <Button variant="outline" size="lg" className="self-start" render={<Link href="/paket" />}>
           Coba lagi
@@ -105,7 +105,7 @@ export function InvoiceStatusPoller({ initialInvoice }: { initialInvoice: Invoic
       </div>
       <p className="text-fc-body text-fc-muted">
         Pembayaran sedang diproses. Untuk transfer bank atau gerai ritel, konfirmasi bisa
-        memakan waktu beberapa menit — halaman ini memperbarui dirinya sendiri.
+        memakan waktu beberapa menit. Halaman ini memperbarui dirinya sendiri.
       </p>
       {exhausted ? (
         <Button variant="outline" size="lg" className="self-start" disabled={checking} onClick={refreshInvoice}>

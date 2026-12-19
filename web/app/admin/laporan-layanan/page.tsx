@@ -92,8 +92,7 @@ export default async function AdminPublicServiceReportsPage(
           Laporan Layanan Publik
         </h1>
         <p className="mt-2 text-fc-body text-fc-muted">
-          Laporan warga atas data yang salah. Menindak laporan TIDAK mengubah data layanan —
-          perbaikan datanya sendiri dilakukan di halaman layanan.
+          Laporan warga atas data yang salah. Menindak laporan TIDAK mengubah data layanan. Perbaikan datanya sendiri dilakukan di halaman layanan.
         </p>
       </div>
 
@@ -125,7 +124,7 @@ export default async function AdminPublicServiceReportsPage(
               {result.data.map((report) => (
                 <TableRow key={report.ulid}>
                   <TableCell>
-                    <p className="font-medium text-fc-ink">{report.public_service?.name ?? "—"}</p>
+                    <p className="font-medium text-fc-ink">{report.public_service?.name ?? "-"}</p>
                     {report.public_service && (
                       <p className="text-fc-body-sm text-fc-muted">/{report.public_service.slug}</p>
                     )}

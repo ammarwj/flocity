@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,17 +43,20 @@ export function PublicFormView({
   entityName,
   formSlug,
   fields,
+  profileHref,
 }: {
   entitySlug: string;
   entityName: string;
   formSlug: string;
   fields: PublicFormField[];
+  profileHref: string;
 }) {
   const [values, setValues] = useState<Record<string, Value>>({});
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [successMessage, setSuccessMessage] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
   function setValue(id: string, value: Value) {
     setValues((prev) => ({ ...prev, [id]: value }));
@@ -100,6 +106,13 @@ export function PublicFormView({
       setStatus("idle");
       if (payload.errors) {
         setErrors(payload.errors);
+        // Tombol kirim ada di bawah; pesannya di atas. Pindahkan fokus ke
+        // isian pertama yang salah supaya orang tidak mengira tidak terjadi apa-apa.
+        requestAnimationFrame(() => {
+          formRef.current
+            ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+            ?.focus();
+        });
         // Kesalahan tingkat formulir (mis. semua kosong) bukan milik satu isian.
         const general = payload.errors.data?.[0];
         if (general) setFormMessage(general);
@@ -116,18 +129,23 @@ export function PublicFormView({
 
   if (status === "sent") {
     return (
-      <p role="status" className="text-fc-lead text-fc-ink">
-        {successMessage}
-      </p>
+      <div role="status" className="flex flex-col items-start gap-4 py-4">
+        <span className="grid size-12 place-items-center rounded-icon bg-fc-ok-bg text-fc-ok-ink">
+          <Check className="size-6" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-[28px] font-bold tracking-[-0.8px] text-fc-ink">Formulir terkirim</h2>
+          <p className="mt-2 max-w-[52ch] text-fc-lead text-fc-ink-soft">{successMessage}</p>
+        </div>
+        <Button variant="outline" render={<Link href={profileHref} />}>
+          Kembali ke profil {entityName}
+        </Button>
+      </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      <p className="text-fc-body-sm text-fc-muted">
-        Isian Anda dikirim ke pengelola {entityName} dan hanya dibaca pengelola yang berwenang.
-        Kolom bertanda &quot;wajib&quot; harus diisi.
-      </p>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-7 max-[900px]:gap-6">
 
       {formMessage && (
         <p role="alert" className="rounded-float bg-fc-danger-bg px-4 py-3 text-fc-body-sm text-fc-danger-cta">
@@ -139,7 +157,7 @@ export function PublicFormView({
         const fieldErrors = errors[`data.${field.id}`];
         const inputId = `f-${field.id}`;
         const describedBy = field.help_text ? `${inputId}-help` : undefined;
-        const required = field.is_required ? " (wajib)" : "";
+        const required = field.is_required ? <RequiredMark /> : null;
         const invalid = Boolean(fieldErrors);
 
         const help = field.help_text && (
@@ -153,16 +171,25 @@ export function PublicFormView({
           const selected = values[field.id];
           return (
             <fieldset key={field.id} aria-describedby={describedBy} className="min-w-0">
-              <legend className="text-sm font-medium text-fc-ink">
+              <legend className="flex items-baseline gap-2 text-fc-body font-semibold text-fc-ink">
                 {field.label}
                 {required}
               </legend>
               {help}
-              <div className="mt-2 flex flex-col">
+              {/*
+                Pilihan sebagai ubin yang bisa diketuk, bukan bulatan 16px
+                bawaan browser: di ponsel seluruh ubin adalah target
+                sentuhnya. Input aslinya tetap ada (keyboard, pembaca
+                layar), hanya disembunyikan secara visual.
+              */}
+              <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
                 {(field.options ?? []).map((option) => (
                   <label
                     key={option}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 text-fc-body text-fc-ink-soft"
+                    className={cn(
+                      "relative flex min-h-12 cursor-pointer items-center gap-3 rounded-float border border-fc-line bg-fc-surface px-4 py-2.5 text-fc-body text-fc-ink-soft transition-colors duration-200 hover:border-fc-step has-checked:border-fc-primary has-checked:bg-fc-tint-default has-checked:text-fc-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-fc-primary",
+                      invalid && "border-fc-danger-cta/60"
+                    )}
                   >
                     <input
                       type={isRadio ? "radio" : "checkbox"}
@@ -176,8 +203,21 @@ export function PublicFormView({
                         isRadio ? setValue(field.id, option) : toggleOption(field.id, option)
                       }
                       aria-invalid={invalid}
-                      className="size-5 shrink-0 accent-fc-primary"
+                      className="peer sr-only"
                     />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-5 shrink-0 place-items-center border-2 border-fc-step bg-fc-surface text-white transition-colors duration-200 peer-checked:border-fc-primary peer-checked:bg-fc-primary [&>*]:opacity-0 peer-checked:[&>*]:opacity-100",
+                        isRadio ? "rounded-full" : "rounded-[6px]"
+                      )}
+                    >
+                      {isRadio ? (
+                        <span className="size-2 rounded-full bg-white" />
+                      ) : (
+                        <Check className="size-3.5" strokeWidth={3} />
+                      )}
+                    </span>
                     {option}
                   </label>
                 ))}
@@ -189,7 +229,7 @@ export function PublicFormView({
 
         return (
           <div key={field.id}>
-            <Label htmlFor={inputId}>
+            <Label htmlFor={inputId} className="items-baseline text-fc-body font-semibold leading-normal text-fc-ink">
               {field.label}
               {required}
             </Label>
@@ -239,9 +279,19 @@ export function PublicFormView({
         );
       })}
 
-      <Button type="submit" disabled={status === "pending"} className="self-start">
-        {status === "pending" ? "Mengirim..." : "Kirim formulir"}
-      </Button>
+      <div className="flex flex-col gap-3 border-t border-fc-line pt-6">
+        <Button type="submit" size="lg" disabled={status === "pending"} className="self-start max-[900px]:self-stretch">
+          {status === "pending" ? "Mengirim..." : "Kirim formulir"}
+        </Button>
+        <p className="text-fc-body-sm text-fc-muted">
+          Isian Anda hanya dibaca pengelola {entityName} yang berwenang dan tidak tampil di profil publik.
+        </p>
+      </div>
     </form>
   );
+}
+
+/** "wajib" kecil di samping label — terbaca, tapi tidak bersaing dengan labelnya. */
+function RequiredMark() {
+  return <span className="text-fc-body-sm font-normal text-fc-muted">wajib</span>;
 }

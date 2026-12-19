@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
+import { BadgeCheck, Globe } from "lucide-react";
 import { cache, Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -9,6 +11,11 @@ import { Button } from "@/components/ui/button";
 import { CatalogList } from "@/components/entity/catalog-list";
 import { ArticleList } from "@/components/entity/article-list";
 import { FormList } from "@/components/entity/form-list";
+import { GalleryMosaic } from "@/components/entity/gallery-mosaic";
+import { ContactPanel } from "@/components/entity/contact-panel";
+import { ContactDock, ContactDockSpacer, dockActions } from "@/components/entity/contact-dock";
+import { linkHref } from "@/lib/entity-links";
+import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
 import { ProfileEventTracker } from "@/components/entity/profile-event-tracker";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 import { getPublicEntity } from "@/lib/api/directory";
@@ -122,6 +129,14 @@ export default async function EntityProfilePage(
       : undefined,
   };
 
+  const gallery = entity.gallery ?? [];
+  const articles = articlesPreview.data.slice(0, ARTICLE_PREVIEW_COUNT);
+  const hasMainContent =
+    gallery.some((item) => item.url) || entity.catalog.length > 0 || articles.length > 0;
+  const actions = dockActions(entity.links, entity.location);
+  const website = entity.links.find((link) => link.type === "website");
+  const websiteHref = website ? linkHref("website", website.value) : null;
+
   return (
     <>
       <div className="flex-1">
@@ -134,16 +149,11 @@ export default async function EntityProfilePage(
         >
           <SiteNav />
 
-          <div className="mx-auto max-w-[1280px] px-16 pb-14 pt-4 max-[900px]:px-6">
-            {/*
-              `inline-flex min-h-11` di tiap tautan: CLAUDE.md "target sentuh
-              ≥44px". Tinggi alami baris teks ini 16px — di ponsel dua tautan
-              yang berdampingan sedekat itu saling tersenggol. Diukur lewat CDP
-              di 390px, bukan ditaksir.
-            */}
+          <div className="mx-auto max-w-[1280px] px-16 pb-12 max-[900px]:px-6 max-[900px]:pb-8">
+            {/* `min-h-11` di tiap tautan: target sentuh ≥44px (diukur CDP di 390px). */}
             <nav
               aria-label="Jejak navigasi"
-              className="mb-4 flex items-center text-fc-body-sm text-fc-muted"
+              className="mb-2 flex items-center text-fc-body-sm text-fc-muted"
             >
               <Link
                 href="/direktori"
@@ -160,43 +170,68 @@ export default async function EntityProfilePage(
               </Link>
             </nav>
 
-            <div className="flex flex-wrap items-start justify-between gap-6">
-              <div className="max-w-[700px]">
-                {/*
-                  Kategori sudah berbunyi di jejak navigasi tepat di atas
-                  baris ini, jadi badge kategori dihapus dari sini — ia
-                  mengulang kata yang sama dua kali dalam jarak 40px.
-                  Terverifikasi tetap: itu keadaan, bukan pengulangan, dan
-                  tidak ada di tempat lain di halaman ini.
-                */}
-                {entity.verification_status === "verified" && (
-                  <div className="mb-3">
-                    <Badge variant="ok">Terverifikasi</Badge>
-                  </div>
-                )}
-                <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
+            <ProfileCover entity={entity} />
+
+            <div className="relative -mt-14 pl-8 max-[900px]:-mt-10 max-[900px]:pl-4">
+              <ProfileLogo entity={entity} />
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+              <div className="max-w-[720px]">
+                <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[30px]">
                   {entity.name}
                 </h1>
+                {entity.verification_status === "verified" && (
+                  <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <Badge variant="ok">
+                      <BadgeCheck className="size-3.5" aria-hidden />
+                      Terverifikasi
+                    </Badge>
+                    <span className="text-fc-body-sm text-fc-muted">
+                      Data dan dokumennya sudah diperiksa tim Flo City
+                    </span>
+                  </p>
+                )}
                 {entity.short_description && (
-                  <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
+                  <p className="mt-3 max-w-[600px] text-fc-lead text-fc-ink-soft">
                     {entity.short_description}
                   </p>
                 )}
               </div>
 
-              {hasContactableLink(entity.links) && (
-                <div className="flex flex-wrap gap-2.5">
-                  {entity.links
-                    .filter((link) => isContactable(link.type))
-                    .map((link) => (
-                      <Button
-                        key={link.type}
-                        variant="outline"
-                        render={<a data-track={trackTypeFor(link.type)} href={buildLinkHref(link.type, link.value)} target={isExternal(link.type) ? "_blank" : undefined} rel={isExternal(link.type) ? "noopener noreferrer" : undefined} />}
-                      >
-                        {linkLabel(link.type)}
-                      </Button>
-                    ))}
+              {/*
+                Desktop saja. Di ponsel aksi yang sama hidup di `ContactDock`
+                yang menempel di bawah layar — dua baris tombol identik dalam
+                satu layar ponsel hanya memakan tempat.
+              */}
+              {(actions.length > 0 || websiteHref) && (
+                <div className="flex flex-wrap gap-2.5 max-[900px]:hidden">
+                  {actions.map((action, index) => (
+                    <Button
+                      key={action.label}
+                      variant={index === 0 ? "default" : "outline"}
+                      render={
+                        <a
+                          href={action.href}
+                          data-track={action.track}
+                          target={action.external ? "_blank" : undefined}
+                          rel={action.external ? "noopener noreferrer" : undefined}
+                        />
+                      }
+                    >
+                      <action.icon aria-hidden />
+                      {action.label === "Arah" ? "Petunjuk arah" : action.label}
+                    </Button>
+                  ))}
+                  {websiteHref && (
+                    <Button
+                      variant="outline"
+                      render={<a href={websiteHref} target="_blank" rel="noopener noreferrer" />}
+                    >
+                      <Globe aria-hidden />
+                      Situs web
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -204,74 +239,39 @@ export default async function EntityProfilePage(
         </div>
 
         {/*
-          Dua kolom, bukan `1fr 320px` dengan satu section teks di kiri.
-
-          `short_description` adalah satu-satunya teks naratif yang
-          diterbitkan API untuk profil publik (docs/api-contract.md §4), dan
-          ia sudah tampil sebagai lead di bawah nama. Section "Tentang" di
-          bawahnya mencetak kalimat yang sama persis untuk kedua kalinya,
-          dan karena kolom kirinya selebar 1fr, sisanya jadi pita kosong
-          besar di 1280px — terlihat di tangkapan layar verifikasi.
-
-          Kalau nanti ada `description` panjang yang terpisah dari
-          `short_description`, "Tentang" kembali sebagai kolom kiri.
+          Dua kolom di desktop: konten di kiri, "Lokasi & kontak" menempel di
+          kanan. `aside` SENGAJA lebih dulu di DOM — di ponsel kolomnya jadi
+          satu, dan alamat + nomor harus muncul sebelum galeri; di desktop
+          grid memindahkannya ke kolom kanan.
         */}
-        <div className="mx-auto grid max-w-[1280px] gap-5 px-16 py-10 md:grid-cols-2 max-[900px]:px-6">
-          <section aria-labelledby="lokasi-heading" className="rounded-card bg-fc-surface p-7 shadow-fc-card">
-            <h2 id="lokasi-heading" className="text-fc-h3-card font-semibold text-fc-ink">
-              Lokasi
-            </h2>
-            {entity.location ? (
-              <dl className="mt-3 flex flex-col gap-1 text-fc-body text-fc-ink-soft">
-                {entity.location.address && <dd>{entity.location.address}</dd>}
-                <dd>
-                  {[entity.location.regency, entity.location.province]
-                    .filter(Boolean)
-                    .join(", ")}
-                </dd>
-              </dl>
-            ) : (
-              <p className="mt-3 text-fc-body text-fc-muted">
-                Pengelola belum mengatur lokasi untuk entitas ini.
-              </p>
-            )}
-          </section>
+        <div className="mx-auto grid max-w-[1280px] gap-12 px-16 pb-16 max-[900px]:gap-10 max-[900px]:px-6 max-[900px]:pb-12 min-[900px]:grid-cols-[minmax(0,1fr)_380px]">
+          <aside className="flex flex-col gap-5 self-start min-[900px]:col-start-2 min-[900px]:row-start-1">
+            <ContactPanel location={entity.location} links={entity.links} />
+            <FormList
+              forms={entity.forms ?? []}
+              categorySlug={entity.category.slug}
+              entitySlug={entity.slug}
+            />
+          </aside>
 
-          <section aria-labelledby="kontak-heading" className="rounded-card bg-fc-surface p-7 shadow-fc-card">
-            <h2 id="kontak-heading" className="text-fc-h3-card font-semibold text-fc-ink">
-              Kontak
-            </h2>
-            {entity.links.length > 0 ? (
-              <ul className="mt-3 flex flex-col gap-2 text-fc-body text-fc-ink-soft">
-                {entity.links.map((link) => (
-                  <li key={link.type}>
-                    <span className="font-medium text-fc-ink">{linkLabel(link.type)}: </span>
-                    {link.value}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-fc-body text-fc-muted">
-                Pengelola belum menambahkan kontak untuk entitas ini.
+          <div className="flex min-w-0 flex-col gap-14 max-[900px]:gap-10 min-[900px]:col-start-1 min-[900px]:row-start-1">
+            <GalleryMosaic items={gallery} entityName={entity.name} />
+            <CatalogList items={entity.catalog} />
+            <ArticleList
+              items={articles}
+              total={articlesPreview.meta.total}
+              categorySlug={entity.category.slug}
+              entitySlug={entity.slug}
+            />
+            {!hasMainContent && (
+              <p className="max-w-[60ch] text-fc-body text-fc-muted">
+                Pengelola belum menambahkan foto, produk, atau artikel.
+                {(entity.links.length > 0 || entity.location?.address) &&
+                  " Hubungi langsung lewat kontak di halaman ini untuk informasi lebih lanjut."}
               </p>
             )}
-          </section>
+          </div>
         </div>
-
-        <FormList
-          forms={entity.forms ?? []}
-          categorySlug={entity.category.slug}
-          entitySlug={entity.slug}
-        />
-
-        <CatalogList items={entity.catalog} />
-
-        <ArticleList
-          items={articlesPreview.data.slice(0, ARTICLE_PREVIEW_COUNT)}
-          total={articlesPreview.meta.total}
-          categorySlug={entity.category.slug}
-          entitySlug={entity.slug}
-        />
 
         {/* Entitas berpaket bebas-iklan: API membalas daftar kosong dan slot
             tidak dirender — gerbangnya paket di server, bukan `if` di sini. */}
@@ -305,48 +305,59 @@ export default async function EntityProfilePage(
         />
       </div>
       <SiteFooter />
+      <ContactDockSpacer links={entity.links} location={entity.location} />
+      <ContactDock links={entity.links} location={entity.location} />
     </>
   );
 }
 
-/** Jenis kejadian analitik untuk tautan kontak; null = tidak dicatat. */
-function trackTypeFor(type: string): "whatsapp" | "phone" | undefined {
-  return type === "whatsapp" || type === "phone" ? type : undefined;
-}
-
-function isContactable(type: string): boolean {
-  return type === "whatsapp" || type === "phone" || type === "website";
-}
-
-function isExternal(type: string): boolean {
-  return type === "website";
-}
-
-function hasContactableLink(links: PublicEntity["links"]): boolean {
-  return links.some((link) => isContactable(link.type));
-}
-
-function buildLinkHref(type: string, value: string): string {
-  if (type === "whatsapp") return `https://wa.me/${value.replace(/[^0-9]/g, "")}`;
-  if (type === "phone") return `tel:${value}`;
-  return value;
-}
-
-function linkLabel(type: string): string {
-  switch (type) {
-    case "phone":
-      return "Telepon";
-    case "whatsapp":
-      return "WhatsApp";
-    case "website":
-      return "Situs web";
-    case "email":
-      return "Email";
-    case "instagram":
-      return "Instagram";
-    case "facebook":
-      return "Facebook";
-    default:
-      return type;
+/**
+ * Cover unggahan pemilik (sudah `null` dari API kalau paketnya tidak
+ * mencakup `custom_cover`), atau pita tint kategori yang lebih pendek.
+ * Tint disimpan bersama baris kategori — bukan peta hardcode di sini.
+ */
+function ProfileCover({ entity }: { entity: PublicEntity }) {
+  if (entity.cover) {
+    return (
+      <div className="relative h-80 overflow-hidden rounded-panel bg-fc-tint-default max-[900px]:h-44">
+        <Image
+          src={entity.cover.url}
+          alt=""
+          fill
+          loading="eager"
+          fetchPriority="high"
+          sizes="(min-width: 1280px) 1152px, 100vw"
+          className="object-cover"
+        />
+      </div>
+    );
   }
+  return (
+    <div
+      className="h-36 rounded-panel max-[900px]:h-24"
+      style={{ backgroundColor: tintOrDefault(entity.category.tint) }}
+    />
+  );
+}
+
+function ProfileLogo({ entity }: { entity: PublicEntity }) {
+  const frame =
+    "relative size-28 overflow-hidden rounded-card border-4 border-fc-surface bg-fc-surface shadow-fc-float max-[900px]:size-20";
+  if (entity.logo) {
+    return (
+      <div className={frame}>
+        <Image src={entity.logo.url} alt={`Logo ${entity.name}`} fill sizes="112px" className="object-cover" />
+      </div>
+    );
+  }
+  // Monogram: huruf pertama nama di atas tint kategori.
+  return (
+    <div
+      aria-hidden
+      className={`${frame} grid place-items-center text-[44px] font-extrabold max-[900px]:text-[32px]`}
+      style={{ backgroundColor: tintOrDefault(entity.category.tint), color: textColorForTint(entity.category.tint) }}
+    >
+      {entity.name.trim().charAt(0).toUpperCase()}
+    </div>
+  );
 }

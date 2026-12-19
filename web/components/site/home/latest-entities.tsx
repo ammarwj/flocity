@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { EntityCard } from "@/components/directory/entity-card";
 import { getLatestEntities } from "@/lib/api/directory";
 
@@ -39,12 +40,11 @@ export async function LatestEntities() {
             Profil yang paling akhir dipublikasikan pemiliknya.
           </p>
         </div>
-        <Link
-          href="/direktori"
-          className="inline-flex min-h-11 items-center text-fc-btn font-semibold text-fc-primary hover:underline"
-        >
+        {/* Bentuk yang sama dengan "Lihat semua paket": dua tautan "lihat
+            semua" di kepala section tidak boleh punya dua rupa. */}
+        <Button variant="outline" render={<Link href="/direktori" />}>
           Buka direktori
-        </Link>
+        </Button>
       </div>
 
       <div

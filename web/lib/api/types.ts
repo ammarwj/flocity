@@ -120,7 +120,30 @@ export type PublicEntity = {
    * kosong = tidak ada formulir yang boleh tampil — section tidak dirender.
    */
   forms?: PublicFormSummary[];
+  /**
+   * Field BARU 2026-12-20 — opsional supaya web tetap aman dibaca API yang
+   * belum men-deploy-nya. `gallery` sudah dipotong batas paket server-side.
+   * `cover` sudah `null` kalau paket tidak mencakup `custom_cover` walau
+   * barisnya tersimpan — klien tidak menghitung ulang aturan itu.
+   */
+  gallery?: PublicGalleryItem[];
+  logo?: PublicImage | null;
+  cover?: PublicImage | null;
   published_at: string;
+};
+
+export type PublicImage = {
+  url: string;
+  width: number | null;
+  height: number | null;
+};
+
+export type PublicGalleryItem = {
+  id: string | null;
+  caption: string | null;
+  url: string | null;
+  width?: number | null;
+  height?: number | null;
 };
 
 /** POST /api/auth/{register,login} — api/app/Http/Resources/AuthUserResource.php. */

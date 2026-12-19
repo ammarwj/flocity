@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { ImpressionBeacon } from "@/components/ads/impression-beacon";
 import { getAds } from "@/lib/api/ads";
 import type { PublicAd } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
 
 /**
  * SATU-SATUNYA tempat iklan digambar (docs/phase4-progress.md §0.7
@@ -27,10 +28,17 @@ import type { PublicAd } from "@/lib/api/types";
 export async function SponsoredSlot({
   placement,
   entitySlug,
+  className,
 }: {
   placement: PublicAd["placement"];
   /** Hanya bermakna untuk `placement="profile"`. */
   entitySlug?: string;
+  /**
+   * Penimpa jarak luar untuk pemanggil yang ritme section-nya berbeda
+   * (beranda: 72px antar section, bukan 40px). Hanya tata letak luar —
+   * kartu dan labelnya tidak bisa diubah dari sini.
+   */
+  className?: string;
 }) {
   const ads = await getAds(placement, entitySlug);
   if (ads.length === 0) return null;
@@ -38,7 +46,10 @@ export async function SponsoredSlot({
   return (
     <aside
       aria-label={ads[0].label}
-      className="mx-auto flex max-w-[1280px] flex-col gap-4.5 px-16 pb-10 max-[900px]:px-6"
+      className={cn(
+        "mx-auto flex max-w-[1280px] flex-col gap-4.5 px-16 pb-10 max-[900px]:px-6",
+        className
+      )}
     >
       {ads.map((ad) => (
         <SponsoredCard key={ad.id} ad={ad} />

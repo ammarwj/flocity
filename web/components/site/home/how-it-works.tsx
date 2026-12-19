@@ -2,8 +2,8 @@
  * "Cara kerja" — tiga langkah dari daftar sampai profil tampil.
  *
  * Sengaja BUKAN tiga kartu putih seragam seperti di mockup: section di
- * atas dan di bawahnya sudah berupa kartu (entitas, kartu darurat, panel
- * fitur), dan deret kartu identik keempat adalah tanda template kit yang
+ * atas dan di bawahnya sudah berupa kartu (panel fitur, kartu paket), dan
+ * deret kartu identik berikutnya adalah tanda template kit yang
  * `unslop` cari. Di sini langkah duduk langsung di latar halaman,
  * dipisah garis tipis, dan angka besarnya yang memberi ritme.
  *

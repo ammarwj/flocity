@@ -1,7 +1,7 @@
 "use client"
 
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
-import { cn } from "cn"
+import { cn } from "@/lib/cn"
 
 /**
  * Switch Flo City — shadcn tidak mengekspor komponen ini untuk base-ui,

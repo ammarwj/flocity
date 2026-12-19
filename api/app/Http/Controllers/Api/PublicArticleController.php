@@ -81,8 +81,12 @@ class PublicArticleController extends Controller
         $perPage = 10;
         $page = max(1, (int) $request->integer('page', 1));
 
+        // `coverMedia` dimuat HANYA untuk satu halaman yang dikirim. Tanpa
+        // ini `whenLoaded('coverMedia')` di resource membuang `cover` dari
+        // setiap baris daftar — pratinjau artikel di profil tampil tanpa
+        // gambar walau cover-nya tersimpan.
         $paginator = new LengthAwarePaginator(
-            $visible->forPage($page, $perPage)->values(),
+            $visible->forPage($page, $perPage)->values()->load('coverMedia'),
             $visible->count(),
             $perPage,
             $page,

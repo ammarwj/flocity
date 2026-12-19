@@ -1,100 +1,83 @@
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/utils";
 import type { PublicCatalogItem } from "@/lib/api/types";
 
 /**
- * Bagian katalog di profil publik entitas (Phase 4 Tahap 2,
- * docs/phase4-progress.md). Server component murni — nol "use client",
- * karena nol interaksi (tombol aksi adalah tautan biasa; CLAUDE.md
- * "halaman publik di-render di server").
+ * Katalog di profil publik (Phase 4 Tahap 2), disusun seperti papan menu:
+ * nama, garis titik-titik, harga. Bentuk ini dipilih karena pertanyaan
+ * pengunjung di depan papan menu memang dua — "ada apa saja" dan "berapa"
+ * — dan garis penghubung membuat keduanya terbaca dalam satu pandangan.
+ * Kartu bergambar seragam membuat harga tenggelam di bawah foto.
  *
- * Array kosong berarti "belum ada item" ATAU "paket tidak mencakup
- * katalog" — API tidak membedakan keduanya untuk pemanggil publik
- * (lihat docblock `PublicEntity.catalog` di lib/api/types.ts), jadi
- * section ini TIDAK merender apa pun kalau kosong — bukan heading
- * "Katalog" tanpa isi.
- *
- * Satu daftar bercampur produk & layanan, dibedakan lewat badge — bukan
- * dua section terpisah. Alasan: urutan tampil (`sort_order`) adalah
- * SATU urutan yang pemiliknya atur di dashboard (termasuk urutan mana
- * yang tetap tampil sesudah downgrade, lihat Tahap 4 galeri lanjutan);
- * memisah jadi dua grid akan memutus urutan itu jadi dua urutan yang
- * tidak lagi mencerminkan pilihan pemiliknya.
+ * Server component murni. Array kosong = "belum ada item" ATAU "paket
+ * tidak mencakup katalog" (API tidak membedakan untuk publik), jadi tidak
+ * ada heading tanpa isi. Satu daftar, satu urutan (`sort_order` pilihan
+ * pemilik) — produk & layanan tidak dipisah jadi dua daftar.
  */
 export function CatalogList({ items }: { items: PublicCatalogItem[] }) {
   if (items.length === 0) return null;
 
   return (
-    <section
-      aria-labelledby="katalog-heading"
-      className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6"
-    >
-      <h2 id="katalog-heading" className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Katalog
+    <section aria-labelledby="katalog-heading">
+      <h2 id="katalog-heading" className="text-[28px] font-bold tracking-[-0.8px] text-fc-ink">
+        Produk & layanan
       </h2>
-      <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-4.5">
+      <ul className="mt-3">
         {items.map((item) => (
-          <CatalogCard key={item.id} item={item} />
+          <CatalogRow key={item.id} item={item} />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
 
-function CatalogCard({ item }: { item: PublicCatalogItem }) {
+function CatalogRow({ item }: { item: PublicCatalogItem }) {
+  const external = item.cta?.type !== "call";
+
   return (
-    <article className="overflow-hidden rounded-card bg-fc-surface shadow-fc-card">
-      {/*
-        `fill` + container berukuran tetap (bukan `width`/`height` di
-        `Image`): API publik katalog tidak mengirim dimensi gambar
-        (`PublicCatalogItem.image` hanya string URL, beda dari galeri
-        yang punya `width`/`height` di `MediaItem`). Tinggi 130px adalah
-        thumbnail kartu bergambar baku (skill design-system §5) — layout
-        tetap tidak melompat karena kontainernya sudah berukuran pasti
-        SEBELUM gambar termuat, bukan karena dimensi intrinsik gambar.
-      */}
-      <div className="relative h-[130px] w-full bg-fc-tint-default">
-        {item.image ? (
-          <Image src={item.image} alt={item.name} fill sizes="(min-width: 900px) 25vw, 50vw" className="object-cover" />
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={item.type === "product" ? "default" : "outline"}>
-            {item.type === "product" ? "Produk" : "Layanan"}
-          </Badge>
-          {!item.is_available && <Badge variant="outline">Tidak tersedia</Badge>}
+    <li className="flex gap-4 border-b border-fc-line py-5 last:border-b-0">
+      {item.image && (
+        <div className={cn("relative size-18 shrink-0 overflow-hidden rounded-icon bg-fc-tint-default", !item.is_available && "opacity-60")}>
+          <Image src={item.image} alt={item.name} fill sizes="72px" className="object-cover" />
         </div>
-        <h3 className="text-fc-h3-card font-semibold text-fc-ink">{item.name}</h3>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-3">
+          <h3 className={cn("text-fc-h3-card font-semibold text-fc-ink", !item.is_available && "text-fc-muted")}>
+            {item.name}
+          </h3>
+          {item.price !== null && (
+            <>
+              <span aria-hidden className="min-w-6 flex-1 -translate-y-1 border-b-2 border-dotted border-fc-step" />
+              <span className={cn("shrink-0 text-fc-h3-card font-bold text-fc-ink tabular-nums", !item.is_available && "text-fc-muted line-through")}>
+                {formatRupiah(item.price)}
+              </span>
+            </>
+          )}
+        </div>
         {item.description && (
-          <p className="line-clamp-2 text-fc-body-sm text-fc-muted">{item.description}</p>
+          <p className="mt-1 max-w-[60ch] text-fc-body text-fc-muted">{item.description}</p>
         )}
-        {item.price !== null && (
-          <p className="text-fc-body font-medium text-fc-ink">
-            {formatRupiah(item.price)}
-            {item.price_note && <span className="font-normal text-fc-muted"> · {item.price_note}</span>}
-          </p>
-        )}
-        {item.cta && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-1 self-start"
-            render={
+        {(item.price_note || item.type === "service" || !item.is_available || item.cta) && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 text-fc-body-sm text-fc-muted">
+            {!item.is_available && <span className="font-semibold text-fc-ink-soft">Sedang tidak tersedia</span>}
+            {item.type === "service" && <span>Layanan</span>}
+            {item.price_note && <span>{item.price_note}</span>}
+            {item.cta && item.is_available && (
               <a
                 data-track="catalog"
                 href={item.cta.url}
-                target={item.cta.type === "call" ? undefined : "_blank"}
-                rel={item.cta.type === "call" ? undefined : "noopener noreferrer"}
-              />
-            }
-          >
-            {item.cta.label}
-          </Button>
+                target={external ? "_blank" : undefined}
+                rel={external ? "noopener noreferrer" : undefined}
+                className="inline-flex min-h-11 items-center font-semibold text-fc-primary hover:underline"
+              >
+                {item.cta.label}
+              </a>
+            )}
+          </div>
         )}
       </div>
-    </article>
+    </li>
   );
 }

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 /**
  * Table Flo City — shadcn sebagai titik awal, disesuaikan ke token kita

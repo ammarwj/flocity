@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Entity;
 use App\Services\EntityFormService;
+use App\Support\FeatureResolver;
 use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -79,7 +80,27 @@ class EntityPublicResource extends JsonResource
                     'url' => $media->mediaFile
                         ? Storage::disk($media->mediaFile->disk)->url($media->mediaFile->path)
                         : null,
+                    // Field BARU (2026-12-20): dimensi supaya web bisa
+                    // menyusun galeri tanpa layout melompat.
+                    'width' => $media->mediaFile?->width,
+                    'height' => $media->mediaFile?->height,
                 ])),
+            /*
+             * Logo & cover (field BARU 2026-12-20 — aman bagi web
+             * ter-deploy). Keduanya sudah bisa diunggah sejak Phase 1/4
+             * tetapi belum pernah tampil publik.
+             *
+             * Cover ditegakkan saat TAMPIL juga, bukan hanya saat tambah
+             * ("downgrade menyembunyikan, tidak menghapus"): entitas yang
+             * turun ke paket tanpa `custom_cover` tetap menyimpan baris &
+             * objek R2-nya, tetapi profil publik menerima `null`. Satu
+             * penjawab: `FeatureResolver::enabled()`, bukan nama paket.
+             * Unggahan terbaru yang menang bila ada beberapa.
+             */
+            'logo' => $this->whenLoaded('entityMedia', fn () => $this->publicImage('logo')),
+            'cover' => $this->whenLoaded('entityMedia', fn () => FeatureResolver::enabled($this->resource, 'custom_cover')
+                ? $this->publicImage('cover')
+                : null),
             /*
              * Katalog produk & layanan (Phase 4 Tahap 2). Field BARU —
              * aman bagi web ter-deploy yang belum membacanya. Dipotong
@@ -121,6 +142,28 @@ class EntityPublicResource extends JsonResource
                     'description' => $form->description,
                 ])->values()),
             'published_at' => $this->published_at,
+        ];
+    }
+
+    /**
+     * @return array{url: string, width: int|null, height: int|null}|null
+     */
+    private function publicImage(string $collection): ?array
+    {
+        $file = $this->entityMedia
+            ->where('collection', $collection)
+            ->sortByDesc('id')
+            ->first()
+            ?->mediaFile;
+
+        if ($file === null) {
+            return null;
+        }
+
+        return [
+            'url' => Storage::disk($file->disk)->url($file->path),
+            'width' => $file->width,
+            'height' => $file->height,
         ];
     }
 }

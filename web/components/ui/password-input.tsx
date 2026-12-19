@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Input } from "@/components/ui/input";
 
 /**

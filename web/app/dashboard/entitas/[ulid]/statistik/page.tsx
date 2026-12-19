@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { EntitySubNav } from "@/components/dashboard/entity-sub-nav";
 import { VisitsChart } from "@/components/dashboard/visits-chart";
 import { Button, buttonVariants } from "@/components/ui/button";

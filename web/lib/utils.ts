@@ -1,4 +1,4 @@
-export { cn } from "cn"
+export { cn } from "@/lib/cn"
 
 /**
  * Harga ditulis utuh ("Rp20.000"), bukan "Rp20rb" — skill design-system

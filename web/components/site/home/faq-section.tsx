@@ -1,5 +1,6 @@
 import { getFaqs } from "@/lib/api/faqs";
 import { safeJsonLd } from "@/lib/json-ld";
+import { FaqItem } from "@/components/site/home/faq-item";
 
 /**
  * FAQ beranda — dibaca dari `GET /api/faqs`, dikelola di `/admin/faq`
@@ -8,13 +9,20 @@ import { safeJsonLd } from "@/lib/json-ld";
  * admin, bukan milik komponen ini.
  *
  * `<details>`/`<summary>` bawaan browser (skill design-system §5 "FAQ"):
- * nol JavaScript, bisa dibuka tanpa hidrasi, dan isinya ada di HTML hasil
- * server — mesin pencari membaca jawabannya walau tertutup.
+ * bisa dibuka tanpa hidrasi, dan isinya ada di HTML hasil server — mesin
+ * pencari membaca jawabannya walau tertutup. Animasi buka/tutup ditambahkan
+ * `FaqItem` (komponen client kecil) di atas elemen asli itu; section ini
+ * tetap server component.
  *
  * Structured data `FAQPage` lewat `safeJsonLd`, BUKAN `JSON.stringify`
  * polos: jawaban ditulis admin, dan `</script>` di dalamnya akan menutup
  * tag lebih awal (temuan `security` Phase 3 — XSS di origin ini
  * mematikan `isSameOrigin`, satu-satunya lapis CSRF web).
+ *
+ * Lebar baca 900px (skill design-system §4) tetapi RATA KIRI di grid
+ * 1280px, bukan dipusatkan: kolom 900px di tengah membuat judul FAQ
+ * mulai ±95px lebih ke dalam dari semua judul section lain di beranda,
+ * dan sumbu kiri yang bergeser itu terbaca sebagai salah tata letak.
  *
  * `id="faq"` adalah target tautan "Bantuan" di `SiteNav` dan "FAQ" di
  * footer. Kosong → section tidak dirender, dan tautan itu jatuh ke
@@ -38,7 +46,7 @@ export async function FaqSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="mx-auto max-w-[900px] scroll-mt-6 px-16 pb-18 max-[900px]:px-6 max-[900px]:pb-12"
+      className="mx-auto max-w-[1280px] scroll-mt-6 px-16 pb-18 max-[900px]:px-6 max-[900px]:pb-12"
     >
       <h2
         id="faq-heading"
@@ -47,21 +55,9 @@ export async function FaqSection() {
         Pertanyaan yang sering diajukan
       </h2>
 
-      <div>
+      <div className="max-w-[900px]">
         {faqs.map((faq) => (
-          // Padding dibagi: `py-2.5` di `<details>` + `py-2.5` di `<summary>`
-          // = 20px visual dari garis (design-system §5 "padding 20px 0"),
-          // sementara area klik summary sendiri ≥44px. `<summary>` TIDAK
-          // diberi `flex` — itu membuang `display: list-item` dan panah
-          // bawaan browser yang skill minta dipertahankan.
-          <details key={faq.ulid} className="group border-b border-fc-line py-2.5">
-            <summary className="min-h-11 cursor-pointer py-2.5 text-fc-h3-card font-semibold text-fc-ink transition-colors duration-200 hover:text-fc-primary group-open:text-fc-primary">
-              {faq.question}
-            </summary>
-            <p className="mb-2.5 max-w-[70ch] text-fc-body whitespace-pre-line text-fc-muted">
-              {faq.answer}
-            </p>
-          </details>
+          <FaqItem key={faq.ulid} question={faq.question} answer={faq.answer} />
         ))}
       </div>
 

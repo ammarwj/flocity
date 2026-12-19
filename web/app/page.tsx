@@ -56,6 +56,22 @@ export const metadata: Metadata = {
  * Tiap section data dibungkus `<Suspense>` sendiri: satu API yang lambat
  * tidak menahan section lain, dan shell PPR tetap berisi hero + judul.
  *
+ * Urutan mengikuti dua pembaca (review 2026-12-20):
+ * - WARGA dulu: hero → kategori → layanan darurat → entitas terbaru →
+ *   slot sponsor. Darurat naik ke posisi kedua karena ia informasi paling
+ *   berguna dan bukti termudah bahwa layanan publik gratis (PRD §19 poin
+ *   3). Sponsor menutup bagian warga dan TIDAK pernah bersebelahan
+ *   dengan nomor darurat — iklan di samping nomor ambulans menurunkan
+ *   kepercayaan pada keduanya.
+ * - PEMILIK ENTITAS sesudahnya: fitur (label "Untuk pemilik entitas" =
+ *   penanda pergantian pembaca, satu-satunya label selain "Layanan
+ *   publik") → cara kerja → paket → FAQ → CTA. Kenapa, lalu seberapa
+ *   mudah, lalu harganya, lalu keraguan, lalu ajakan.
+ *
+ * Label huruf besar di atas judul hanya dua, dan keduanya menandai
+ * KONTEKS (layanan publik, pergantian pembaca). Section yang judulnya
+ * sudah jelas sendiri tidak diberi label.
+ *
  * Section "Event" dari mockup TIDAK diport — integrasi Flo Event Phase 5.
  * Satu momen motion tetap hanya di hero (skill design-system §6): tidak
  * ada section di bawah lipatan yang muncul saat di-scroll.
@@ -110,14 +126,11 @@ export default function Home() {
         </div>
 
         <div className="mx-auto max-w-[1280px] px-16 py-18 max-[900px]:px-6 max-[900px]:py-12">
-          <div className="text-fc-eyebrow font-bold uppercase tracking-[1.4px] text-fc-primary">
-            Kategori
-          </div>
-          <h2 className="mb-3 text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
+          <h2 className="text-fc-h2 font-bold text-fc-ink max-[900px]:text-[28px]">
             Jelajahi semua yang ada di sekitar Anda
           </h2>
-          <p className="mb-8 text-fc-body text-fc-muted">
-            Kategori dikelola admin dan terus bertambah.
+          <p className="mt-3 mb-8 text-fc-body text-fc-muted">
+            Pilih kategori untuk melihat semua profil di dalamnya.
           </p>
 
           <Suspense fallback={<CategoryGridFallback />}>
@@ -125,32 +138,29 @@ export default function Home() {
           </Suspense>
         </div>
 
-        <Suspense fallback={<LatestEntitiesFallback />}>
-          <LatestEntities />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <SponsoredSlot placement="home" />
-        </Suspense>
-
         <Suspense fallback={<EmergencyPreviewFallback />}>
           <EmergencyPreview />
         </Suspense>
 
-        <HowItWorks />
+        <Suspense fallback={<LatestEntitiesFallback />}>
+          <LatestEntities />
+        </Suspense>
+
+        {/* Penutup bagian warga — sengaja TIDAK bersebelahan dengan panel
+            darurat. Jarak bawah disamakan dengan ritme section beranda. */}
+        <Suspense fallback={null}>
+          <SponsoredSlot placement="home" className="pb-18 max-[900px]:pb-12" />
+        </Suspense>
 
         <OwnerFeatures />
 
+        <HowItWorks />
+
         <div className="mx-auto max-w-[1280px] px-16 pb-18 max-[900px]:px-6 max-[900px]:pb-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="text-fc-eyebrow font-bold uppercase tracking-[1.4px] text-fc-primary">
-                Paket
-              </div>
-              <h2 className="mb-3 text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
-                Mulai gratis, tingkatkan saat butuh lebih
-              </h2>
-            </div>
+            <h2 className="text-fc-h2 font-bold text-fc-ink max-[900px]:text-[28px]">
+              Mulai gratis, tingkatkan saat butuh lebih
+            </h2>
             <Button variant="outline" render={<Link href="/paket" />}>
               Lihat semua paket
             </Button>
@@ -166,7 +176,6 @@ export default function Home() {
         </Suspense>
 
         <FinalCta />
-
       </div>
       <SiteFooter />
     </>

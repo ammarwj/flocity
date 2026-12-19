@@ -8,6 +8,7 @@ use App\Models\EntityArticle;
 use App\Models\EntityMember;
 use App\Models\EntityRole;
 use App\Models\Feature;
+use App\Models\MediaFile;
 use App\Models\Permission;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -387,6 +388,38 @@ class EntityArticleTest extends TestCase
 
         $single = $this->getJson("/api/entities/{$entity->slug}/public/articles/{$slugs[1]}")->assertOk();
         $this->assertStringContainsString('Isi penuh', $single->json('data.body'));
+    }
+
+    /**
+     * Daftar publik dulu tidak pernah memuat `coverMedia`, jadi `cover`
+     * hilang dari SETIAP baris walau tersimpan — pratinjau artikel di
+     * profil tampil tanpa gambar. Pembanding: artikel bercover vs tanpa
+     * cover di daftar yang sama, dan halaman tunggal sebagai rujukan.
+     */
+    public function test_public_list_carries_cover_for_articles_that_have_one(): void
+    {
+        [, $entity] = $this->ownerWithEntity();
+        $media = MediaFile::create([
+            'disk' => 'r2',
+            'path' => 'entities/'.$entity->ulid.'/article/sampul.webp',
+            'mime' => 'image/webp',
+            'size_bytes' => 2048,
+            'checksum' => uniqid(),
+        ]);
+        $withCover = $this->createArticleDirect($entity, [
+            'status' => 'published', 'published_at' => now()->subDay(), 'cover_media_id' => $media->id,
+        ]);
+        $this->createArticleDirect($entity, ['status' => 'published', 'published_at' => now()]);
+
+        $rows = collect($this->getJson("/api/entities/{$entity->slug}/public/articles")->assertOk()->json('data'))
+            ->keyBy('slug');
+
+        $this->assertStringEndsWith('sampul.webp', $rows[$withCover->slug]['cover']['url'] ?? '');
+        $this->assertNull($rows->except($withCover->slug)->first()['cover'] ?? null);
+
+        $this->getJson("/api/entities/{$entity->slug}/public/articles/{$withCover->slug}")
+            ->assertOk()
+            ->assertJsonPath('data.cover.url', $rows[$withCover->slug]['cover']['url']);
     }
 
     // --- Slug stabil sesudah judul diubah -------------------------------------

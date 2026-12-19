@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/cn"
 
 /**
  * Kartu Flo City — radius 22px, bayangan card biru-dingin, padding 28px

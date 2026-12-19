@@ -1,7 +1,12 @@
 import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AppSidebar } from "@/components/shell/app-sidebar";
-import { SIDEBAR_COOKIE } from "@/components/shell/sidebar-pref";
+import {
+  ENTITY_COOKIE,
+  SIDEBAR_COOKIE,
+  type SidebarEntity,
+} from "@/components/shell/sidebar-pref";
+import { listEntities } from "@/lib/api/entities";
 
 /**
  * Bingkai aplikasi di balik login (skill design-system §1 "Bingkai aplikasi"):
@@ -44,5 +49,30 @@ async function SidebarWithPreference({
 }) {
   const store = await cookies();
   const collapsed = store.get(SIDEBAR_COOKIE)?.value === "collapsed";
-  return <AppSidebar variant={variant} account={account} initialCollapsed={collapsed} />;
+
+  if (variant === "admin") {
+    return <AppSidebar variant="admin" account={account} initialCollapsed={collapsed} />;
+  }
+
+  // Dashboard: pemilih entitas butuh daftar entitas akun ini, supaya menu
+  // entitas tetap tampil (dan bisa dipindah) di halaman mana pun — bukan
+  // hanya saat URL kebetulan berisi id entitas.
+  const { data } = await listEntities();
+  const entities: SidebarEntity[] = data.map((entity) => ({
+    id: entity.id,
+    name: entity.name,
+    categoryName: entity.category?.name ?? null,
+    tint: entity.category?.tint ?? null,
+    isPublished: entity.is_published,
+  }));
+
+  return (
+    <AppSidebar
+      variant="dashboard"
+      account={account}
+      initialCollapsed={collapsed}
+      entities={entities}
+      rememberedEntityId={store.get(ENTITY_COOKIE)?.value ?? null}
+    />
+  );
 }

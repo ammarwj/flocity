@@ -20,6 +20,7 @@ import {
   RegionStep,
   filterCategoryClass,
   filterQueryClass,
+  filterSubmitClass,
   regionFieldClass,
   regionInputClass,
 } from "@/components/site/filter-panel";
@@ -118,12 +119,16 @@ export function DirectoryFilters({
           </SelectContent>
         </Select>
 
-        <Button type="submit" className="px-9 max-[900px]:w-full">
-          Cari
-        </Button>
       </FilterSearchRow>
 
-      <FilterRegionRow levels={2}>
+      <FilterRegionRow
+        levels={2}
+        action={
+          <Button type="submit" className={filterSubmitClass}>
+            Cari
+          </Button>
+        }
+      >
         <SearchableSelect
           aria-label="Provinsi"
           placeholder="Seluruh Indonesia"
@@ -136,7 +141,7 @@ export function DirectoryFilters({
         <RegionStep />
         <SearchableSelect
           aria-label="Kabupaten/kota"
-          placeholder={province ? "Semua kabupaten/kota" : "Kabupaten/kota"}
+          placeholder="Kabupaten/kota"
           options={regencyOptions}
           value={regency}
           onValueChange={setRegency}

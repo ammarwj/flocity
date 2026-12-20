@@ -13,6 +13,7 @@ import {
   RegionStep,
   filterCategoryClass,
   filterQueryClass,
+  filterSubmitClass,
   regionFieldClass,
   regionInputClass,
 } from "@/components/site/filter-panel";
@@ -166,12 +167,16 @@ export function LayananFilters({
           </SelectContent>
         </Select>
 
-        <Button type="submit" className="px-9 max-[900px]:w-full">
-          Cari
-        </Button>
       </FilterSearchRow>
 
-      <FilterRegionRow levels={4}>
+      <FilterRegionRow
+        levels={4}
+        action={
+          <Button type="submit" className={filterSubmitClass}>
+            Cari
+          </Button>
+        }
+      >
         <SearchableSelect
           aria-label="Provinsi"
           placeholder="Seluruh Indonesia"
@@ -184,7 +189,7 @@ export function LayananFilters({
         <RegionStep />
         <SearchableSelect
           aria-label="Kabupaten/kota"
-          placeholder={provinceCode ? "Semua kabupaten/kota" : "Kabupaten/kota"}
+          placeholder="Kabupaten/kota"
           options={toOptions(regencies)}
           value={regencyCode}
           onValueChange={(value) => void handleRegencyChange(value)}
@@ -195,7 +200,7 @@ export function LayananFilters({
         <RegionStep />
         <SearchableSelect
           aria-label="Kecamatan"
-          placeholder={regencyCode ? "Semua kecamatan" : "Kecamatan"}
+          placeholder="Kecamatan"
           options={toOptions(districts)}
           value={districtCode}
           onValueChange={(value) => void handleDistrictChange(value)}
@@ -206,7 +211,7 @@ export function LayananFilters({
         <RegionStep />
         <SearchableSelect
           aria-label="Desa/kelurahan"
-          placeholder={districtCode ? "Semua desa/kelurahan" : "Desa/kelurahan"}
+          placeholder="Desa/kelurahan"
           options={toOptions(villages)}
           value={villageCode}
           onValueChange={setVillageCode}

@@ -73,7 +73,7 @@ function FiltersFallback() {
   return (
     <div
       aria-hidden="true"
-      className="h-[140px] rounded-panel bg-fc-surface shadow-fc-search max-[1200px]:h-[200px] max-[900px]:h-[400px]"
+      className="h-[140px] rounded-panel bg-fc-surface shadow-fc-search max-[1280px]:h-[200px] max-[900px]:h-[400px]"
     />
   );
 }

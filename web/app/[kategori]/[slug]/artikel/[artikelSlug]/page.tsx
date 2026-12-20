@@ -73,7 +73,7 @@ export async function generateMetadata(
   const clientIp = await getClientIp();
   const { entity, article } = await loadEntityAndArticle(kategori, slug, artikelSlug, clientIp);
 
-  const description = article.excerpt ?? `Artikel dari ${entity.name} di Flo City.`;
+  const description = article.excerpt ?? `Artikel dari ${entity.name} di Flocity.`;
   const canonicalPath = `/${entity.category.slug}/${entity.slug}/artikel/${article.slug}`;
 
   return {
@@ -84,7 +84,7 @@ export async function generateMetadata(
       title: `${article.title} | ${entity.name}`,
       description,
       url: canonicalPath,
-      siteName: "Flo City",
+      siteName: "Flocity",
       locale: "id_ID",
       type: "article",
       publishedTime: article.published_at,
@@ -117,7 +117,7 @@ export default async function EntityArticlePage(
     },
     publisher: {
       "@type": "Organization",
-      name: "Flo City",
+      name: "Flocity",
     },
   };
 

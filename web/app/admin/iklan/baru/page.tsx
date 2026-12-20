@@ -9,7 +9,7 @@ import type { AdminAdvertiser } from "@/lib/api/admin-types";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Tambah Iklan" };
+export const metadata: Metadata = { title: "Tambah iklan" };
 
 async function loadAdvertisers(): Promise<AdminAdvertiser[] | "forbidden"> {
   try {
@@ -28,8 +28,8 @@ export default async function NewAdvertisementPage() {
   const advertisers = await loadAdvertisers();
 
   return (
-    <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Tambah Iklan</h1>
+    <div className="fc-page">
+      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Tambah iklan</h1>
       <p className="mt-2 text-fc-body text-fc-muted">
         Iklan baru berstatus draft. Unggah banner di halaman berikutnya, lalu tayangkan.
       </p>

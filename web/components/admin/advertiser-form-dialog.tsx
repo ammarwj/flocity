@@ -65,7 +65,7 @@ export function AdvertiserFormDialog({
         {mode === "create" ? (
           <>
             <PlusIcon />
-            Tambah Pengiklan
+            Tambah pengiklan
           </>
         ) : (
           <PencilIcon />
@@ -73,7 +73,7 @@ export function AdvertiserFormDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Tambah Pengiklan" : `Ubah ${advertiser?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Tambah pengiklan" : `Ubah ${advertiser?.name}`}</DialogTitle>
           <DialogDescription>
             Data kontak hanya dilihat admin iklan dan tidak tampil di halaman publik.
           </DialogDescription>

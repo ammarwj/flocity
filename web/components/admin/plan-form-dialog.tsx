@@ -67,7 +67,7 @@ export function PlanFormDialog({
         {mode === "create" ? (
           <>
             <PlusIcon />
-            Tambah Paket
+            Tambah paket
           </>
         ) : (
           <PencilIcon />
@@ -75,7 +75,7 @@ export function PlanFormDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Tambah Paket" : `Ubah ${plan?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Tambah paket" : `Ubah ${plan?.name}`}</DialogTitle>
           <DialogDescription>
             Harga dan nama paket tampil langsung ke publik di halaman Paket.
             Atur batas fitur paket ini secara terpisah lewat tombol Fitur.

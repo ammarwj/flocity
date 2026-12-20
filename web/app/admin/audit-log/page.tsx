@@ -11,6 +11,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { AccessDenied } from "@/components/admin/access-denied";
 import { listAuditLogs } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
+import { auditActionLabel, auditSubjectLabel } from "@/lib/audit-labels";
 import type { AdminCollection, AuditLogEntry } from "@/lib/api/admin-types";
 
 /**
@@ -28,7 +29,7 @@ import type { AdminCollection, AuditLogEntry } from "@/lib/api/admin-types";
  */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Audit Log" };
+export const metadata: Metadata = { title: "Audit log" };
 
 async function loadAuditLogs(page: number): Promise<AdminCollection<AuditLogEntry> | "forbidden"> {
   try {
@@ -62,9 +63,9 @@ export default async function AdminAuditLogPage(
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Audit Log
+          Audit log
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak melihat audit log." />
@@ -76,9 +77,9 @@ export default async function AdminAuditLogPage(
   const missingActorCount = result.data.filter((entry) => entry.actor === null).length;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Audit Log
+        Audit log
       </h1>
       <p className="mt-2 text-fc-body text-fc-muted">
         Riwayat tindakan penting di platform: verifikasi, perubahan role,
@@ -123,8 +124,17 @@ export default async function AdminAuditLogPage(
                       <span className="font-medium text-fc-danger-cta">Tidak tercatat</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-fc-body-sm text-fc-ink">{entry.action}</TableCell>
-                  <TableCell className="text-fc-body-sm text-fc-muted">{entry.subject_type}</TableCell>
+                  <TableCell>
+                    <span className="block text-fc-body-sm text-fc-ink">
+                      {auditActionLabel(entry.action) ?? entry.action}
+                    </span>
+                    {auditActionLabel(entry.action) && (
+                      <span className="block text-fc-tag font-normal text-fc-muted">{entry.action}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-fc-body-sm text-fc-muted">
+                    {auditSubjectLabel(entry.subject_type)}
+                  </TableCell>
                   <TableCell className="max-w-xs truncate text-fc-body-sm text-fc-muted">
                     {entry.changes ? JSON.stringify(entry.changes) : "-"}
                   </TableCell>

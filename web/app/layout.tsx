@@ -5,7 +5,7 @@ import { BackToTop } from "@/components/site/back-to-top";
 import "./globals.css";
 
 /**
- * Inter adalah satu-satunya typeface Flo City (skill design-system §2).
+ * Inter adalah satu-satunya typeface Flocity (skill design-system §2).
  * Bobot yang dipakai: 400 (body), 500 (nav/tag), 600 (judul kartu, tombol),
  * 700 (H2, eyebrow), 800 (display hero, angka statistik).
  */
@@ -38,8 +38,8 @@ if (!baseUrl) {
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "Flo City",
-    template: "%s | Flo City",
+    default: "Flocity",
+    template: "%s | Flocity",
   },
   description:
     "Satu platform untuk semua informasi: bisnis, sekolah, layanan publik, dan event dari Sabang sampai Merauke.",

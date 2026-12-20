@@ -19,7 +19,7 @@ import type { PublicServiceCategory } from "@/lib/api/types";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Kategori Layanan Publik" };
+export const metadata: Metadata = { title: "Kategori layanan publik" };
 
 async function loadCategories(): Promise<PublicServiceCategory[] | "forbidden"> {
   try {
@@ -41,9 +41,9 @@ export default async function AdminPublicServiceCategoriesPage() {
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Kategori Layanan Publik
+          Kategori layanan publik
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak mengelola kategori layanan publik." />
@@ -53,19 +53,19 @@ export default async function AdminPublicServiceCategoriesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <Link
         href="/admin/layanan"
         className="inline-flex min-h-11 items-center gap-1.5 text-fc-body-sm font-medium text-fc-ink-soft hover:text-fc-primary"
       >
         <ArrowLeftIcon className="size-4" />
-        Layanan Publik
+        Layanan publik
       </Link>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Kategori Layanan Publik
+            Kategori layanan publik
           </h1>
           <p className="mt-2 text-fc-body text-fc-muted">
             Kategori darurat ditandai di sini. Admin tidak menulisnya di kode mana pun.

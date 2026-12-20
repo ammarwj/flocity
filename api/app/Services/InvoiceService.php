@@ -121,7 +121,7 @@ class InvoiceService
      *
      * Dapat dibaca manusia (bulan terbitnya langsung terlihat saat
      * dukungan membaca keluhan) tapi TIDAK berurutan — nomor berurutan
-     * global membocorkan laju transaksi Flo City ke setiap pelanggan
+     * global membocorkan laju transaksi Flocity ke setiap pelanggan
      * yang melihat invoicenya sendiri, dan membutuhkan penghitung
      * terkunci yang jadi titik serialisasi di jalur checkout.
      *

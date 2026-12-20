@@ -5,14 +5,14 @@ import { NewEntityForm } from "@/components/dashboard/new-entity-form";
 import { getCategories } from "@/lib/api/categories";
 
 export const metadata: Metadata = {
-  title: "Tambah Entitas",
+  title: "Tambah entitas",
 };
 
 export default async function NewEntityPage() {
   const categories = await getCategories();
 
   return (
-    <div className="mx-auto max-w-[1080px] px-16 py-10 max-[900px]:px-6 max-[900px]:py-8">
+    <div className="fc-page">
       <Link
         href="/dashboard"
         className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-fc-body-sm font-medium text-fc-muted hover:text-fc-primary"

@@ -11,14 +11,14 @@ import { safeJsonLd } from "@/lib/json-ld";
 export const metadata: Metadata = {
   title: "Paket",
   description:
-    "Bandingkan paket Flo City: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
+    "Bandingkan paket Flocity: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
   alternates: { canonical: "/paket" },
   openGraph: {
-    title: "Paket | Flo City",
+    title: "Paket | Flocity",
     description:
-      "Bandingkan paket Flo City: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
+      "Bandingkan paket Flocity: profil dasar gratis selamanya, tingkatkan untuk galeri lebih besar dan fitur tambahan.",
     url: "/paket",
-    siteName: "Flo City",
+    siteName: "Flocity",
     locale: "id_ID",
     type: "website",
   },
@@ -111,7 +111,7 @@ function structuredDataPlaceholder() {
   return {
     "@context": "https://schema.org",
     "@type": "OfferCatalog",
-    name: "Paket Flo City",
+    name: "Paket Flocity",
     url: siteUrl("/paket"),
   };
 }

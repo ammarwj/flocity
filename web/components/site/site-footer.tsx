@@ -50,7 +50,7 @@ export function SiteFooter() {
             href="/"
             className="inline-flex min-h-11 items-center text-[22px] font-extrabold tracking-[-0.5px] text-fc-primary"
           >
-            Flo City
+            Flocity
           </Link>
           <p className="mt-1 max-w-[32ch] text-fc-footer leading-relaxed text-fc-muted">
             Direktori digital dan pusat informasi untuk seluruh Indonesia.
@@ -80,7 +80,7 @@ export function SiteFooter() {
       <div className="border-t border-fc-line">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-16 py-5 text-fc-body-sm text-fc-muted max-[900px]:px-6">
           <span>
-            © <CopyrightYear /> Flo City oleh Flobamora Technology
+            © <CopyrightYear /> Flocity oleh Flobamora Technology
           </span>
           <a
             href="/sitemap.xml"

@@ -12,7 +12,7 @@ import { issueTypeLabel } from "@/lib/public-service-report-format";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Laporan Layanan Publik" };
+export const metadata: Metadata = { title: "Laporan warga" };
 
 type LoadResult =
   | { kind: "ok"; report: AdminPublicServiceReport }
@@ -58,9 +58,9 @@ export default async function AdminPublicServiceReportPage(
 
   if (result.kind === "forbidden") {
     return (
-      <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan Layanan Publik
+          Laporan warga
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak melihat laporan layanan publik." />
@@ -73,7 +73,7 @@ export default async function AdminPublicServiceReportPage(
   const hasIdentity = Boolean(report.reporter_name || report.reporter_contact);
 
   return (
-    <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">

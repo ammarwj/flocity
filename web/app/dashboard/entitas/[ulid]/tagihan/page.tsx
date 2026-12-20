@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -35,10 +36,11 @@ async function EntityInvoicesContent({
   const [entity, invoices] = await Promise.all([getEntity(ulid), listEntityInvoices(ulid)]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
+    <div className="fc-page">
+      <PageHeader
+        title="Tagihan"
+        description="Riwayat pembayaran paket untuk entitas ini."
+      />
       {/*
         Entitas tanpa invoice sama sekali — panel BERBINGKAI dengan
         pesan, bukan heading tanpa isi (skill design-system §7 "panel

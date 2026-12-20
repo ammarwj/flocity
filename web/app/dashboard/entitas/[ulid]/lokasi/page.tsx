@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { EditLocationForm } from "@/components/dashboard/edit-location-form";
 import { getEntity, getEntityLocation } from "@/lib/api/entities";
@@ -28,11 +29,12 @@ async function EntityLocationContent({
   ]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+    <div className="fc-page">
+      <PageHeader
+        title="Lokasi"
+        description="Alamat dan wilayah. Warga memakai wilayah untuk menyaring direktori."
+      />
+      <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLocationForm ulid={entity.id} location={location} provinces={provinces} />
         ) : (

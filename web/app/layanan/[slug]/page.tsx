@@ -64,10 +64,10 @@ export async function generateMetadata(
     description,
     alternates: { canonical: canonicalPath },
     openGraph: {
-      title: `${service.name} | Flo City`,
+      title: `${service.name} | Flocity`,
       description,
       url: canonicalPath,
-      siteName: "Flo City",
+      siteName: "Flocity",
       locale: "id_ID",
       type: "website",
     },

@@ -85,7 +85,7 @@ export function CategoryFormDialog({
         {mode === "create" ? (
           <>
             <PlusIcon />
-            Tambah Kategori
+            Tambah kategori
           </>
         ) : (
           <PencilIcon />
@@ -93,7 +93,7 @@ export function CategoryFormDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Tambah Kategori" : `Ubah ${category?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Tambah kategori" : `Ubah ${category?.name}`}</DialogTitle>
           <DialogDescription>
             Kategori dipakai direktori publik dan filter pencarian. Nonaktifkan,
             jangan hapus, kategori yang sudah dipakai entitas.
@@ -135,7 +135,14 @@ export function CategoryFormDialog({
 
           <div>
             <Label htmlFor="parent">Kategori induk</Label>
-            <Select name="parent" defaultValue={category?.parent ?? ""}>
+            <Select
+              name="parent"
+              defaultValue={category?.parent ?? ""}
+              items={[
+                { value: "", label: "Tidak ada (kategori utama)" },
+                ...parentOptions.map((item) => ({ value: item.slug, label: item.name })),
+              ]}
+            >
               <SelectTrigger id="parent" className="mt-2 w-full">
                 <SelectValue placeholder="Tidak ada (kategori utama)" />
               </SelectTrigger>

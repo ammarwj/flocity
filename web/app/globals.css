@@ -3,13 +3,13 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Flo City — design system belum punya dark mode (lihat skill design-system §7).
+ * Flocity — design system belum punya dark mode (lihat skill design-system §7).
  * `.dark` dan @custom-variant dark sengaja TIDAK ditambahkan di sini supaya
  * tidak ada jalan setengah untuk menyalakannya per halaman.
  */
 
 @theme inline {
-  /* --- shadcn plumbing (dipetakan ke token Flo City di bawah) --- */
+  /* --- shadcn plumbing (dipetakan ke token Flocity di bawah) --- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -136,7 +136,7 @@
 }
 
 :root {
-  /* shadcn plumbing mapped to Flo City tokens */
+  /* shadcn plumbing mapped to Flocity tokens */
   --background: var(--color-fc-bg);
   --foreground: var(--color-fc-ink);
   --card: var(--color-fc-surface);
@@ -150,7 +150,7 @@
   --muted: var(--color-fc-bg-hero);
   --muted-foreground: var(--color-fc-muted);
   /* shadcn "accent" = tint hover netral di menu/dropdown, BUKAN aksen kuning
-     Flo City (itu tetap --color-fc-accent, dipakai lewat variant="accent"
+     Flocity (itu tetap --color-fc-accent, dipakai lewat variant="accent"
      pada Button). Memetakan dua hal ini ke token sama akan mengecat setiap
      hover dropdown jadi kuning. */
   --accent: var(--color-fc-bg-hero);
@@ -186,6 +186,25 @@
   @media (max-width: 900px) {
     font-size: 44px;
     letter-spacing: -1.5px;
+  }
+}
+
+/*
+ * Halaman di dalam bingkai aplikasi (dashboard & admin), skill design-system
+ * §4 "Halaman aplikasi". Satu tempat untuk lebar & padding semua halaman di
+ * balik login — sebelumnya 56 halaman menyalin `mx-auto max-w-[1280px] px-16`
+ * sendiri-sendiri. 40px, bukan 64px: 64px adalah padding section landing
+ * page; di samping sidebar ia memboroskan lebar yang justru dibutuhkan tabel
+ * dan formulir. Pasangan ponselnya 24px (aturan "setiap 64px punya 24px").
+ */
+@utility fc-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding: 36px 40px 56px;
+
+  @media (max-width: 900px) {
+    padding: 28px 24px 48px;
   }
 }
 

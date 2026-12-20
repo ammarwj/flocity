@@ -17,7 +17,7 @@ import { getHomeEmergencyServices } from "@/lib/api/public-services";
  * hanya mengembalikan layanan terbit dan terverifikasi.
  *
  * Kosong → panel tetap tampil tanpa kartu, dengan tombol ke halaman
- * darurat. Beda dengan "Baru di Flo City" yang hilang saat kosong:
+ * darurat. Beda dengan "Baru di Flocity" yang hilang saat kosong:
  * jalan menuju nomor darurat tidak boleh lenyap dari beranda hanya
  * karena cache sedang kosong.
  */

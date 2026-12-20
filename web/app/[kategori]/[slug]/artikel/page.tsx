@@ -38,7 +38,7 @@ export async function generateMetadata(
   const canonicalPath = `/${entity.category.slug}/${entity.slug}/artikel`;
   return {
     title: `Artikel ${entity.name}`,
-    description: `Daftar artikel yang diterbitkan ${entity.name} di Flo City.`,
+    description: `Daftar artikel yang diterbitkan ${entity.name} di Flocity.`,
     alternates: { canonical: canonicalPath },
     // Daftar artikel per entitas adalah permukaan agregasi tipis — nilai
     // SEO-nya ada di HALAMAN ARTIKEL itu sendiri (yang punya metadata

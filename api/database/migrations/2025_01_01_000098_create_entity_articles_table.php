@@ -21,7 +21,7 @@ return new class extends Migration
      *
      * NOL `search_vector`, NOL index GIN/trigram di tabel ini —
      * keputusan user 2026-12-10 (§0.0e): artikel TIDAK masuk pencarian
-     * internal Flo City. Pencarian tetap hanya `entities.search_vector`
+     * internal Flocity. Pencarian tetap hanya `entities.search_vector`
      * (lihat `Entity::scopeMatching()`), tidak disentuh sama sekali oleh
      * migration ini.
      *

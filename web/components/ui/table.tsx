@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Table Flo City — shadcn sebagai titik awal, disesuaikan ke token kita
+ * Table Flocity — shadcn sebagai titik awal, disesuaikan ke token kita
  * (skill design-system §3 §5): pembungkus radius `card` (22px) + bayangan
  * biru-dingin `shadow-fc-card`, bukan ring abu default shadcn. Baris
  * dipisah `border-fc-line`, bukan hitam.

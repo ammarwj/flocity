@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Wilayah" };
  */
 export default function AdminRegionsPage() {
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         Wilayah
       </h1>
@@ -36,7 +36,7 @@ export default function AdminRegionsPage() {
         berdasarkan kode wilayah.
       </p>
 
-      <div className="mt-8 max-w-[480px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+      <div className="mt-8 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <RegionNameForm />
       </div>
     </div>

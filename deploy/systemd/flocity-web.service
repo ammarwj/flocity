@@ -15,7 +15,7 @@
 #   systemctl restart flocity-web
 
 [Unit]
-Description=Flo City - Next.js production server (flocity.id)
+Description=Flocity - Next.js production server (flocity.id)
 After=network.target
 
 [Service]

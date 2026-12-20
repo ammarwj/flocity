@@ -178,7 +178,11 @@ function PublicServiceEditableForm({
 
         <div>
           <Label htmlFor="category">Kategori</Label>
-          <Select name="category" defaultValue={service?.category?.slug ?? ""}>
+          <Select
+            name="category"
+            defaultValue={service?.category?.slug ?? ""}
+            items={categories.map((item) => ({ value: item.slug, label: item.name }))}
+          >
             <SelectTrigger id="category" className="mt-2 w-full" aria-invalid={Boolean(state.errors.category)}>
               <SelectValue placeholder="Pilih kategori" />
             </SelectTrigger>
@@ -273,6 +277,7 @@ function PublicServiceEditableForm({
             <Label htmlFor="province_code">Provinsi</Label>
             <Select
               name="province_code"
+              items={provinces.map((item) => ({ value: item.code, label: item.name }))}
               value={provinceCode}
               onValueChange={(v) => handleProvinceChange(v ?? "")}
             >
@@ -294,6 +299,7 @@ function PublicServiceEditableForm({
             <Label htmlFor="regency_code">Kabupaten/Kota</Label>
             <Select
               name="regency_code"
+              items={regencies.map((item) => ({ value: item.code, label: item.name }))}
               value={regencyCode}
               onValueChange={(v) => handleRegencyChange(v ?? "")}
               disabled={!provinceCode}
@@ -316,6 +322,7 @@ function PublicServiceEditableForm({
             <Label htmlFor="district_code">Kecamatan</Label>
             <Select
               name="district_code"
+              items={districts.map((item) => ({ value: item.code, label: item.name }))}
               value={districtCode}
               onValueChange={(v) => handleDistrictChange(v ?? "")}
               disabled={!regencyCode}
@@ -338,6 +345,7 @@ function PublicServiceEditableForm({
             <Label htmlFor="village_code">Desa/Kelurahan</Label>
             <Select
               name="village_code"
+              items={villages.map((item) => ({ value: item.code, label: item.name }))}
               value={villageCode}
               onValueChange={(v) => setVillageCode(v ?? "")}
               disabled={!districtCode}

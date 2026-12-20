@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { InvoiceStatusPoller } from "@/components/dashboard/invoice-status-poller";
@@ -36,14 +37,17 @@ async function CheckoutDoneContent({
   const invoiceUlid = typeof sp.invoice === "string" ? sp.invoice : undefined;
   if (!invoiceUlid) notFound();
 
-  const [entity, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
+  // `getEntity` tetap dipanggil walau hasilnya tidak dipakai: ia gerbang akses
+  // (entitas orang lain → 404/403) sebelum tagihan dibaca.
+  const [, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mx-auto mt-7 max-w-[560px]">
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
+      <div className="mt-7 max-w-[640px]">
         <InvoiceStatusPoller initialInvoice={invoice} />
       </div>
     </div>

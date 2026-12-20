@@ -794,7 +794,7 @@ class ExpireSubscriptionsTest extends TestCase
 
         $this->assertStringContainsString('Paket Advance Uji', $html);
         $this->assertStringContainsString('Toko Uji Coba', $html);
-        $this->assertStringContainsString('Kelola Langganan', $html);
+        $this->assertStringContainsString('Kelola langganan', $html);
     }
 
     public function test_expired_grace_notification_mail_content_renders_meaningfully(): void

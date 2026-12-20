@@ -280,13 +280,13 @@ export function AppSidebar({
             collapsed && "lg:hidden"
           )}
         >
-          <span className="text-[22px] leading-none font-extrabold tracking-[-0.5px]">Flo City</span>
+          <span className="text-[22px] leading-none font-extrabold tracking-[-0.5px]">Flocity</span>
           {/* Di ponsel menu tertutup, jadi baris ini menyebut bagian yang
               sedang dibuka ("Galeri") — tanpa itu, nama bagian tidak
               terlihat di mana pun. Di desktop item aktif sidebar sudah
               menjawabnya. */}
           <span className="mt-1 text-fc-body-sm leading-none text-fc-deep-ink lg:hidden">
-            {activeLabel ?? context}
+            {(pathEntityId && currentEntity?.name) || activeLabel || context}
           </span>
           <span className="mt-1 text-fc-body-sm leading-none text-fc-deep-ink max-lg:hidden">
             {context}

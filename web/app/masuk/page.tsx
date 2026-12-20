@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
   title: "Masuk",
-  description: "Masuk ke akun Flo City untuk mengelola entitas Anda.",
+  description: "Masuk ke akun Flocity untuk mengelola entitas Anda.",
 };
 
 /** Server shell + form client kecil (CLAUDE.md "use client sesempit mungkin"). */
@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Masuk"
-      description="Masukkan email dan kata sandi akun Flo City Anda."
+      description="Masukkan email dan kata sandi akun Flocity Anda."
       aside={{
         heading: "Masuk untuk memperbarui profil yang dicari orang setiap hari.",
         points: [

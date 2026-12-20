@@ -5,7 +5,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = {
   title: "Daftar Gratis",
-  description: "Buat akun Flo City gratis untuk mendaftarkan entitas Anda.",
+  description: "Buat akun Flocity gratis untuk mendaftarkan entitas Anda.",
 };
 
 export default function RegisterPage() {

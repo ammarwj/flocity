@@ -9,7 +9,7 @@ return new class extends Migration
 {
     /**
      * ERD §7 `public_services` — tidak punya entity_id dan tidak punya
-     * pemilik entitas; dikelola langsung administrator Flo City
+     * pemilik entitas; dikelola langsung administrator Flocity
      * (PRD §5.6). `source` dan `last_verified_at` wajib terisi sebelum
      * `is_published` boleh true — ditegakkan aplikasi, bukan constraint
      * database (ERD §7).

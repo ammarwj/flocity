@@ -1,4 +1,4 @@
-# Deployment — Flo City
+# Deployment — Flocity
 
 Status: Phase 0/1 infrastruktur. Menutup checklist `CLAUDE.md` Phase 0 ("Konfigurasi nginx...", "`client_max_body_size`...") dan baris Phase 1 "Halaman publik < 2 detik di staging". Sumber kebenaran untuk urutan: `CLAUDE.md` section "Deployment", `.claude/agents/devops.md`. Langkah khusus Phase 2 (Midtrans, variabel env baru) ada di `docs/phase2-progress.md` §"Urutan deploy" — dokumen ini tidak mengulanginya, hanya merujuk.
 

@@ -123,7 +123,7 @@ export function PublicServicePublishActions({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-fc-h3 font-semibold text-fc-ink">Status publikasi</h2>
         <Badge variant={isPublished ? "ok" : "outline"}>
-          {isPublished ? "Terbit" : "Draft"}
+          {isPublished ? "Terbit" : "Draf"}
         </Badge>
       </div>
 

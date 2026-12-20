@@ -386,7 +386,7 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
           <p className="mt-1 text-fc-body-sm text-fc-muted">
             {items.length === 0
               ? "Tampil di profil publik Anda seperti papan menu: nama dan harga."
-              : `${items.length} item, tampil di profil publik dengan urutan ini. Flo City hanya menampilkan harga; pembayaran dan stok tetap di tangan Anda.`}
+              : `${items.length} item, tampil di profil publik dengan urutan ini. Flocity hanya menampilkan harga; pembayaran dan stok tetap di tangan Anda.`}
           </p>
         </div>
         {canWrite && items.length > 0 && (

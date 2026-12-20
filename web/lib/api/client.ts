@@ -57,7 +57,7 @@ function getApiBaseUrl(): string {
 }
 
 /**
- * GET ke API publik Flo City. Tidak pernah mengirim header Authorization —
+ * GET ke API publik Flocity. Tidak pernah mengirim header Authorization —
  * seluruh endpoint yang dipanggil dari `lib/api/*` untuk halaman publik
  * adalah rute **P** di docs/api-contract.md §6.
  */

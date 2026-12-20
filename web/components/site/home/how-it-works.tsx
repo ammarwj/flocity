@@ -40,7 +40,7 @@ export function HowItWorks() {
         id="cara-kerja-heading"
         className="mb-8 text-fc-h2 font-bold text-fc-ink max-[900px]:text-[28px]"
       >
-        Tampil di Flo City dalam tiga langkah
+        Tampil di Flocity dalam tiga langkah
       </h2>
 
       <ol

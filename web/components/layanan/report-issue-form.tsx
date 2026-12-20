@@ -89,7 +89,7 @@ export function ReportIssueForm({ slug }: { slug: string }) {
       <div className="mt-4 border-t border-fc-line pt-4">
         {status === "sent" ? (
           <p role="status" className="text-fc-body text-fc-ink-soft">
-            Laporan Anda telah diterima. Admin Flo City akan memeriksanya. Data pada halaman ini
+            Laporan Anda telah diterima. Admin Flocity akan memeriksanya. Data pada halaman ini
             belum berubah, dan hanya berubah kalau admin memutuskan untuk memperbaikinya.
           </p>
         ) : status === "rate_limited" ? (
@@ -111,7 +111,7 @@ export function ReportIssueForm({ slug }: { slug: string }) {
 
             <div>
               <Label htmlFor="issue_type">Jenis masalah</Label>
-              <Select name="issue_type" required>
+              <Select name="issue_type" required items={ISSUE_TYPES}>
                 <SelectTrigger
                   id="issue_type"
                   className="mt-2 w-full"

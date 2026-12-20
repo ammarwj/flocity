@@ -72,7 +72,7 @@ export default async function AdminVerificationsPage(
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
           Verifikasi
         </h1>
@@ -84,7 +84,7 @@ export default async function AdminVerificationsPage(
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         Verifikasi
       </h1>

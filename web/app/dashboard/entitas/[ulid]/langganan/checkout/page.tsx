@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -61,11 +62,12 @@ async function CheckoutContent({
     new Date(subscription.ends_at) > new Date();
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mx-auto mt-7 max-w-[560px] rounded-card bg-fc-surface p-7 shadow-fc-card">
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
+      <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <h2 className="text-fc-h3-card font-semibold text-fc-ink">
           Checkout {plan.name}
         </h2>

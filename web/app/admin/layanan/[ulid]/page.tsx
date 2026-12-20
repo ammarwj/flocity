@@ -12,7 +12,7 @@ import type { PublicServiceCategory, Province } from "@/lib/api/types";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Ubah Layanan Publik" };
+export const metadata: Metadata = { title: "Ubah layanan publik" };
 
 type LoadResult =
   | { kind: "ok"; service: AdminPublicService; categories: PublicServiceCategory[]; provinces: Province[] }
@@ -69,9 +69,9 @@ export default async function EditPublicServicePage(
 
   if (result.kind === "forbidden") {
     return (
-      <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Ubah Layanan Publik
+          Ubah layanan publik
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak mengubah layanan publik." />
@@ -83,7 +83,7 @@ export default async function EditPublicServicePage(
   const { service, categories, provinces } = result;
 
   return (
-    <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">

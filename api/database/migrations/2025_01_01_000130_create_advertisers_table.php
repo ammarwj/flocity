@@ -23,7 +23,7 @@ return new class extends Migration
             $table->ulid('ulid')->unique();
             $table->string('name');
             $table->jsonb('contact')->nullable();
-            // Pengiklan boleh sekaligus entitas Flo City, boleh bukan.
+            // Pengiklan boleh sekaligus entitas Flocity, boleh bukan.
             $table->foreignId('entity_id')->nullable()->constrained('entities')->nullOnDelete();
             $table->boolean('is_active')->default(true);
             $table->timestampsTz();

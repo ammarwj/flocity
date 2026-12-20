@@ -5,7 +5,7 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "@/lib/cn";
 
 /**
- * Tooltip Flo City — pola shadcn (Base UI) disesuaikan ke token: latar
+ * Tooltip Flocity — pola shadcn (Base UI) disesuaikan ke token: latar
  * `ink`, teks putih 13px/600, radius `dot` (10px), bayangan biru-dingin
  * `float`. Tooltip hanya MENAMAI sesuatu yang sudah punya nama aksesibel
  * (mis. label `sr-only` pada ikon); ia bukan satu-satunya pembawa teks.

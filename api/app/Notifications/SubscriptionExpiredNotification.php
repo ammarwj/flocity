@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Entity;
 use App\Models\Plan;
+use App\Support\FlocityMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -38,13 +39,26 @@ class SubscriptionExpiredNotification extends Notification implements ShouldQueu
     {
         $url = rtrim(config('app.frontend_url'), '/')."/dashboard/entitas/{$this->entity->ulid}/langganan";
 
-        return (new MailMessage)
-            ->subject("Masa aktif paket {$this->plan->name} untuk {$this->entity->name} sudah berakhir")
-            ->greeting('Halo,')
-            ->line("Masa aktif paket **{$this->plan->name}** untuk entitas **{$this->entity->name}** sudah berakhir.")
-            ->line("Fitur paket Anda masih berfungsi penuh selama {$this->graceDays} hari ke depan. Sesudah itu, paket akan diturunkan kalau belum diperpanjang.")
-            ->action('Perpanjang Sekarang', $url)
-            ->line('Kalau Anda sudah memperpanjang, abaikan surat ini.');
+        $graceUntil = now()->addDays($this->graceDays);
+
+        return FlocityMail::message([
+            'subject' => "Masa aktif paket {$this->plan->name} untuk {$this->entity->name} sudah berakhir",
+            'preheader' => "Fitur paket masih berjalan {$this->graceDays} hari lagi, sampai ".FlocityMail::date($graceUntil).'.',
+            'heading' => 'Masa aktif paket Anda sudah berakhir',
+            'paragraphs' => [
+                FlocityMail::greeting($notifiable),
+                "Masa aktif paket {$this->plan->name} untuk {$this->entity->name} sudah berakhir. Fitur paket masih berjalan penuh selama {$this->graceDays} hari ke depan.",
+                'Kalau belum diperpanjang sampai tanggal di bawah, paket diturunkan. Data Anda tidak dihapus: foto dan isi yang melebihi batas hanya disembunyikan, dan tampil lagi begitu paket diperpanjang.',
+            ],
+            'facts' => [
+                'Entitas' => $this->entity->name,
+                'Paket' => $this->plan->name,
+                'Fitur paket berjalan sampai' => FlocityMail::date($graceUntil),
+            ],
+            'action' => ['label' => 'Perpanjang paket', 'url' => $url],
+            'note' => 'Sudah memperpanjang? Abaikan email ini.',
+            'reason' => 'Anda menerima email ini karena tercatat sebagai pemilik entitas di Flocity.',
+        ]);
     }
 
     /**

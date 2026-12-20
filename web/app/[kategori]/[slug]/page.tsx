@@ -77,7 +77,7 @@ export async function generateMetadata(
   const title = entity.name;
   const description =
     entity.short_description ??
-    `Profil ${entity.name} di Flo City: ${entity.category.name}.`;
+    `Profil ${entity.name} di Flocity: ${entity.category.name}.`;
   const canonicalPath = `/${entity.category.slug}/${entity.slug}`;
 
   return {
@@ -85,12 +85,12 @@ export async function generateMetadata(
     description,
     alternates: { canonical: canonicalPath },
     openGraph: {
-      title: `${title} | Flo City`,
+      title: `${title} | Flocity`,
       description,
       // Relatif; `metadataBase` di app/layout.tsx yang membuatnya absolut.
       // Base URL tidak pernah hardcode (CLAUDE.md "Alamat & lingkungan").
       url: canonicalPath,
-      siteName: "Flo City",
+      siteName: "Flocity",
       locale: "id_ID",
       type: "website",
     },
@@ -188,7 +188,7 @@ export default async function EntityProfilePage(
                       Terverifikasi
                     </Badge>
                     <span className="text-fc-body-sm text-fc-muted">
-                      Data dan dokumennya sudah diperiksa tim Flo City
+                      Data dan dokumennya sudah diperiksa tim Flocity
                     </span>
                   </p>
                 )}

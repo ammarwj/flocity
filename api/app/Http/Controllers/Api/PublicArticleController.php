@@ -24,7 +24,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * **Artikel TIDAK PERNAH masuk pencarian internal** (keputusan user
  * 2026-12-10, §0.0e) — controller ini TIDAK menyentuh
  * `Entity::scopeMatching()`/`DirectoryController` sama sekali, dan
- * TIDAK ADA endpoint pencarian kedua di sini. Pencarian Flo City tetap
+ * TIDAK ADA endpoint pencarian kedua di sini. Pencarian Flocity tetap
  * hanya entitas.
  */
 class PublicArticleController extends Controller

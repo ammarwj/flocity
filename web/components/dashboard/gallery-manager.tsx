@@ -248,7 +248,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
               onClick={() => inputRef.current?.click()}
             >
               <UploadIcon />
-              {pending ? "Mengunggah..." : "Tambah Foto"}
+              {pending ? "Mengunggah..." : "Tambah foto"}
             </Button>
           </div>
         ) : null}

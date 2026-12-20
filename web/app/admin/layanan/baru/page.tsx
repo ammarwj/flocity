@@ -9,7 +9,7 @@ import type { PublicServiceCategory } from "@/lib/api/types";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Tambah Layanan Publik" };
+export const metadata: Metadata = { title: "Tambah layanan publik" };
 
 async function loadCategories(): Promise<PublicServiceCategory[] | "forbidden"> {
   try {
@@ -31,9 +31,9 @@ export default async function NewPublicServicePage() {
 
   if (categories === "forbidden") {
     return (
-      <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Tambah Layanan Publik
+          Tambah layanan publik
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak menambah layanan publik." />
@@ -43,9 +43,9 @@ export default async function NewPublicServicePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Tambah Layanan Publik
+        Tambah layanan publik
       </h1>
       <p className="mt-2 text-fc-body text-fc-muted">
         Tersimpan sebagai draft. Verifikasi dan terbitkan dari halaman ubah sesudah disimpan.

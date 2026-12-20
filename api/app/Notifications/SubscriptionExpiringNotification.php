@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Entity;
 use App\Models\Plan;
+use App\Support\FlocityMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -43,13 +44,23 @@ class SubscriptionExpiringNotification extends Notification implements ShouldQue
         $daysLeft = max(0, now()->startOfDay()->diffInDays($this->endsAt->copy()->startOfDay()));
         $url = rtrim(config('app.frontend_url'), '/')."/dashboard/entitas/{$this->entity->ulid}/langganan";
 
-        return (new MailMessage)
-            ->subject("Paket {$this->plan->name} untuk {$this->entity->name} akan berakhir")
-            ->greeting('Halo,')
-            ->line("Paket **{$this->plan->name}** untuk entitas **{$this->entity->name}** akan berakhir pada {$this->endsAt->translatedFormat('d F Y')} (sekitar {$daysLeft} hari lagi).")
-            ->line('Perpanjang sebelum tanggal itu supaya fitur paket Anda tidak terganggu.')
-            ->action('Kelola Langganan', $url)
-            ->line('Kalau Anda sudah memperpanjang, abaikan surat ini.');
+        return FlocityMail::message([
+            'subject' => "Paket {$this->plan->name} untuk {$this->entity->name} berakhir {$daysLeft} hari lagi",
+            'preheader' => 'Berakhir '.FlocityMail::date($this->endsAt).'. Perpanjang supaya fitur paket tidak terhenti.',
+            'heading' => "Paket Anda berakhir {$daysLeft} hari lagi",
+            'paragraphs' => [
+                FlocityMail::greeting($notifiable),
+                "Paket {$this->plan->name} untuk {$this->entity->name} akan berakhir. Perpanjang sebelum tanggal itu supaya fitur paket tetap berjalan tanpa jeda.",
+            ],
+            'facts' => [
+                'Entitas' => $this->entity->name,
+                'Paket' => $this->plan->name,
+                'Berakhir pada' => FlocityMail::date($this->endsAt),
+            ],
+            'action' => ['label' => 'Kelola langganan', 'url' => $url],
+            'note' => 'Sudah memperpanjang? Abaikan email ini. Profil dasar entitas Anda tetap tampil apa pun paketnya.',
+            'reason' => 'Anda menerima email ini karena tercatat sebagai pemilik entitas di Flocity.',
+        ]);
     }
 
     /**

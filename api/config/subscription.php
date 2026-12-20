@@ -9,7 +9,7 @@ return [
      * tulis `3` lagi di `FeatureResolver` atau di scheduler Tahap 6,
      * keduanya WAJIB membaca `config('subscription.grace_days')`.
      *
-     * Bukan `config/midtrans.php`: ini aturan langganan Flo City
+     * Bukan `config/midtrans.php`: ini aturan langganan Flocity
      * sendiri, bukan setelan gateway pembayaran.
      *
      * Default `3`, bukan `0` — env yang terlupa di production tidak

@@ -12,14 +12,14 @@ import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 export const metadata: Metadata = {
   title: "Direktori Entitas",
   description:
-    "Cari dan jelajahi bisnis, sekolah, layanan publik, dan komunitas yang terdaftar di Flo City dari seluruh Indonesia.",
+    "Cari dan jelajahi bisnis, sekolah, layanan publik, dan komunitas yang terdaftar di Flocity dari seluruh Indonesia.",
   alternates: { canonical: "/direktori" },
   openGraph: {
-    title: "Direktori Entitas | Flo City",
+    title: "Direktori Entitas | Flocity",
     description:
-      "Cari dan jelajahi bisnis, sekolah, layanan publik, dan komunitas yang terdaftar di Flo City.",
+      "Cari dan jelajahi bisnis, sekolah, layanan publik, dan komunitas yang terdaftar di Flocity.",
     url: "/direktori",
-    siteName: "Flo City",
+    siteName: "Flocity",
     locale: "id_ID",
     type: "website",
   },

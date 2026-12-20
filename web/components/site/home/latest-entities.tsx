@@ -4,7 +4,7 @@ import { EntityCard } from "@/components/directory/entity-card";
 import { getLatestEntities } from "@/lib/api/directory";
 
 /**
- * "Baru di Flo City" — empat entitas yang terakhir dipublikasikan.
+ * "Baru di Flocity" — empat entitas yang terakhir dipublikasikan.
  *
  * Di mockup section ini bernama "Entitas pilihan", tetapi API belum punya
  * konsep kurasi: tidak ada admin yang memilih, tidak ada kolom unggulan.
@@ -34,7 +34,7 @@ export async function LatestEntities() {
             id="baru-heading"
             className="text-fc-h2 font-bold text-fc-ink max-[900px]:text-[28px]"
           >
-            Baru di Flo City
+            Baru di Flocity
           </h2>
           <p className="mt-3 text-fc-body text-fc-muted">
             Profil yang paling akhir dipublikasikan pemiliknya.

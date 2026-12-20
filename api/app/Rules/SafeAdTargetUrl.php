@@ -15,7 +15,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * URL tanpa skema (`//evil.test`, `/etc/passwd`), spasi/kontrol/backslash
  * (browser menormalkan `\` jadi `/`), userinfo (`https://flocity.id@evil`),
  * host berupa IP atau tanpa titik, host dengan `%` (browser men-decode
- * host), dan host domain Flo City sendiri (persis atau subdomain).
+ * host), dan host domain Flocity sendiri (persis atau subdomain).
  */
 class SafeAdTargetUrl implements ValidationRule
 {
@@ -56,7 +56,7 @@ class SafeAdTargetUrl implements ValidationRule
 
         foreach (self::blockedHosts() as $blocked) {
             if ($host === $blocked || str_ends_with($host, '.'.$blocked)) {
-                $fail('Tujuan iklan tidak boleh mengarah ke domain Flo City. Untuk mengiklankan profil entitas, pilih entitasnya.');
+                $fail('Tujuan iklan tidak boleh mengarah ke domain Flocity. Untuk mengiklankan profil entitas, pilih entitasnya.');
 
                 return;
             }

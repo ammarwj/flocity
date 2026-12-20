@@ -1,4 +1,4 @@
-# Kontrak API Flo City
+# Kontrak API Flocity
 
 Satu-satunya sumber bentuk response. Ditulis sebelum controller Phase 1 supaya `web` dan `api` tidak menyusun kontrak masing-masing.
 
@@ -255,7 +255,7 @@ Checkout **tidak** mengaktifkan langganan. Invoice lahir `pending` dan hanya web
 | GET | `/api/entities/{ulid}/subscription/history` | **A** sama, gate `SubscriptionPolicy::subscribe()`. Riwayat perubahan paket, terbaru dulu, READ-ONLY — Tahap 7 |
 | GET | `/api/entities/{ulid}/invoices` | **A** butuh `entity.subscription.manage` (gate `InvoicePolicy::viewAnyForEntity()`). Daftar invoice entitas ini — Tahap 7 |
 | GET | `/api/invoices/{ulid}` | **A** pengelola berizin di entitas invoice ITU **atau** staf platform ber-`payments.view` (`InvoicePolicy::view()`). Detail satu invoice, dirender dari kolom `_snapshot` — Tahap 7 |
-| GET | `/api/invoices/{ulid}/pdf` | **A** gate SAMA dengan baris di atas, `InvoicePolicy::view()` — bukan gate baru. Unduh invoice sebagai PDF (keputusan user 2026-12-10). Non-JSON **KEDUA** di Flo City setelah QR Code: balasan `Content-Type: application/pdf`, body biner (bukan JSON), header `Content-Disposition: attachment; filename="invoice-<number>.pdf"`. Blade hanya membaca kolom `_snapshot` yang sama — PDF lama tidak berubah saat admin menaikkan harga paket |
+| GET | `/api/invoices/{ulid}/pdf` | **A** gate SAMA dengan baris di atas, `InvoicePolicy::view()` — bukan gate baru. Unduh invoice sebagai PDF (keputusan user 2026-12-10). Non-JSON **KEDUA** di Flocity setelah QR Code: balasan `Content-Type: application/pdf`, body biner (bukan JSON), header `Content-Disposition: attachment; filename="invoice-<number>.pdf"`. Blade hanya membaca kolom `_snapshot` yang sama — PDF lama tidak berubah saat admin menaikkan harga paket |
 
 `GET /subscription/history` membalas array `data[]` berisi `{id, from_plan: {slug, name} | null, to_plan: {slug, name}, reason, changed_by, created_at}`. `from_plan`/`to_plan` dibaca dari `plans` **saat ini** (bukan snapshot) — nama paket di baris riwayat lama ikut berubah kalau admin mengubah nama paket, karena riwayat langganan menjawab "paket apa yang pernah dipakai", bukan "berapa yang pernah ditagih" (itu urusan invoice, yang snapshot). `reason ∈ upgrade, downgrade, renewal, expiration, admin`.
 
@@ -455,7 +455,7 @@ Pencarian **hanya** menjangkau entitas terpublikasi. Query search yang lupa `pub
 
 > Uji dengan **membandingkan**: satu entitas published dan satu draft dengan nama sama persis; cari namanya, assert hanya yang published muncul.
 
-**Phase 4 tidak memperluas pencarian.** Artikel dan item katalog **tidak** masuk pencarian internal (keputusan user 2026-12-10): nol `search_vector` di `entity_articles`, nol sentuhan pada `Entity::scopeMatching()`, nol endpoint pencarian kedua. Artikel tetap dapat ditemukan lewat **mesin pencari** (SSR + meta + sitemap lengkap), bukan lewat kotak pencarian Flo City. Flo City adalah direktori, bukan portal berita; pencarian multi-jenis tetap Phase 5.
+**Phase 4 tidak memperluas pencarian.** Artikel dan item katalog **tidak** masuk pencarian internal (keputusan user 2026-12-10): nol `search_vector` di `entity_articles`, nol sentuhan pada `Entity::scopeMatching()`, nol endpoint pencarian kedua. Artikel tetap dapat ditemukan lewat **mesin pencari** (SSR + meta + sitemap lengkap), bukan lewat kotak pencarian Flocity. Flocity adalah direktori, bukan portal berita; pencarian multi-jenis tetap Phase 5.
 
 > Uji dengan **membandingkan**: artikel terbit berjudul kata unik yang tidak ada di nama entitas mana pun → `GET /api/directory?q=<kata itu>` **nol hasil**; pembandingnya nama entitasnya sendiri → **ada**. Assert "artikel tidak muncul" saja akan hijau walau endpoint pencariannya rusak total.
 

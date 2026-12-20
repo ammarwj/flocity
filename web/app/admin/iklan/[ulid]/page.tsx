@@ -18,7 +18,7 @@ import type {
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Ubah Iklan" };
+export const metadata: Metadata = { title: "Ubah iklan" };
 
 type LoadResult =
   | {
@@ -61,8 +61,8 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
 
   if (result.kind === "forbidden") {
     return (
-      <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Ubah Iklan</h1>
+      <div className="fc-page">
+        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Ubah iklan</h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak mengubah iklan." />
         </div>
@@ -73,7 +73,7 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
   const { ad, advertisers, stats } = result;
 
   return (
-    <div className="mx-auto max-w-[900px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">{ad.title}</h1>

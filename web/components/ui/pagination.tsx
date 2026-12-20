@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
- * Pagination Flo City — belum ada di shadcn copy-an sebelumnya. Server
+ * Pagination Flocity — belum ada di shadcn copy-an sebelumnya. Server
  * component murni: navigasi lewat `href` (query string `page`), bukan
  * `onClick` — supaya halaman admin tetap bisa jadi link yang bisa
  * dibagikan dan tidak menambah client boundary baru untuk hal yang bisa

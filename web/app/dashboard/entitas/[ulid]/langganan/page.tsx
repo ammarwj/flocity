@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { SubscriptionStatusCard } from "@/components/dashboard/subscription-status-card";
 import { DowngradePicker } from "@/components/dashboard/downgrade-picker";
@@ -49,10 +50,11 @@ async function EntitySubscriptionContent({
     : plans.filter((plan) => plan.price_monthly > 0);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
       <div className="mt-7 grid gap-5 md:grid-cols-[1.3fr_1fr]">
         <SubscriptionStatusCard entityUlid={entity.id} subscription={subscription} />
 

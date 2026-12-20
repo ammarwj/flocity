@@ -76,7 +76,7 @@ export default async function AdminUsersPage(
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
           Pengguna
         </h1>
@@ -91,7 +91,7 @@ export default async function AdminUsersPage(
   const canManageRoles = viewerRow?.platform_role === "super_admin";
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         Pengguna
       </h1>
@@ -135,7 +135,7 @@ export default async function AdminUsersPage(
                         />
                       ) : row.platform_role ? (
                         <Badge>
-                          {row.platform_role === "super_admin" ? "Super Admin" : "Admin"}
+                          {row.platform_role === "super_admin" ? "Super admin" : "Admin"}
                         </Badge>
                       ) : (
                         <span className="text-fc-body-sm text-fc-muted">Bukan staf</span>
@@ -144,8 +144,8 @@ export default async function AdminUsersPage(
                     <TableCell>
                       {/*
                         `PermissionOverrideService::setPlatformPermission`
-                        hanya menerima aktor Super Admin (invarian 1) dan
-                        menolak target Super Admin (invarian 2) — kontrol
+                        hanya menerima aktor Super admin (invarian 1) dan
+                        menolak target Super admin (invarian 2) — kontrol
                         ini disembunyikan untuk kedua kasus yang pasti
                         ditolak, bukan ditampilkan lalu menunggu 403/422.
                       */}
@@ -153,7 +153,7 @@ export default async function AdminUsersPage(
                         <PermissionManageDialog ulid={row.id} userName={row.name} />
                       ) : row.platform_role === "super_admin" ? (
                         <span className="text-fc-body-sm text-fc-muted">
-                          Super Admin: akses penuh
+                          Super admin: akses penuh
                         </span>
                       ) : (
                         <span className="text-fc-body-sm text-fc-muted">-</span>
@@ -176,7 +176,7 @@ export default async function AdminUsersPage(
       )}
 
       <p className="mt-6 text-fc-body-sm text-fc-muted">
-        Total <span className="tabular-nums">{result.meta.total}</span> pengguna.
+        Total <span className="tabular-nums">{result.meta.total}</span> pengguna
       </p>
     </div>
   );

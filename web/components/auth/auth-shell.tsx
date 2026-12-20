@@ -21,7 +21,7 @@ const defaultAside: AuthAside = {
  *
  * Dua kolom di desktop: panel `bg-hero` berisi peta kepulauan di kiri, form
  * di kanan. Panel itu menjawab "untuk apa akun ini" dengan hal yang paling
- * khas Flo City — profil yang bisa ditemukan di peta, beralamat
+ * khas Flocity — profil yang bisa ditemukan di peta, beralamat
  * `flocity.id/<kategori>/<slug>` yang stabil (PRD §5.4, §6.9). Pada ≤900px
  * panel dilepas seluruhnya: di ponsel form adalah satu-satunya tugas.
  *
@@ -54,7 +54,7 @@ export function AuthShell({
             href="/"
             className="inline-flex min-h-11 w-fit items-center text-[22px] font-extrabold tracking-[-0.5px] text-fc-primary"
           >
-            Flo City
+            Flocity
           </Link>
 
           <div className="my-auto w-full py-12 max-[900px]:py-8">

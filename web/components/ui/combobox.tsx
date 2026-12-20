@@ -102,7 +102,7 @@ function SearchableSelect({
                 <ComboboxPrimitive.Item
                   key={option.value}
                   value={option}
-                  className="relative flex min-h-11 w-full cursor-default items-center rounded-md py-2 pr-9 pl-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50"
+                  className="relative flex min-h-11 w-full cursor-default items-center rounded-dot py-2 pr-9 pl-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50"
                 >
                   {option.label}
                   <ComboboxPrimitive.ItemIndicator className="pointer-events-none absolute right-3 flex size-4 items-center justify-center">

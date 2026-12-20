@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * NOL `search_vector` di sini dan NOL relasi/scope apa pun ke
  * `Entity::scopeMatching()` — keputusan user 2026-12-10 (§0.0e):
- * artikel TIDAK masuk pencarian internal Flo City.
+ * artikel TIDAK masuk pencarian internal Flocity.
  */
 class EntityArticle extends Model
 {

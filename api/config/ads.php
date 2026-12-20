@@ -22,7 +22,7 @@ return [
     'click_redirect_grace_hours' => (int) env('ADS_CLICK_REDIRECT_GRACE_HOURS', 24),
 
     /*
-     * Host yang TIDAK boleh jadi `target_url` iklan: domain Flo City
+     * Host yang TIDAK boleh jadi `target_url` iklan: domain Flocity
      * sendiri. Iklan yang mengarah ke domain kita bukan iklan eksternal,
      * dan `flocity.id` di tujuan redirect memberi penyerang halaman
      * phishing bernama kita. Cocok untuk host persis ATAU subdomainnya.

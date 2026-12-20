@@ -1,5 +1,5 @@
 /**
- * Helper motion.dev untuk Flo City — menerjemahkan tabel §6 skill design-system
+ * Helper motion.dev untuk Flocity — menerjemahkan tabel §6 skill design-system
  * (easing, durasi, delay) ke varian Motion yang dipakai komponen client.
  *
  * Satu momen orkestrasi di muat halaman, bukan efek di tiap section. Jangan
@@ -12,7 +12,7 @@
  */
 import type { Transition, Variants } from "motion/react";
 
-/** Easing tunggal Flo City, dipakai di seluruh animasi muat halaman. */
+/** Easing tunggal Flocity, dipakai di seluruh animasi muat halaman. */
 export const FC_EASE = [0.22, 0.7, 0.2, 1] as const;
 
 /**

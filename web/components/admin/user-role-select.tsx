@@ -13,7 +13,7 @@ import { updateUserPlatformRoleAction } from "@/app/admin/pengguna/actions";
 import type { PlatformRoleSlug } from "@/lib/api/admin-types";
 
 const ROLE_LABEL: Record<string, string> = {
-  super_admin: "Super Admin",
+  super_admin: "Super admin",
   admin: "Admin",
 };
 
@@ -61,7 +61,7 @@ export function UserRoleSelect({
       <SelectContent>
         <SelectItem value="none">Bukan staf</SelectItem>
         <SelectItem value="admin">Admin</SelectItem>
-        <SelectItem value="super_admin">Super Admin</SelectItem>
+        <SelectItem value="super_admin">Super admin</SelectItem>
       </SelectContent>
     </Select>
   );

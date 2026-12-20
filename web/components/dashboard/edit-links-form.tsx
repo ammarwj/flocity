@@ -81,12 +81,13 @@ export function EditLinksForm({ ulid, links }: { ulid: string; links: EntityLink
         {rows.map((row, index) => (
           <div
             key={row.key}
-            className="flex flex-wrap items-end gap-3 rounded-float border border-fc-line p-4"
+            className="flex flex-wrap items-end gap-3 rounded-float border border-fc-line p-4 lg:grid lg:grid-cols-[200px_minmax(0,1.4fr)_minmax(0,1fr)_auto]"
           >
             <div className="basis-40">
               <Label htmlFor={`type-${row.key}`}>Jenis</Label>
               <Select
                 value={row.type}
+                items={LINK_TYPES}
                 onValueChange={(value) => updateRow(row.key, "type", value ?? "whatsapp")}
               >
                 <SelectTrigger id={`type-${row.key}`} className="mt-2 w-full">
@@ -142,7 +143,7 @@ export function EditLinksForm({ ulid, links }: { ulid: string; links: EntityLink
 
       <Button type="button" variant="outline" onClick={addRow} className="self-start">
         <PlusIcon />
-        Tambah Kontak
+        Tambah kontak
       </Button>
 
       <Button type="submit" size="lg" disabled={pending} className="self-start">

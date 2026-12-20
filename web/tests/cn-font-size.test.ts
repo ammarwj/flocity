@@ -14,7 +14,7 @@ const tokensOnDisk = [...css.matchAll(/--text-(fc-[a-z0-9-]+?):/g)]
   .map((match) => match[1])
   .filter((name) => !name.includes("--"));
 
-describe("cn mengenal skala tipografi Flo City", () => {
+describe("cn mengenal skala tipografi Flocity", () => {
   it("setiap --text-fc-* di globals.css terdaftar sebagai ukuran huruf", () => {
     expect(tokensOnDisk.length).toBeGreaterThan(5);
     expect([...FC_FONT_SIZES].sort()).toEqual([...new Set(tokensOnDisk)].sort());

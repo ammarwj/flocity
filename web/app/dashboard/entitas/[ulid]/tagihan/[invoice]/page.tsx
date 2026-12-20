@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,14 +25,17 @@ async function InvoiceDetailContent({
   params,
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/tagihan/[invoice]">, "params">) {
   const { ulid, invoice: invoiceUlid } = await params;
-  const [entity, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
+  // `getEntity` tetap dipanggil walau hasilnya tidak dipakai: ia gerbang akses
+  // (entitas orang lain → 404/403) sebelum tagihan dibaca.
+  const [, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mx-auto mt-7 max-w-[560px] rounded-card bg-fc-surface p-7 shadow-fc-card">
+    <div className="fc-page">
+      <PageHeader
+        title="Tagihan"
+        description="Riwayat pembayaran paket untuk entitas ini."
+      />
+      <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-fc-body-sm text-fc-muted">Nomor tagihan</p>

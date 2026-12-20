@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Policies\InvoicePolicy;
 use App\Policies\SubscriptionPolicy;
+use App\Support\FlocityMail;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -63,13 +65,64 @@ class AppServiceProvider extends ServiceProvider
         // ini — formulir reset dirender di flocity.id, API hanya
         // menerima POST /password/reset. Lihat CLAUDE.md "Tata letak
         // monorepo": web dan api hanya berkontrak lewat HTTP.
-        ResetPassword::createUrlUsing(function ($notifiable, string $token): string {
-            $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        ResetPassword::createUrlUsing(fn ($notifiable, string $token): string => self::resetUrl($notifiable, $token));
 
-            return "{$frontendUrl}/atur-sandi?token={$token}&email=".urlencode($notifiable->getEmailForPasswordReset());
+        $this->registerAuthMail();
+        $this->registerRateLimiters();
+    }
+
+    /** Satu-satunya penulis URL atur ulang sandi (dipakai createUrlUsing DAN email). */
+    private static function resetUrl(object $notifiable, string $token): string
+    {
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+
+        return "{$frontendUrl}/atur-sandi?token={$token}&email=".urlencode($notifiable->getEmailForPasswordReset());
+    }
+
+    /**
+     * Email verifikasi & atur ulang sandi memakai kerangka Flocity
+     * (`App\Support\FlocityMail`), bukan template markdown bawaan Laravel
+     * yang berbahasa Inggris. Tujuan tautannya TIDAK berubah di sini:
+     * reset tetap lewat `createUrlUsing` di atas, verifikasi tetap URL
+     * bertanda tangan bawaan Laravel.
+     */
+    private function registerAuthMail(): void
+    {
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            $minutes = (int) config('auth.verification.expire', 60);
+
+            return FlocityMail::message([
+                'subject' => 'Konfirmasi alamat email Anda di Flocity',
+                'preheader' => 'Satu langkah lagi supaya akun Flocity Anda siap dipakai.',
+                'heading' => 'Konfirmasi alamat email Anda',
+                'paragraphs' => [
+                    FlocityMail::greeting($notifiable),
+                    'Terima kasih sudah mendaftar di Flocity. Tekan tombol di bawah untuk memastikan alamat ini benar milik Anda.',
+                ],
+                'action' => ['label' => 'Konfirmasi email', 'url' => $url],
+                'note' => "Tautan ini berlaku {$minutes} menit. Kalau Anda tidak merasa mendaftar di Flocity, abaikan email ini.",
+                'reason' => 'Anda menerima email ini karena alamat ini dipakai untuk mendaftar di Flocity.',
+            ]);
         });
 
-        $this->registerRateLimiters();
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $broker = (string) config('auth.defaults.passwords', 'users');
+            $minutes = (int) config("auth.passwords.{$broker}.expire", 60);
+            $url = self::resetUrl($notifiable, $token);
+
+            return FlocityMail::message([
+                'subject' => 'Atur ulang kata sandi Flocity Anda',
+                'preheader' => "Tautan berlaku {$minutes} menit dan hanya bisa dipakai sekali.",
+                'heading' => 'Atur ulang kata sandi',
+                'paragraphs' => [
+                    FlocityMail::greeting($notifiable),
+                    'Ada permintaan untuk mengatur ulang kata sandi akun '.$notifiable->getEmailForPasswordReset().'. Tekan tombol di bawah untuk membuat kata sandi baru.',
+                ],
+                'action' => ['label' => 'Buat kata sandi baru', 'url' => $url],
+                'note' => "Tautan ini berlaku {$minutes} menit dan hanya bisa dipakai sekali. Kalau bukan Anda yang meminta, abaikan email ini: kata sandi Anda tidak berubah.",
+                'reason' => 'Anda menerima email ini karena ada permintaan atur ulang kata sandi untuk akun Flocity Anda.',
+            ]);
+        });
     }
 
     /**

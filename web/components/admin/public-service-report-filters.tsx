@@ -27,7 +27,16 @@ export function PublicServiceReportFilters() {
   }
 
   return (
-    <Select value={status} onValueChange={(v) => navigate(v ?? "")}>
+    <Select
+      value={status}
+      onValueChange={(v) => navigate(v ?? "")}
+      items={[
+        { value: "pending", label: "Menunggu" },
+        { value: "resolved", label: "Selesai" },
+        { value: "rejected", label: "Ditolak" },
+        { value: "", label: "Semua status" },
+      ]}
+    >
       <SelectTrigger aria-label="Filter status laporan" className="w-full sm:w-56">
         <SelectValue placeholder="Semua status" />
       </SelectTrigger>

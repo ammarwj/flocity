@@ -3,7 +3,7 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "@/lib/cn"
 
 /**
- * Input Flo City — radius pill, tinggi 52px sesuai bar pencarian (skill
+ * Input Flocity — radius pill, tinggi 52px sesuai bar pencarian (skill
  * design-system §5). font-size 16px tetap dipertahankan supaya iOS tidak
  * memperbesar halaman saat fokus.
  */

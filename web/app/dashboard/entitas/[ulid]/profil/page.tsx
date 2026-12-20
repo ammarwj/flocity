@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
 import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
@@ -31,27 +32,44 @@ async function EntityProfileContent({
   const [entity, categories] = await Promise.all([getEntity(ulid), getCategories()]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
+    <div className="fc-page">
+      <PageHeader
+        title="Profil"
+        description="Nama, kategori, deskripsi, logo, dan cover yang dilihat warga di profil publik."
+      />
       {/*
         Logo & cover di sini, bukan di Galeri: keduanya bagian kepala
         profil, seperti nama dan deskripsi di bawahnya — dan tidak ikut
         hitungan kuota foto galeri.
       */}
-      <div className="mt-7 max-w-[760px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
-        <BrandMediaManager entity={entity} />
-      </div>
-
-      <div className="mt-5 max-w-[760px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
-        {entity.can_edit ? (
-          <EditProfileForm entity={entity} categories={categories} />
-        ) : (
-          <p className="text-fc-body text-fc-muted">
-            Anda tidak memiliki izin untuk mengubah profil entitas ini.
+      {/*
+        Dua kolom di layar lebar: teks profil (yang paling sering diubah)
+        di kolom utama, logo & cover di kolom samping. Dulu keduanya
+        ditumpuk dalam kolom 760px dan separuh kanan layar kosong.
+      */}
+      <div className="mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+        <section
+          aria-labelledby="profile-info-heading"
+          className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5"
+        >
+          <h2 id="profile-info-heading" className="text-fc-h3-card font-semibold text-fc-ink">
+            Informasi dasar
+          </h2>
+          <p className="mt-1 mb-6 text-fc-body-sm text-fc-muted">
+            Yang dibaca warga pertama kali di direktori dan di profil Anda.
           </p>
-        )}
+          {entity.can_edit ? (
+            <EditProfileForm entity={entity} categories={categories} />
+          ) : (
+            <p className="text-fc-body text-fc-muted">
+              Anda tidak memiliki izin untuk mengubah profil entitas ini.
+            </p>
+          )}
+        </section>
+
+        <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5 xl:sticky xl:top-6">
+          <BrandMediaManager entity={entity} />
+        </div>
       </div>
     </div>
   );

@@ -57,7 +57,7 @@ return [
          * "Konsekuensi arsitektur terpisah" + audit Phase 3 varian profil
          * entitas). Daftar-PUTIH tag, bukan daftar-hitam:
          *
-         * - Nol `style`/`class`/`span` — gaya ikut desain Flo City, bukan
+         * - Nol `style`/`class`/`span` — gaya ikut desain Flocity, bukan
          *   pengirim. Membiarkan `style` lolos membuka celah CSS yang
          *   bisa menyamarkan tautan phishing di atas elemen lain.
          * - Nol `img` — artikel punya `cover_media_id` tersendiri yang

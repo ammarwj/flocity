@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/cn"
 
 /**
- * Badge/Tag Flo City — 12px/600, pill, padding 4px 10px (skill design-system
+ * Badge/Tag Flocity — 12px/600, pill, padding 4px 10px (skill design-system
  * §5). Badge adalah keterangan keadaan: berbunyi apa adanya, tidak pernah
  * bisa diklik — jangan diberi variant interaktif baru di sini.
  */

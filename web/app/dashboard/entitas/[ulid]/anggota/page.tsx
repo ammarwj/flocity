@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { InviteMemberForm } from "@/components/dashboard/invite-member-form";
 import { MemberList } from "@/components/dashboard/member-list";
@@ -38,16 +39,28 @@ async function EntityMembersContent({
   const isCurrentUserOwner = currentMember?.is_owner ?? false;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mt-7 flex max-w-[800px] flex-col gap-6">
+    <div className="fc-page">
+      <PageHeader
+        title="Anggota"
+        description="Orang yang ikut mengelola entitas ini, dan izin masing-masing."
+      />
+      {/*
+        Daftar pengelola di kolom utama (yang dibaca setiap kali), formulir
+        undang di kolom samping (yang dipakai sesekali). Di bawah 1280px
+        keduanya bertumpuk dengan formulir undang tetap di atas.
+      */}
+      <div
+        className={
+          entity.can_manage_members
+            ? "mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
+            : "mt-7"
+        }
+      >
         {entity.can_manage_members && (
-          <div className="rounded-card bg-fc-surface p-6 shadow-fc-card">
-            <h2 className="text-fc-h3-card font-semibold text-fc-ink">Undang Pengelola</h2>
+          <div className="rounded-card bg-fc-surface p-6 shadow-fc-card xl:order-2">
+            <h2 className="text-fc-h3-card font-semibold text-fc-ink">Undang pengelola</h2>
             <p className="mt-1 text-fc-body-sm text-fc-muted">
-              Pengguna harus sudah memiliki akun Flo City.
+              Pengguna harus sudah memiliki akun Flocity.
             </p>
             <div className="mt-4">
               <InviteMemberForm ulid={entity.id} />
@@ -55,7 +68,7 @@ async function EntityMembersContent({
           </div>
         )}
 
-        <div className="rounded-card bg-fc-surface p-6 shadow-fc-card">
+        <div className="rounded-card bg-fc-surface p-6 shadow-fc-card xl:order-1">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Pengelola</h2>
           <div className="mt-4">
             <MemberList

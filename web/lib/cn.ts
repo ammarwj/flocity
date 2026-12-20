@@ -1,7 +1,7 @@
 import { createCn } from "cn/config";
 
 /**
- * `cn` yang mengenal skala tipografi Flo City (`--text-fc-*` di
+ * `cn` yang mengenal skala tipografi Flocity (`--text-fc-*` di
  * app/globals.css). Tanpa ini, `text-fc-tag` dan `text-fc-btn` dibaca
  * sebagai WARNA teks — tidak ada di tema bawaan — lalu dibuang saat
  * bertemu `text-white` atau `text-fc-ok-ink` di varian yang sama. Akibatnya

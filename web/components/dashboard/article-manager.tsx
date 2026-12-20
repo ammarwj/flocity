@@ -260,7 +260,7 @@ export function ArticleManager({
     <div className="flex flex-col gap-6">
       <p className="text-fc-body-sm text-fc-muted">
         Artikel yang Anda terbitkan tampil di profil publik dan dapat ditemukan lewat mesin
-        pencari. Artikel belum masuk ke kotak pencarian Flo City sendiri. Direktori ini mencari
+        pencari. Artikel belum masuk ke kotak pencarian Flocity sendiri. Direktori ini mencari
         entitas, bukan isi artikel.
       </p>
 
@@ -322,7 +322,7 @@ export function ArticleManager({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={article.is_published ? "ok" : "outline"}>
-                    {article.is_published ? "Terbit" : "Draft"}
+                    {article.is_published ? "Terbit" : "Draf"}
                   </Badge>
                   {article.is_published && article.published_at && (
                     <span className="text-fc-body-sm text-fc-muted">

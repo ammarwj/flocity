@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Iklan" };
 
 const STATUS_FILTERS = [
   { value: "", label: "Semua status" },
-  { value: "draft", label: "Draft" },
+  { value: "draft", label: "Draf" },
   { value: "active", label: "Disetujui tayang" },
   { value: "paused", label: "Dijeda" },
 ] as const;
@@ -79,7 +79,7 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Iklan</h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak mengelola iklan." />
@@ -91,7 +91,7 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
   const filtered = Boolean(status || placement);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Iklan</h1>
@@ -102,11 +102,11 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="outline" render={<Link href="/admin/iklan/pengiklan" />}>
-            Kelola Pengiklan
+            Kelola pengiklan
           </Button>
           <Button variant="accent" render={<Link href="/admin/iklan/baru" />}>
             <PlusIcon />
-            Tambah Iklan
+            Tambah iklan
           </Button>
         </div>
       </div>
@@ -194,7 +194,7 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
       )}
 
       <p className="mt-6 text-fc-body-sm text-fc-muted">
-        Total <span className="tabular-nums">{result.meta.total}</span> iklan.
+        Total <span className="tabular-nums">{result.meta.total}</span> iklan
       </p>
     </div>
   );

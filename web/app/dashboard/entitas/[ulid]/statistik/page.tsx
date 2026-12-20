@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
@@ -51,9 +52,10 @@ async function EntityAnalyticsContent({
 
   const header = (
     <>
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>    </>
+      <PageHeader
+        title="Statistik"
+        description="Kunjungan dan klik di profil publik."
+      />    </>
   );
 
   let data: EntityAnalytics | null = null;
@@ -92,7 +94,7 @@ async function EntityAnalyticsContent({
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         {header}
         <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
           <p className="max-w-[640px] text-fc-body text-fc-ink-soft">{denial?.message}</p>
@@ -120,7 +122,7 @@ async function EntityAnalyticsContent({
   const nf = new Intl.NumberFormat("id-ID");
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       {header}
 
       <div className="mt-7 flex flex-col gap-5">

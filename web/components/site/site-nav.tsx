@@ -45,7 +45,7 @@ export function SiteNav() {
         href="/"
         className="flex min-h-11 items-center text-[24px] font-extrabold tracking-[-0.5px] text-fc-primary"
       >
-        Flo City
+        Flocity
       </Link>
       <div className="hidden items-center gap-7 md:flex">
         {navLinks.map((link) => (

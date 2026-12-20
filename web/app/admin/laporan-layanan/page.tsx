@@ -25,7 +25,7 @@ import { issueTypeLabel } from "@/lib/public-service-report-format";
  */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Laporan Layanan Publik" };
+export const metadata: Metadata = { title: "Laporan warga" };
 
 function statusBadge(status: PublicServiceReportStatus) {
   if (status === "resolved") return <Badge variant="ok">Selesai</Badge>;
@@ -74,9 +74,9 @@ export default async function AdminPublicServiceReportsPage(
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan Layanan Publik
+          Laporan warga
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak melihat laporan layanan publik." />
@@ -86,13 +86,13 @@ export default async function AdminPublicServiceReportsPage(
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div>
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan Layanan Publik
+          Laporan warga
         </h1>
         <p className="mt-2 text-fc-body text-fc-muted">
-          Laporan warga atas data yang salah. Menindak laporan TIDAK mengubah data layanan. Perbaikan datanya sendiri dilakukan di halaman layanan.
+          Laporan warga atas data yang salah. Menindak laporan tidak mengubah data layanan. Perbaikan datanya sendiri dilakukan di halaman layanan.
         </p>
       </div>
 
@@ -165,7 +165,7 @@ export default async function AdminPublicServiceReportsPage(
       )}
 
       <p className="mt-6 text-fc-body-sm text-fc-muted">
-        Total <span className="tabular-nums">{result.meta.total}</span> laporan.
+        Total <span className="tabular-nums">{result.meta.total}</span> laporan
       </p>
     </div>
   );

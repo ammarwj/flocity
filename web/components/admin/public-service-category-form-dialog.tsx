@@ -72,7 +72,7 @@ export function PublicServiceCategoryFormDialog({
         {mode === "create" ? (
           <>
             <PlusIcon />
-            Tambah Kategori
+            Tambah kategori
           </>
         ) : (
           <PencilIcon />
@@ -80,7 +80,7 @@ export function PublicServiceCategoryFormDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Tambah Kategori" : `Ubah ${category?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Tambah kategori" : `Ubah ${category?.name}`}</DialogTitle>
           <DialogDescription>
             Dipakai halaman `/layanan` dan halaman darurat. Tandai &quot;Kategori darurat&quot;
             supaya layanannya ikut muncul di `/layanan/darurat`.

@@ -12,6 +12,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { AccessDenied } from "@/components/admin/access-denied";
 import { EntityStatusSelect } from "@/components/admin/entity-status-select";
 import { listAdminEntities } from "@/lib/api/admin";
+import { getCategories } from "@/lib/api/categories";
 import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminEntity } from "@/lib/api/admin-types";
 
@@ -59,11 +60,14 @@ export default async function AdminEntitiesPage(
   const page = typeof searchParams.page === "string" ? Number(searchParams.page) : 1;
   const status = typeof searchParams.status === "string" ? searchParams.status : undefined;
 
-  const result = await loadEntities(status, page);
+  const [result, categories] = await Promise.all([loadEntities(status, page), getCategories()]);
+  // API admin hanya mengirim slug kategori; nama dipetakan di sini dari daftar
+  // kategori publik (cache), bukan dengan mengubah bentuk response API.
+  const categoryName = new Map(categories.map((item) => [item.slug, item.name]));
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
           Entitas
         </h1>
@@ -75,7 +79,7 @@ export default async function AdminEntitiesPage(
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
         Entitas
       </h1>
@@ -106,7 +110,9 @@ export default async function AdminEntitiesPage(
                     <p className="text-fc-body-sm text-fc-muted">/{entity.slug}</p>
                   </TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
-                    {entity.primary_category ?? "-"}
+                    {entity.primary_category
+                      ? (categoryName.get(entity.primary_category) ?? entity.primary_category)
+                      : "-"}
                   </TableCell>
                   <TableCell>
                     {entity.verification_status === "verified" ? (
@@ -119,7 +125,7 @@ export default async function AdminEntitiesPage(
                             ? "Menunggu"
                             : entity.verification_status === "rejected"
                               ? "Ditolak"
-                              : entity.verification_status}
+                              : (entity.verification_status ?? "Belum diajukan")}
                       </Badge>
                     )}
                   </TableCell>
@@ -142,7 +148,7 @@ export default async function AdminEntitiesPage(
       )}
 
       <p className="mt-6 text-fc-body-sm text-fc-muted">
-        Total <span className="tabular-nums">{result.meta.total}</span> entitas.
+        Total <span className="tabular-nums">{result.meta.total}</span> entitas
       </p>
     </div>
   );

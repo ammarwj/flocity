@@ -36,18 +36,33 @@ export function PublicServiceFilters({ categories }: { categories: PublicService
 
   return (
     <div className="flex flex-wrap gap-2.5">
-      <Select value={published} onValueChange={(v) => navigate({ published: v ?? "" })}>
+      <Select
+        value={published}
+        onValueChange={(v) => navigate({ published: v ?? "" })}
+        items={[
+          { value: "", label: "Semua status" },
+          { value: "1", label: "Terbit" },
+          { value: "0", label: "Draf" },
+        ]}
+      >
         <SelectTrigger aria-label="Filter status" className="w-full sm:w-48">
           <SelectValue placeholder="Semua status" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="">Semua status</SelectItem>
           <SelectItem value="1">Terbit</SelectItem>
-          <SelectItem value="0">Draft</SelectItem>
+          <SelectItem value="0">Draf</SelectItem>
         </SelectContent>
       </Select>
 
-      <Select value={category} onValueChange={(v) => navigate({ category: v ?? "" })}>
+      <Select
+        value={category}
+        onValueChange={(v) => navigate({ category: v ?? "" })}
+        items={[
+          { value: "", label: "Semua kategori" },
+          ...categories.map((item) => ({ value: item.slug, label: item.name })),
+        ]}
+      >
         <SelectTrigger aria-label="Filter kategori" className="w-full sm:w-56">
           <SelectValue placeholder="Semua kategori" />
         </SelectTrigger>

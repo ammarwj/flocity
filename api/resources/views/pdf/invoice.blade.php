@@ -25,7 +25,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>Flo City — Invoice</h1>
+        <h1>Flocity — Invoice</h1>
         <div class="number">Nomor: {{ $invoice->number }}</div>
         <div>Entitas: {{ $invoice->entity->name }}</div>
     </div>
@@ -70,7 +70,7 @@
     </table>
 
     <div class="footer">
-        Dokumen ini dihasilkan otomatis oleh Flo City dan tidak memerlukan tanda tangan.
+        Dokumen ini dihasilkan otomatis oleh Flocity dan tidak memerlukan tanda tangan.
     </div>
 </body>
 </html>

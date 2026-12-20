@@ -73,7 +73,7 @@ export function FeatureFormDialog({
         {mode === "create" ? (
           <>
             <PlusIcon />
-            Tambah Fitur
+            Tambah fitur
           </>
         ) : (
           <PencilIcon />
@@ -81,7 +81,7 @@ export function FeatureFormDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Tambah Fitur" : `Ubah ${feature?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "create" ? "Tambah fitur" : `Ubah ${feature?.name}`}</DialogTitle>
           <DialogDescription>
             Fitur yang ditambahkan di sini bisa dipasang ke paket mana pun lewat tombol
             Fitur pada baris paket.
@@ -129,7 +129,14 @@ export function FeatureFormDialog({
 
           <div>
             <Label htmlFor="type">Jenis</Label>
-            <Select name="type" defaultValue={feature?.type ?? "limit"}>
+            <Select
+              name="type"
+              defaultValue={feature?.type ?? "limit"}
+              items={[
+                { value: "limit", label: "Batas angka" },
+                { value: "boolean", label: "Aktif / nonaktif" },
+              ]}
+            >
               <SelectTrigger id="type" className="mt-2 w-full">
                 <SelectValue />
               </SelectTrigger>

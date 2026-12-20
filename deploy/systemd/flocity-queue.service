@@ -18,7 +18,7 @@
 #   systemctl status flocity-queue   # verifikasi aktif, bukan asumsi
 
 [Unit]
-Description=Flo City - Laravel queue worker (api.flocity.id)
+Description=Flocity - Laravel queue worker (api.flocity.id)
 After=network.target postgresql.service redis.service
 
 [Service]

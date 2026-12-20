@@ -6,7 +6,7 @@ import { readAccessToken } from "@/lib/auth/session";
  * body PDF mentah (gate `InvoicePolicy::view()` — sama persis dengan
  * `GET /invoices/{ulid}`), bukan JSON — Route Handler ini meneruskan body &
  * header yang relevan apa adanya, TIDAK pernah `res.json()`. Pola persis
- * `app/api/entities/[ulid]/qr/route.ts`. Endpoint non-JSON ketiga di Flo City
+ * `app/api/entities/[ulid]/qr/route.ts`. Endpoint non-JSON ketiga di Flocity
  * sesudah QR Code dan invoice PDF ini sendiri.
  */
 function getApiBaseUrl(): string {

@@ -143,7 +143,7 @@ export function AdvertisementForm({
           {(
             [
               { value: "url", label: "Situs luar" },
-              { value: "entity", label: "Profil entitas di Flo City" },
+              { value: "entity", label: "Profil entitas di Flocity" },
             ] as const
           ).map((option) => (
             <label key={option.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-fc-body text-fc-ink">

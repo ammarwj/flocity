@@ -61,7 +61,11 @@ export function EditProfileForm({
 
       <div>
         <Label htmlFor="category">Kategori</Label>
-        <Select name="category" defaultValue={entity.category?.slug}>
+        <Select
+          name="category"
+          defaultValue={entity.category?.slug}
+          items={categories.map((category) => ({ value: category.slug, label: category.name }))}
+        >
           <SelectTrigger id="category" className="mt-2 w-full" aria-invalid={Boolean(state.errors.category)}>
             <SelectValue placeholder="Pilih kategori" />
           </SelectTrigger>

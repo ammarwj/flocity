@@ -4,7 +4,7 @@ import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export const metadata: Metadata = {
   title: "Lupa Kata Sandi",
-  description: "Minta tautan reset kata sandi akun Flo City Anda.",
+  description: "Minta tautan reset kata sandi akun Flocity Anda.",
 };
 
 export default function ForgotPasswordPage() {

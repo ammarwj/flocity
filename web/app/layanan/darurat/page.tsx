@@ -13,11 +13,11 @@ export const metadata: Metadata = {
     "Nomor telepon ambulans, pemadam kebakaran, kepolisian, SAR, dan BPBD terverifikasi dari seluruh Indonesia. Gratis, tanpa login, langsung bisa ditelepon.",
   alternates: { canonical: "/layanan/darurat" },
   openGraph: {
-    title: "Layanan Darurat | Flo City",
+    title: "Layanan Darurat | Flocity",
     description:
       "Nomor telepon darurat terverifikasi: ambulans, pemadam kebakaran, kepolisian, SAR, BPBD.",
     url: "/layanan/darurat",
-    siteName: "Flo City",
+    siteName: "Flocity",
     locale: "id_ID",
     type: "website",
   },

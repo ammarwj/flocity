@@ -14,11 +14,11 @@ export const metadata: Metadata = {
     "Cari layanan publik (rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah) dari seluruh Indonesia. Gratis, tanpa login.",
   alternates: { canonical: "/layanan" },
   openGraph: {
-    title: "Layanan Publik | Flo City",
+    title: "Layanan Publik | Flocity",
     description:
       "Cari layanan publik dari seluruh Indonesia, lengkap dengan sumber data dan tanggal verifikasi.",
     url: "/layanan",
-    siteName: "Flo City",
+    siteName: "Flocity",
     locale: "id_ID",
     type: "website",
   },

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { ArticleManager } from "@/components/dashboard/article-manager";
 import { getEntity } from "@/lib/api/entities";
@@ -24,10 +25,11 @@ async function EntityArticleContent({
   const [entity, articles] = await Promise.all([getEntity(ulid), listArticles(ulid)]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
+    <div className="fc-page">
+      <PageHeader
+        title="Artikel"
+        description="Kabar dan tulisan yang tampil di profil publik."
+      />
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <ArticleManager
           ulid={entity.id}

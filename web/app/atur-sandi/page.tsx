@@ -5,7 +5,7 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = {
   title: "Atur Kata Sandi Baru",
-  description: "Atur kata sandi baru untuk akun Flo City Anda.",
+  description: "Atur kata sandi baru untuk akun Flocity Anda.",
 };
 
 /**

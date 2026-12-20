@@ -27,7 +27,7 @@ import type { PublicServiceCategory } from "@/lib/api/types";
  */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Layanan Publik" };
+export const metadata: Metadata = { title: "Layanan publik" };
 
 async function loadServices(
   published: string | undefined,
@@ -93,9 +93,9 @@ export default async function AdminPublicServicesPage(
 
   if (result === "forbidden") {
     return (
-      <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+      <div className="fc-page">
         <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Layanan Publik
+          Layanan publik
         </h1>
         <div className="mt-8">
           <AccessDenied message="Anda tidak berhak mengelola layanan publik." />
@@ -105,11 +105,11 @@ export default async function AdminPublicServicesPage(
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
+    <div className="fc-page">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Layanan Publik
+            Layanan publik
           </h1>
           <p className="mt-2 text-fc-body text-fc-muted">
             Disusun urut layanan yang paling lama belum diverifikasi. Ini bukan jadwal otomatis,
@@ -118,11 +118,11 @@ export default async function AdminPublicServicesPage(
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="outline" render={<Link href="/admin/layanan/kategori" />}>
-            Kelola Kategori
+            Kelola kategori
           </Button>
           <Button variant="accent" render={<Link href="/admin/layanan/baru" />}>
             <PlusIcon />
-            Tambah Layanan
+            Tambah layanan
           </Button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export default async function AdminPublicServicesPage(
                   </TableCell>
                   <TableCell>
                     <Badge variant={service.is_published ? "ok" : "outline"}>
-                      {service.is_published ? "Terbit" : "Draft"}
+                      {service.is_published ? "Terbit" : "Draf"}
                     </Badge>
                   </TableCell>
                   <TableCell>{verificationCell(service)}</TableCell>
@@ -203,7 +203,7 @@ export default async function AdminPublicServicesPage(
       )}
 
       <p className="mt-6 text-fc-body-sm text-fc-muted">
-        Total <span className="tabular-nums">{result.meta.total}</span> layanan.
+        Total <span className="tabular-nums">{result.meta.total}</span> layanan
       </p>
     </div>
   );

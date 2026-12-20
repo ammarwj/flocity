@@ -81,7 +81,7 @@ class InvoiceController extends Controller
      * karena bukan data harga; email/telepon pemilik dan
      * `payments.raw_response` TIDAK dikirim ke view.
      *
-     * Non-JSON KEDUA di Flo City Phase 1–2 setelah QR Code
+     * Non-JSON KEDUA di Flocity Phase 1–2 setelah QR Code
      * (`EntityQrController`) — pola balas body biner yang sama:
      * `response($bytes, 200, ['Content-Type' => ...])`, bukan
      * `Pdf::download()` langsung sebagai return value.

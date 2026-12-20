@@ -38,6 +38,13 @@ const ASSIGNABLE_PERMISSIONS = [
  * wewenang umum, sesuai CLAUDE.md "yang boleh memeriksa slug hanya soal
  * kepemilikan").
  */
+/** Label efek izin, dipakai daftar pilihan DAN tombol pemilih (`items`). */
+const PERMISSION_EFFECT_ITEMS = [
+  { value: "none", label: "Ikuti peran" },
+  { value: "grant", label: "Izinkan" },
+  { value: "deny", label: "Larang" },
+];
+
 export function MemberList({
   ulid,
   members,
@@ -128,6 +135,7 @@ export function MemberList({
                   <span className="text-fc-body-sm text-fc-ink-soft">{permission.label}</span>
                   <Select
                     value={currentEffect(member, permission.slug)}
+                    items={PERMISSION_EFFECT_ITEMS}
                     onValueChange={(value) =>
                       handlePermissionChange(member, permission.slug, value ?? "none")
                     }
@@ -136,7 +144,7 @@ export function MemberList({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Default role</SelectItem>
+                      <SelectItem value="none">Ikuti peran</SelectItem>
                       <SelectItem value="grant">Izinkan</SelectItem>
                       <SelectItem value="deny">Larang</SelectItem>
                     </SelectContent>

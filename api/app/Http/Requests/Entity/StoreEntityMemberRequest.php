@@ -46,7 +46,7 @@ class StoreEntityMemberRequest extends FormRequest
     {
         return [
             'email.required' => 'Email pengelola wajib diisi.',
-            'email.exists' => 'Tidak ada akun Flo City dengan email ini. Pengelola harus mendaftar lebih dulu.',
+            'email.exists' => 'Tidak ada akun Flocity dengan email ini. Pengelola harus mendaftar lebih dulu.',
         ];
     }
 }

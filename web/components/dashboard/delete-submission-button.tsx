@@ -18,7 +18,7 @@ import {
  * Hapus satu kiriman. Daun client kecil; hanya dirender halaman detail
  * bila `can_delete` dari API `true` (hak owner). Konfirmasinya
  * menyatakan penghapusan permanen — data warga yang dihapus tidak bisa
- * dipulihkan siapa pun, termasuk Flo City.
+ * dipulihkan siapa pun, termasuk Flocity.
  */
 export function DeleteSubmissionButton({
   submissionUlid,

@@ -6,7 +6,7 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon
 /**
  * Toaster hanya untuk hasil aksi ("Dipublikasikan", "Tersimpan") — skill
  * design-system §7, CLAUDE.md "Error field inline, bukan toast". Theme
- * dipaksa "light": Flo City belum punya dark mode (§7 "Dark mode belum
+ * dipaksa "light": Flocity belum punya dark mode (§7 "Dark mode belum
  * ada"); `next-themes` (bawaan shadcn) akan ikut preferensi sistem kalau
  * tidak dipaksa, dan itu dark mode setengah jalan untuk satu komponen saja.
  */

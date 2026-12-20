@@ -1,4 +1,4 @@
-# ERD — Flo City
+# ERD — Flocity
 
 Skema fisik PostgreSQL, diturunkan dari PRD §9. Daftar tabel di PRD §9.1 adalah kebutuhan **domain**; dokumen ini yang menentukan bentuk finalnya, mana yang digabung, dan mana yang ditunda.
 
@@ -338,7 +338,7 @@ Tanpa `updated_at` — append-only. Satu-satunya kolom yang pernah diperbarui ad
 `public_service_categories`: `id`, `slug UNIQUE`, `name`, `icon`, `sort_order`.
 `public_services`: `id`, `ulid`, `category_id`, `name`, `description`, `phone TEXT`, `alt_phones JSONB NULL`, `address`, `village_id`…`province_id`, `latitude`, `longitude`, `operating_hours JSONB`, `source TEXT`, `last_verified_at TIMESTAMPTZ`, `verified_by BIGINT NULL → users`, `is_published BOOLEAN`.
 
-Tidak punya `entity_id` dan tidak punya pemilik — dikelola langsung administrator Flo City tanpa akun pemilik entitas (PRD §5.6).
+Tidak punya `entity_id` dan tidak punya pemilik — dikelola langsung administrator Flocity tanpa akun pemilik entitas (PRD §5.6).
 
 > **`source` dan `last_verified_at` wajib terisi sebelum `is_published` boleh `true`.** Nomor ambulans yang salah lebih berbahaya daripada nomor ambulans yang tidak ada. PRD §5.6 mewajibkan verifikasi sebelum publikasi; dua kolom ini yang membuat kewajiban itu bisa diperiksa.
 
@@ -386,7 +386,7 @@ Diisi job harian dari `profile_events`.
 `api_keys`: `id`, `name`, `key_hash TEXT`, `prefix TEXT`, `scopes JSONB`, `last_used_at`, `revoked_at NULL`.
 `api_logs`: `id`, `api_key_id NULL`, `method`, `path`, `status_code`, `duration_ms`, `created_at`. Dipartisi bulanan.
 
-Pemetaan ID saja; Flo City dan Flo Event tidak berbagi database (PRD §10.2).
+Pemetaan ID saja; Flocity dan Flo Event tidak berbagi database (PRD §10.2).
 
 `api_keys` menyimpan **hash**, bukan kunci. Kunci ditampilkan sekali saat dibuat.
 

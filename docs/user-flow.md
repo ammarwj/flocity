@@ -1,4 +1,4 @@
-# User Flow — Flo City
+# User Flow — Flocity
 
 Deliverable Phase 0 (PRD §13). Dokumen ini menjawab **apa yang dilihat dan dilakukan orang**, bukan endpoint apa yang dipanggil. Dibaca dua pihak:
 
@@ -69,7 +69,7 @@ Tanpa login sama sekali. Ini alur yang menentukan apakah profil Free "dapat dite
 | Hasil Google | **Langsung halaman profil** | Karena itu halaman profil wajib dirender di server (PRD §11.3) |
 | Scan QR Code | **Langsung halaman profil** | Termasuk lewat slug lama; lihat §1.6 |
 
-Pengunjung dari Google dan QR **tidak pernah melewati beranda**. Halaman profil karena itu harus bisa berdiri sendiri: ia menjelaskan apa itu Flo City lewat header dan satu baris di footer, bukan mengasumsikan orang sudah tahu.
+Pengunjung dari Google dan QR **tidak pernah melewati beranda**. Halaman profil karena itu harus bisa berdiri sendiri: ia menjelaskan apa itu Flocity lewat header dan satu baris di footer, bukan mengasumsikan orang sudah tahu.
 
 ### 1.2 Dari beranda
 
@@ -137,7 +137,7 @@ Aturannya: **di halaman publik, yang belum diisi tidak terlihat; di dashboard, y
 ### 1.5 Aksi: telepon, WhatsApp, arah
 
 6. Ketuk "Telepon" → aplikasi telepon terbuka, nomor terisi, user menekan panggil sendiri.
-   Ketuk "WhatsApp" → WhatsApp terbuka dengan teks awal, misalnya "Halo, saya menemukan Kopi Nusantara di Flo City."
+   Ketuk "WhatsApp" → WhatsApp terbuka dengan teks awal, misalnya "Halo, saya menemukan Kopi Nusantara di Flocity."
    Ketuk "Arah" → aplikasi peta terbuka ke lokasi.
 
 **Ketukan total: 3–4** (kategori/cari → kartu → tombol aksi, plus satu ketukan filter bila dipakai). Ini di dalam batas.
@@ -239,7 +239,7 @@ Alur di bawah ditulis dalam **bentuk yang sudah dipendekkan**. Kalau PO menolak,
 
 1. Dari beranda, ketuk **"Buat profil gratis"**.
 2. **Layar 1 — Daftar.**
-   **Dilihat user:** judul "Buat akun Flo City", field Nama, Email, Password, satu kotak centang "Saya menyetujui Ketentuan Penggunaan dan menyatakan berhak mengelola informasi entitas yang saya daftarkan" (PRD §6.2), tombol **"Daftar"**, dan tautan "Sudah punya akun? Masuk".
+   **Dilihat user:** judul "Buat akun Flocity", field Nama, Email, Password, satu kotak centang "Saya menyetujui Ketentuan Penggunaan dan menyatakan berhak mengelola informasi entitas yang saya daftarkan" (PRD §6.2), tombol **"Daftar"**, dan tautan "Sudah punya akun? Masuk".
    Satu baris di bawah tombol: "Membuat profil entitas gratis, tanpa biaya dan tanpa batas waktu." Itu menjawab kecurigaan pertama setiap pemilik usaha.
 3. Ketuk "Daftar".
 
@@ -274,7 +274,7 @@ Alur di bawah ditulis dalam **bentuk yang sudah dipendekkan**. Kalau PO menolak,
 6. **Layar 3 — dashboard, keadaan kosong.** Kalau akun belum punya entitas, dashboard **tidak** menampilkan kartu statistik yang semuanya nol. Ia menampilkan satu kartu:
 
 > **Belum ada entitas**
-> Buat profil pertama Anda. Gratis, dan bisa ditemukan orang di Flo City hari ini juga.
+> Buat profil pertama Anda. Gratis, dan bisa ditemukan orang di Flocity hari ini juga.
 > [Buat entitas]
 
 7. Ketuk "Buat entitas" → **Layar 4 — Buat entitas**, satu halaman.
@@ -319,7 +319,7 @@ Alur di bawah ditulis dalam **bentuk yang sudah dipendekkan**. Kalau PO menolak,
 ### 3.4 QR Code
 
 10. Dari menu **QR Code**.
-    **Dilihat user:** gambar QR, URL di bawahnya, tombol **"Unduh gambar"** (PNG untuk layar) dan **"Unduh siap cetak"** (resolusi tinggi, dengan nama entitas dan logo Flo City di bawah kode).
+    **Dilihat user:** gambar QR, URL di bawahnya, tombol **"Unduh gambar"** (PNG untuk layar) dan **"Unduh siap cetak"** (resolusi tinggi, dengan nama entitas dan logo Flocity di bawah kode).
     Satu baris: "QR ini tetap berfungsi meskipun Anda mengubah nama atau alamat profil." Itu menjawab kekhawatiran orang yang akan mencetak stiker.
 
 **Kosong:** entitas yang masih draf tetap mendapat QR Code, dengan baris "Profil masih draf. QR ini akan menampilkan halaman tidak ditemukan sampai Anda mempublikasikan. [Publikasikan]" — konsekuensi dinyatakan sebelum ia mencetak seratus stiker.
@@ -401,11 +401,11 @@ Ketiga pesan itu tidak boleh saling menggantikan.
 
    Nama entitas wajib ada di layar ini. Pemilik empat entitas yang membeli Advance untuk entitas yang salah adalah kegagalan yang mahal dan sulit dibatalkan.
 
-5. Ketuk "Lanjut ke pembayaran" → halaman pembayaran Midtrans (virtual account, QRIS, kartu, e-wallet). Ini di luar antarmuka Flo City.
+5. Ketuk "Lanjut ke pembayaran" → halaman pembayaran Midtrans (virtual account, QRIS, kartu, e-wallet). Ini di luar antarmuka Flocity.
 6. User membayar.
-7. Kembali ke Flo City → **halaman status**, bukan halaman sukses.
+7. Kembali ke Flocity → **halaman status**, bukan halaman sukses.
 
-**Ketukan di dalam Flo City: 5.** Pembayaran di luar aplikasi tidak dihitung. Jangan ditambah.
+**Ketukan di dalam Flocity: 5.** Pembayaran di luar aplikasi tidak dihitung. Jangan ditambah.
 
 ### 5.3 Halaman status sesudah bayar — titik gesekan nyata
 
@@ -516,7 +516,7 @@ PRD §3.2, §19 poin 7. **Catatan penting:** PRD §2.1 mencantumkan "Beberapa ad
 
 ### 7.2 Yang diundang menerima
 
-6. Ani membuka email: "Budi mengundang Anda mengelola **Kopi Nusantara** di Flo City sebagai Editor." + tombol "Terima undangan".
+6. Ani membuka email: "Budi mengundang Anda mengelola **Kopi Nusantara** di Flocity sebagai Editor." + tombol "Terima undangan".
 7. Kalau Ani belum punya akun → ia mendaftar, dan undangan **otomatis tertempel** sesudah pendaftaran. Undangan tidak hilang karena ia harus daftar dulu.
 8. Masuk dashboard. Kopi Nusantara sudah ada di pemilih entitas.
 
@@ -561,7 +561,7 @@ PRD §8.4. Satu aturan di atas semuanya: **Verified tidak pernah datang dari pak
 > Entitas terverifikasi mendapat badge di profil dan di hasil pencarian.
 > [Ajukan verifikasi]
 
-2. Ketuk "Ajukan verifikasi" → form: jenis entitas, nomor izin/NIB/SK bila ada, dan **unggah dokumen pendukung**. Satu baris penjelasan: "Dokumen hanya dilihat tim verifikasi Flo City dan tidak ditampilkan di profil publik."
+2. Ketuk "Ajukan verifikasi" → form: jenis entitas, nomor izin/NIB/SK bila ada, dan **unggah dokumen pendukung**. Satu baris penjelasan: "Dokumen hanya dilihat tim verifikasi Flocity dan tidak ditampilkan di profil publik."
 3. Ketuk "Kirim pengajuan" → status berubah **"Menunggu verifikasi"**, dengan "Biasanya diperiksa dalam 3 hari kerja."
 
 Sesudah ini, tombol "Ajukan verifikasi" **tidak lagi ditampilkan** — ia diganti status. Pengajuan ganda tidak dibuat mungkin.

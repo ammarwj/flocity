@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { EditLinksForm } from "@/components/dashboard/edit-links-form";
 import { getEntity, getEntityLinks } from "@/lib/api/entities";
@@ -23,11 +24,12 @@ async function EntityLinksContent({
   const [entity, links] = await Promise.all([getEntity(ulid), getEntityLinks(ulid)]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-16 py-10 max-[900px]:px-6">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        {entity.name}
-      </h1>
-      <div className="mt-7 max-w-[720px] rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+    <div className="fc-page">
+      <PageHeader
+        title="Kontak"
+        description="Telepon, WhatsApp, email, dan tautan yang tampil di profil publik."
+      />
+      <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLinksForm ulid={entity.id} links={links} />
         ) : (

@@ -49,6 +49,43 @@ class AuditLogAndEntityListTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^\d+$/', (string) $response->json('data.0.id'));
     }
 
+    public function test_entity_without_verification_row_reads_unverified_not_null(): void
+    {
+        $adminRole = PlatformRole::factory()->create(['slug' => 'admin']);
+        $permissionId = DB::table('permissions')->insertGetId([
+            'slug' => 'entities.view',
+            'scope' => 'platform',
+            'description' => 'x',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('role_permissions')->insert([
+            'role_id' => $adminRole->id,
+            'role_scope' => 'platform',
+            'permission_id' => $permissionId,
+            'created_at' => now(),
+        ]);
+        $admin = User::factory()->create(['platform_role_id' => $adminRole->id]);
+
+        // Pembanding: satu entitas tanpa baris verifikasi, satu yang
+        // terverifikasi. Tanpa pembanding, test akan hijau walau field
+        // ini selalu membalas konstanta.
+        $plain = Entity::factory()->create();
+        $verified = Entity::factory()->create();
+        DB::table('entity_verifications')->insert([
+            'entity_id' => $verified->id,
+            'status' => 'verified',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $rows = collect($this->actingAs($admin)->getJson('/api/admin/entities')->assertOk()->json('data'))
+            ->keyBy('id');
+
+        $this->assertSame('unverified', $rows[$plain->ulid]['verification_status']);
+        $this->assertSame('verified', $rows[$verified->ulid]['verification_status']);
+    }
+
     public function test_admin_without_entities_view_is_denied(): void
     {
         $adminRole = PlatformRole::factory()->create(['slug' => 'admin']);

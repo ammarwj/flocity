@@ -73,7 +73,7 @@ export function FaqFormDialog({ mode, faq }: { mode: "create" | "edit"; faq?: Ad
         <DialogHeader>
           <DialogTitle>{mode === "create" ? "Tambah pertanyaan" : "Ubah pertanyaan"}</DialogTitle>
           <DialogDescription>
-            Jawaban di sini dibaca setiap pengunjung beranda sebagai jawaban resmi Flo City.
+            Jawaban di sini dibaca setiap pengunjung beranda sebagai jawaban resmi Flocity.
           </DialogDescription>
         </DialogHeader>
 

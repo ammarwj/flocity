@@ -4,7 +4,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "@/lib/cn"
 
 /**
- * Switch Flo City — shadcn tidak mengekspor komponen ini untuk base-ui,
+ * Switch Flocity — shadcn tidak mengekspor komponen ini untuk base-ui,
  * jadi dibungkus langsung dari primitive dengan pola yang sama dipakai
  * `Input`/`Button` di repo ini: radius pill, warna dari token, bukan
  * ring abu default. Dipakai untuk fitur `type = 'boolean'` di editor

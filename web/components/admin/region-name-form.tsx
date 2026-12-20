@@ -43,22 +43,31 @@ export function RegionNameForm() {
   }, [state.result]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form
+      action={formAction}
+      className="flex flex-col gap-5 lg:grid lg:grid-cols-[220px_200px_minmax(0,1fr)_auto] lg:items-start"
+    >
+      {/* Satu baris di layar lebar (jenjang → kode → nama → simpan), urutan yang
+          sama dengan cara operator membacanya. Pesan hasil merentang penuh. */}
       {state.message && (
-        <p role="alert" className="rounded-float bg-fc-danger-bg px-4 py-3 text-fc-body-sm text-fc-danger-cta">
+        <p role="alert" className="lg:col-span-full rounded-float bg-fc-danger-bg px-4 py-3 text-fc-body-sm text-fc-danger-cta">
           {state.message}
         </p>
       )}
 
       {state.result && (
-        <p className="rounded-float bg-fc-ok-bg px-4 py-3 text-fc-body-sm text-fc-ok-ink">
+        <p className="lg:col-span-full rounded-float bg-fc-ok-bg px-4 py-3 text-fc-body-sm text-fc-ok-ink">
           {state.result.code} diubah menjadi &ldquo;{state.result.name}&rdquo;.
         </p>
       )}
 
       <div>
         <Label htmlFor="level">Jenjang wilayah</Label>
-        <Select name="level" defaultValue="provinces">
+        <Select
+          name="level"
+          defaultValue="provinces"
+          items={Object.entries(LEVEL_LABEL).map(([value, label]) => ({ value, label }))}
+        >
           <SelectTrigger id="level" className="mt-2 w-full">
             <SelectValue />
           </SelectTrigger>
@@ -97,7 +106,7 @@ export function RegionNameForm() {
         <FieldError messages={state.errors.name} />
       </div>
 
-      <Button type="submit" disabled={pending} className="self-start">
+      <Button type="submit" disabled={pending} className="self-start lg:mt-7">
         {pending ? "Menyimpan..." : "Simpan"}
       </Button>
     </form>

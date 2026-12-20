@@ -162,14 +162,16 @@ class AuthController extends Controller
     }
 
     /**
-     * POST /email/verify/{id}/{hash}. Signed URL bawaan Laravel
+     * POST /email/verify/{id}/{hash}. Dipanggil halaman web
+     * `/verifikasi-email`, bukan dibuka langsung dari email. Signed URL bawaan Laravel
      * (Illuminate\Auth\Notifications\VerifyEmail) — tidak menulis ulang
      * mekanisme tanda tangan sendiri (CLAUDE.md "Jangan bangun dari
      * nol").
      */
     public function verifyEmail(Request $request, int $id, string $hash): JsonResponse
     {
-        if (! $request->hasValidSignature()) {
+        // Relatif — lihat AppServiceProvider::verifyEmailUrl() untuk alasannya.
+        if (! $request->hasValidRelativeSignature()) {
             return response()->json(['message' => 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.'], 403);
         }
 

@@ -6,6 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/combobox";
 import {
+  FilterDivider,
+  FilterPanel,
+  FilterRegionRow,
+  FilterSearchRow,
+  RegionStep,
+  filterCategoryClass,
+  filterQueryClass,
+  regionFieldClass,
+  regionInputClass,
+} from "@/components/site/filter-panel";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -124,21 +135,25 @@ export function LayananFilters({
     items.map((item) => ({ value: item.code, label: item.name }));
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2.5 rounded-pill bg-white p-2.5 shadow-fc-search max-[900px]:flex-col max-[900px]:items-stretch max-[900px]:rounded-[28px]">
+    <FilterPanel onSubmit={handleSubmit}>
+      <FilterSearchRow>
+        {/* Fokus langsung di kolom nama saat halaman dibuka (permintaan
+            user 2026-12-20): orang datang ke /layanan untuk mencari satu
+            layanan. Hanya saat mount pertama; sesudah "Cari" form tetap
+            terpasang, jadi fokus tidak direbut ulang dari hasil. */}
         <Input
+          autoFocus
           aria-label="Cari nama layanan"
           placeholder="Cari nama layanan"
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          className="h-13 min-h-[46px] flex-1 basis-60 border-0 shadow-none focus-visible:border-transparent max-[900px]:basis-full"
+          className={filterQueryClass}
         />
 
+        <FilterDivider />
+
         <Select items={categoryItems} value={category} onValueChange={(value) => setCategory(value ?? "")}>
-          <SelectTrigger
-            aria-label="Filter kategori"
-            className="h-13 min-h-[46px] flex-1 basis-40 border-0 shadow-none max-[900px]:basis-full max-[900px]:w-full"
-          >
+          <SelectTrigger aria-label="Filter kategori" className={filterCategoryClass}>
             <SelectValue placeholder="Semua kategori" />
           </SelectTrigger>
           <SelectContent>
@@ -154,51 +169,52 @@ export function LayananFilters({
         <Button type="submit" className="px-9 max-[900px]:w-full">
           Cari
         </Button>
-      </div>
+      </FilterSearchRow>
 
-      <div className="rounded-float bg-fc-surface p-4 shadow-fc-card">
-        <p className="mb-3 text-fc-body-sm text-fc-muted">Filter wilayah</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SearchableSelect
-            aria-label="Filter provinsi"
-            placeholder="Seluruh Indonesia"
-            options={toOptions(provinces)}
-            value={provinceCode}
-            onValueChange={(value) => void handleProvinceChange(value)}
-            className="w-full"
-          />
-
-          <SearchableSelect
-            aria-label="Filter kabupaten/kota"
-            placeholder={provinceCode ? "Semua kabupaten/kota" : "Pilih provinsi dulu"}
-            options={toOptions(regencies)}
-            value={regencyCode}
-            onValueChange={(value) => void handleRegencyChange(value)}
-            disabled={!provinceCode}
-            className="w-full"
-          />
-
-          <SearchableSelect
-            aria-label="Filter kecamatan"
-            placeholder={regencyCode ? "Semua kecamatan" : "Pilih kabupaten/kota dulu"}
-            options={toOptions(districts)}
-            value={districtCode}
-            onValueChange={(value) => void handleDistrictChange(value)}
-            disabled={!regencyCode}
-            className="w-full"
-          />
-
-          <SearchableSelect
-            aria-label="Filter desa/kelurahan"
-            placeholder={districtCode ? "Semua desa/kelurahan" : "Pilih kecamatan dulu"}
-            options={toOptions(villages)}
-            value={villageCode}
-            onValueChange={setVillageCode}
-            disabled={!districtCode}
-            className="w-full"
-          />
-        </div>
-      </div>
-    </form>
+      <FilterRegionRow levels={4}>
+        <SearchableSelect
+          aria-label="Provinsi"
+          placeholder="Seluruh Indonesia"
+          options={toOptions(provinces)}
+          value={provinceCode}
+          onValueChange={(value) => void handleProvinceChange(value)}
+          className={regionFieldClass}
+          inputClassName={regionInputClass}
+        />
+        <RegionStep />
+        <SearchableSelect
+          aria-label="Kabupaten/kota"
+          placeholder={provinceCode ? "Semua kabupaten/kota" : "Kabupaten/kota"}
+          options={toOptions(regencies)}
+          value={regencyCode}
+          onValueChange={(value) => void handleRegencyChange(value)}
+          disabled={!provinceCode}
+          className={regionFieldClass}
+          inputClassName={regionInputClass}
+        />
+        <RegionStep />
+        <SearchableSelect
+          aria-label="Kecamatan"
+          placeholder={regencyCode ? "Semua kecamatan" : "Kecamatan"}
+          options={toOptions(districts)}
+          value={districtCode}
+          onValueChange={(value) => void handleDistrictChange(value)}
+          disabled={!regencyCode}
+          className={regionFieldClass}
+          inputClassName={regionInputClass}
+        />
+        <RegionStep />
+        <SearchableSelect
+          aria-label="Desa/kelurahan"
+          placeholder={districtCode ? "Semua desa/kelurahan" : "Desa/kelurahan"}
+          options={toOptions(villages)}
+          value={villageCode}
+          onValueChange={setVillageCode}
+          disabled={!districtCode}
+          className={regionFieldClass}
+          inputClassName={regionInputClass}
+        />
+      </FilterRegionRow>
+    </FilterPanel>
   );
 }

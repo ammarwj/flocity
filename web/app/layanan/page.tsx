@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
+import { EmptyResults } from "@/components/site/empty-results";
 import { SiteFooter } from "@/components/site/site-footer";
 import { LayananFilters } from "@/components/layanan/layanan-filters";
 import { PublicServiceCard } from "@/components/layanan/public-service-card";
@@ -49,7 +50,7 @@ export default function LayananPage(props: PageProps<"/layanan">) {
               Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah. Gratis dan tanpa masuk akun.
             </p>
 
-            <div className="mt-8 max-w-[900px]">
+            <div className="mt-8">
               <Suspense fallback={<FiltersFallback />}>
                 <FiltersLoader />
               </Suspense>
@@ -70,13 +71,10 @@ export default function LayananPage(props: PageProps<"/layanan">) {
 
 function FiltersFallback() {
   return (
-    <div className="flex flex-col gap-3">
-      <div
-        aria-hidden="true"
-        className="h-[64px] rounded-pill bg-white shadow-fc-search max-[900px]:h-[180px] max-[900px]:rounded-[28px]"
-      />
-      <div aria-hidden="true" className="h-[120px] rounded-float bg-white shadow-fc-card" />
-    </div>
+    <div
+      aria-hidden="true"
+      className="h-[140px] rounded-panel bg-fc-surface shadow-fc-search max-[1200px]:h-[200px] max-[900px]:h-[400px]"
+    />
   );
 }
 
@@ -133,11 +131,15 @@ async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchPara
 
   if (result.data.length === 0) {
     return (
-      <div className="rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
-        <p className="text-fc-body text-fc-muted">
-          Belum ada layanan yang cocok dengan pencarian ini.
-        </p>
-      </div>
+      <EmptyResults
+        basePath="/layanan"
+        noun="layanan"
+        emptyTitle="Belum ada layanan publik"
+        emptyText="Layanan publik yang sudah diverifikasi akan tampil di sini."
+        q={q}
+        category={category}
+        hasRegion={Boolean(province || regency || district || village)}
+      />
     );
   }
 
@@ -157,3 +159,4 @@ async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchPara
     </>
   );
 }
+

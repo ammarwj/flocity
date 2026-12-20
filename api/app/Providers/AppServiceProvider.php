@@ -11,6 +11,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -67,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
         // monorepo": web dan api hanya berkontrak lewat HTTP.
         ResetPassword::createUrlUsing(fn ($notifiable, string $token): string => self::resetUrl($notifiable, $token));
 
+        // Tautan verifikasi email juga mengarah ke halaman WEB
+        // (`/verifikasi-email`), bukan ke route API: route itu hanya
+        // menerima POST, sedangkan klik di email selalu GET. Lihat
+        // `verifyEmailUrl()` untuk alasan tanda tangan relatif.
+        VerifyEmail::createUrlUsing(fn ($notifiable): string => self::verifyEmailUrl($notifiable));
+
         $this->registerAuthMail();
         $this->registerRateLimiters();
     }
@@ -80,11 +87,43 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * Satu-satunya penulis URL verifikasi email.
+     *
+     * Tanda tangan RELATIF (path + `expires`), bukan absolut. Tanda tangan
+     * absolut ikut menghitung skema dan host yang dilihat Laravel; di
+     * production di balik nginx dengan `TRUSTED_PROXIES` kosong (default
+     * yang disengaja sejak Phase 3) Laravel melihat `http://` sementara
+     * URL ditandatangani dengan `https://` — setiap tautan akan ditolak.
+     * Path + kedaluwarsa tetap dilindungi HMAC `APP_KEY`; yang dilepas
+     * hanya host, dan host tidak membawa informasi apa pun di sini.
+     *
+     * Bagian-bagian URL API yang ditandatangani dipindah apa adanya ke
+     * query halaman web; web menyusunnya kembali dan POST ke API.
+     */
+    private static function verifyEmailUrl(object $notifiable): string
+    {
+        $signed = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes((int) config('auth.verification.expire', 60)),
+            ['id' => $notifiable->getKey(), 'hash' => sha1($notifiable->getEmailForVerification())],
+            absolute: false,
+        );
+
+        parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
+
+        return rtrim((string) config('app.frontend_url'), '/').'/verifikasi-email?'.http_build_query([
+            'id' => $notifiable->getKey(),
+            'hash' => sha1($notifiable->getEmailForVerification()),
+            'expires' => $query['expires'] ?? '',
+            'signature' => $query['signature'] ?? '',
+        ]);
+    }
+
+    /**
      * Email verifikasi & atur ulang sandi memakai kerangka Flocity
      * (`App\Support\FlocityMail`), bukan template markdown bawaan Laravel
      * yang berbahasa Inggris. Tujuan tautannya TIDAK berubah di sini:
-     * reset tetap lewat `createUrlUsing` di atas, verifikasi tetap URL
-     * bertanda tangan bawaan Laravel.
+     * reset lewat `resetUrl()`, verifikasi lewat `verifyEmailUrl()`.
      */
     private function registerAuthMail(): void
     {

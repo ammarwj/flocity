@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DirectoryFilters } from "@/components/directory/directory-filters";
+import { EmptyResults } from "@/components/site/empty-results";
 import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
 import { getProvinces } from "@/lib/api/regions";
@@ -56,7 +57,7 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
               Merauke.
             </p>
 
-            <div className="mt-8 max-w-[800px]">
+            <div className="mt-8">
               <Suspense fallback={<FiltersFallback />}>
                 <FiltersLoader />
               </Suspense>
@@ -87,7 +88,7 @@ function FiltersFallback() {
   return (
     <div
       aria-hidden="true"
-      className="h-[64px] rounded-pill bg-white shadow-fc-search max-[900px]:h-[180px] max-[900px]:rounded-[28px]"
+      className="h-[140px] rounded-panel bg-fc-surface shadow-fc-search max-[1200px]:h-[140px] max-[900px]:h-[300px]"
     />
   );
 }
@@ -125,11 +126,15 @@ async function Results({
 
   if (result.data.length === 0) {
     return (
-      <div className="rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
-        <p className="text-fc-body text-fc-muted">
-          Belum ada entitas yang cocok dengan pencarian ini.
-        </p>
-      </div>
+      <EmptyResults
+        basePath="/direktori"
+        noun="entitas"
+        emptyTitle="Belum ada entitas di direktori"
+        emptyText="Entitas yang sudah dipublikasikan pemiliknya akan tampil di sini."
+        q={q}
+        category={category}
+        hasRegion={Boolean(province || regency)}
+      />
     );
   }
 

@@ -50,6 +50,18 @@ export const CSRF_CASES: Case[] = [
     method: "POST",
     url: "https://flocity.id/api/auth/reset-password",
   },
+  {
+    name: "auth/verify-email POST",
+    modulePath: "@/app/api/auth/verify-email/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/verify-email",
+  },
+  {
+    name: "auth/resend-verification POST",
+    modulePath: "@/app/api/auth/resend-verification/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/resend-verification",
+  },
 
   // --- Laporan warga anonim -------------------------------------------
   {

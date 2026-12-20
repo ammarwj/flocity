@@ -6,6 +6,8 @@ import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listEntities } from "@/lib/api/entities";
+import { getCurrentUser } from "@/lib/api/auth";
+import { ResendVerificationButton } from "@/components/auth/resend-verification-button";
 import { tintOrDefault } from "@/lib/tint-contrast";
 import type { EntityDashboard } from "@/lib/api/types";
 
@@ -44,9 +46,36 @@ export default function DashboardPage() {
         </Button>
       </div>
 
+      <Suspense fallback={null}>
+        <EmailNotice />
+      </Suspense>
+
       <Suspense fallback={<EntityListFallback />}>
         <EntityList />
       </Suspense>
+    </div>
+  );
+}
+
+/**
+ * Email belum dikonfirmasi → satu-satunya tempat di web untuk meminta
+ * tautan baru (halaman `/verifikasi-email` mengarahkan ke sini sesudah
+ * masuk). Flag `email_verified` turunan server, bukan dihitung di sini.
+ */
+async function EmailNotice() {
+  const user = await getCurrentUser();
+  if (user.email_verified) return null;
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-float bg-fc-bg-hero px-5 py-4">
+      <div className="min-w-0 max-w-[60ch]">
+        <p className="text-fc-body font-semibold text-fc-ink">Email Anda belum dikonfirmasi</p>
+        <p className="mt-0.5 text-fc-body-sm text-fc-ink-soft">
+          Buka email dari Flocity yang dikirim ke {user.email}, lalu tekan &quot;Konfirmasi email&quot;.
+          Tidak menemukannya?
+        </p>
+      </div>
+      <ResendVerificationButton variant="outline" />
     </div>
   );
 }

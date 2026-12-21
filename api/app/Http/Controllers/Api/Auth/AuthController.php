@@ -232,6 +232,11 @@ class AuthController extends Controller
                 $user->forceFill(['password_hash' => $password])->save();
                 $user->setRememberToken(Str::random(60));
 
+                // Reset lewat email juga mencabut semua sesi: orang biasanya
+                // mereset karena lupa ATAU karena curiga akunnya dipakai orang
+                // lain. Lihat App\Auth\VersionedJwtGuard.
+                $user->increment('password_version');
+
                 AuditLog::record(
                     actorId: $user->id,
                     actorType: 'user',

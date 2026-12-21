@@ -8,6 +8,7 @@ import { getEntity } from "@/lib/api/entities";
 import { getEntitySubscription } from "@/lib/api/subscriptions";
 import { getPublicPlans } from "@/lib/api/plans";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
+import { yearlySavingText } from "@/lib/plan-pricing";
 import type { BillingPeriod } from "@/lib/api/types";
 
 export const metadata: Metadata = { title: "Checkout Langganan" };
@@ -77,6 +78,14 @@ async function CheckoutContent({
             / {period === "yearly" ? "tahun" : "bulan"}
           </span>
         </p>
+        {period === "yearly" && yearlySavingText(plan.price_monthly, plan.price_yearly) && (
+          <p className="mt-2 text-fc-body-sm text-fc-muted">
+            Dibanding bayar bulanan 12 kali:{" "}
+            <span className="font-medium text-fc-ok-ink">
+              {yearlySavingText(plan.price_monthly, plan.price_yearly)}
+            </span>
+          </p>
+        )}
 
         {hasRemainingPeriod && (
           <p

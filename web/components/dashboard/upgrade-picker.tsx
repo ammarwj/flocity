@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
+import { yearlySavingText } from "@/lib/plan-pricing";
 import type { PublicPlan } from "@/lib/api/types";
 
 /**
@@ -32,6 +33,11 @@ export function UpgradePicker({
               {formatRupiah(plan.price_monthly)}/bulan
               {plan.price_yearly !== null && <> &middot; {formatRupiah(plan.price_yearly)}/tahun</>}
             </p>
+            {yearlySavingText(plan.price_monthly, plan.price_yearly) && (
+              <p className="text-fc-body-sm font-medium text-fc-ok-ink">
+                Tahunan: {yearlySavingText(plan.price_monthly, plan.price_yearly)}
+              </p>
+            )}
           </div>
           {/*
             `outline` untuk KEDUA tombol, bukan `accent` — satu aksen

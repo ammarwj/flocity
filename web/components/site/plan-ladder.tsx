@@ -3,6 +3,7 @@ import { CheckIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
+import { yearlySavingText } from "@/lib/plan-pricing";
 import type { PublicPlan, PublicPlanFeature } from "@/lib/api/types";
 
 /**
@@ -146,12 +147,23 @@ function PlanStep({
           {plan.price_monthly === 0 ? "Gratis" : formatRupiah(plan.price_monthly)}
         </p>
         <p className="mt-2 text-fc-body-sm text-fc-muted">
-          {plan.price_monthly === 0
-            ? "Tanpa batas waktu"
-            : plan.price_yearly !== null
-              ? `per bulan, atau ${formatRupiah(plan.price_yearly)} per tahun`
-              : "per bulan"}
+          {plan.price_monthly === 0 ? "Tanpa batas waktu" : "per bulan"}
         </p>
+        {plan.price_monthly > 0 && plan.price_yearly !== null && (
+          <p className="mt-1 text-fc-body-sm text-fc-muted">
+            atau {formatRupiah(plan.price_yearly)} per tahun
+            {yearlySavingText(plan.price_monthly, plan.price_yearly) && (
+              <>
+                {/* Baris sendiri supaya nominal hemat tidak terpotong di
+                    tengah; koma tetap dibacakan pembaca layar. */}
+                <span className="sr-only">, </span>
+                <span className="block font-medium text-fc-ok-ink">
+                  {yearlySavingText(plan.price_monthly, plan.price_yearly)}
+                </span>
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       <div className="text-fc-body-sm">

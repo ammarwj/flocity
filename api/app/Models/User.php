@@ -39,7 +39,10 @@ class User extends Authenticatable implements JWTSubject
      */
     public function getJWTCustomClaims(): array
     {
-        return [];
+        // Lihat App\Auth\VersionedJwtGuard: token yang claim ini tidak
+        // sama dengan kolomnya ditolak, jadi ganti sandi mencabut semua
+        // token lama.
+        return ['pwv' => (int) $this->password_version];
     }
 
     /**
@@ -62,6 +65,7 @@ class User extends Authenticatable implements JWTSubject
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password_hash' => 'hashed',
+            'password_version' => 'integer',
         ];
     }
 

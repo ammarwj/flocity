@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\VersionedJwtGuard;
 use App\Policies\InvoicePolicy;
 use App\Policies\SubscriptionPolicy;
 use App\Support\FlocityMail;
@@ -9,6 +10,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -76,6 +78,31 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerAuthMail();
         $this->registerRateLimiters();
+        $this->registerVersionedJwtGuard();
+    }
+
+    /**
+     * Driver `jwt-versioned` = JWTGuard bawaan paket + pengecekan claim
+     * `pwv` terhadap `users.password_version` (lihat VersionedJwtGuard).
+     * Konstruksinya meniru `AbstractServiceProvider::extendAuthGuard()`
+     * milik paket supaya TTL dan refresh request tetap sama perilakunya.
+     */
+    private function registerVersionedJwtGuard(): void
+    {
+        Auth::extend('jwt-versioned', function ($app, string $name, array $config) {
+            $guard = new VersionedJwtGuard(
+                $app['tymon.jwt'],
+                $app['auth']->createUserProvider($config['provider']),
+                $app['request'],
+                $app['events'],
+            );
+
+            $guard->setTTL($config['ttl'] ?? $app->make('config')->get('jwt.ttl'));
+
+            $app->refresh('request', $guard, 'setRequest');
+
+            return $guard;
+        });
     }
 
     /** Satu-satunya penulis URL atur ulang sandi (dipakai createUrlUsing DAN email). */
@@ -210,6 +237,22 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth-password-reset', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
+        });
+
+        /*
+         * Ganti sandi dari dashboard: kunci per AKUN, bukan per IP. Route
+         * ini di balik `auth:api`, jadi user selalu ada; dan IP yang
+         * dilihat API bisa IP proses Next (lihat `TRUSTED_PROXIES`),
+         * sehingga kunci per IP akan membuat satu bucket untuk semua
+         * orang. Batas ini yang membuat menebak sandi lama dengan token
+         * curian tidak praktis.
+         */
+        RateLimiter::for('account-password', function (Request $request) {
+            return Limit::perMinute(5)->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
+        RateLimiter::for('account-profile', function (Request $request) {
+            return Limit::perMinute(20)->by('user:'.$request->user()?->getAuthIdentifier());
         });
 
         /*

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\AdController;
 use App\Http\Controllers\Api\Admin\AdvertisementController as AdminAdvertisementController;
 use App\Http\Controllers\Api\Admin\AdvertiserController as AdminAdvertiserController;
@@ -74,6 +75,15 @@ Route::prefix('auth')->group(function (): void {
 
     Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-forgot');
     Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
+});
+
+/*
+ * Akun milik pemilik token (nama & kata sandi). Tanpa id di URL. Limiter
+ * dikunci per akun, lihat AppServiceProvider::registerRateLimiters().
+ */
+Route::prefix('account')->middleware('auth:api')->group(function (): void {
+    Route::put('/profile', [AccountController::class, 'updateProfile'])->middleware('throttle:account-profile');
+    Route::put('/password', [AccountController::class, 'changePassword'])->middleware('throttle:account-password');
 });
 
 /**

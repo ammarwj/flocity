@@ -45,8 +45,10 @@ return [
 
         // JWT bearer untuk seluruh API (CLAUDE.md "Stack" — bukan cookie
         // session, lintas subdomain flocity.id <-> api.flocity.id).
+        // `jwt-versioned`: JWT bawaan + token dicabut saat sandi berubah
+        // (App\Auth\VersionedJwtGuard, didaftarkan di AppServiceProvider).
         'api' => [
-            'driver' => 'jwt',
+            'driver' => 'jwt-versioned',
             'provider' => 'users',
         ],
     ],

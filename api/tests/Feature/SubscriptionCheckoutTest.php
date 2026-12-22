@@ -142,9 +142,10 @@ class SubscriptionCheckoutTest extends TestCase
         $this->assertSame('pending', $invoice->status);
         $this->assertNull($invoice->paid_at);
 
-        // Nomor invoice dapat dibaca manusia dan berprefiks bulan terbit.
+        // Nomor invoice dapat dibaca manusia, berawalan asal Flocity
+        // (merchant Midtrans dipakai bersama flo-event), lalu bulan terbit.
         $this->assertMatchesRegularExpression(
-            '/^INV-'.now()->format('Ym').'-[0-9A-Z]{10}$/',
+            '/^FC_INV_'.now()->format('Ym').'_[0-9A-Z]{10}$/',
             $invoice->number
         );
 

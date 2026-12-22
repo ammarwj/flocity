@@ -58,3 +58,17 @@ export function formatTanggalWaktu(value: string | null | undefined): string {
     timeZoneName: "short",
   }).format(new Date(value))
 }
+
+/** Bentuk ringkas `formatTanggalWaktu` untuk sel tabel sempit: "23 Des 2026 05.37 WIB". */
+export function formatTanggalWaktuRingkas(value: string | null | undefined): string {
+  if (!value) return "-"
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: DISPLAY_TIME_ZONE,
+    timeZoneName: "short",
+  }).format(new Date(value))
+}

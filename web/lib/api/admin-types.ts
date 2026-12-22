@@ -8,6 +8,8 @@
 
 import type {
   ApiPaginationMeta,
+  Invoice,
+  InvoiceStatus,
   OperatingHours,
   PublicServiceCategorySummary,
   PublicServiceRegion,
@@ -351,6 +353,47 @@ export type AdminAdvertisementStats = {
   to: string;
   totals: { impressions: number; clicks: number };
   days: Array<{ date: string; impressions: number; clicks: number }>;
+};
+
+/** Entitas pemilik tagihan, cerminan `PaymentAdminResource::entitySummary()`. */
+export type AdminPaymentEntity = { id: string; name: string; slug: string };
+
+/**
+ * GET /api/admin/payments — cerminan `Admin\PaymentAdminResource`.
+ * `invoice`/`entity` hanya ada di daftar (relasinya dimuat di sana); di
+ * dalam `payments` detail invoice keduanya absen.
+ */
+export type AdminPayment = {
+  id: string;
+  gateway: string;
+  gateway_order_id: string;
+  gateway_transaction_id: string | null;
+  payment_type: string | null;
+  amount: number;
+  status: InvoiceStatus;
+  fraud_status: string | null;
+  paid_at: string | null;
+  created_at: string;
+  invoice?: Invoice;
+  entity?: AdminPaymentEntity | null;
+};
+
+/** Satu kejadian tagihan dari `audit_logs`, bentuk terpilih (bukan `changes` mentah). */
+export type AdminInvoiceHistoryEntry = {
+  action: string;
+  actor: string | null;
+  actor_type: "user" | "system" | string;
+  transaction_status: string | null;
+  fraud_status: string | null;
+  rejected_reason: string | null;
+  created_at: string;
+};
+
+/** GET /api/admin/payments/invoices/{ulid} — `InvoiceResource` + tiga tambahan. */
+export type AdminInvoiceDetail = Invoice & {
+  entity: AdminPaymentEntity | null;
+  payments: AdminPayment[];
+  history: AdminInvoiceHistoryEntry[];
 };
 
 /** GET /api/admin/faqs — bentuk admin, termasuk draft dan urutannya (`AdminFaqResource`). */

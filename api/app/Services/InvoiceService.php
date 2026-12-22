@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * SATU-SATUNYA pembuat `invoices`, dan SATU-SATUNYA penghasil
@@ -42,6 +43,8 @@ class InvoiceService
      */
     private const NUMBER_ATTEMPTS = 3;
 
+    public function __construct(private readonly CheckoutQuoteService $quotes) {}
+
     /**
      * Terbitkan invoice `pending` untuk satu periode langganan.
      *
@@ -51,14 +54,22 @@ class InvoiceService
      */
     public function issue(User $actor, Entity $entity, Plan $plan, string $billingPeriod): Invoice
     {
-        // Harga dibaca SEKALI, di sini. Tidak ada pengali
-        // bulanan→tahunan di kode (keputusan user 2026-12-09 poin 4:
-        // 10× hidup di seeder saja) — harga tahunan yang dihitung saat
-        // checkout akan diam-diam mengabaikan angka yang admin setel di
-        // dashboard.
-        $amount = $billingPeriod === 'yearly'
-            ? (int) ($plan->price_yearly ?? 0)
-            : (int) $plan->price_monthly;
+        // Harga dibaca SEKALI, di sini, lewat `CheckoutQuoteService`: satu
+        // rumus untuk angka di layar dan angka di tagihan. Tidak ada
+        // pengali bulanan→tahunan di kode (keputusan user 2026-12-09 poin
+        // 4: 10× hidup di seeder saja). Kredit upgrade prorata (keputusan
+        // 2026-12-23) dibekukan ke invoice bersama harganya.
+        $quote = $this->quotes->quote($entity, $plan, $billingPeriod);
+
+        if (! $quote['available']) {
+            throw ValidationException::withMessages([
+                'billing_period' => $quote['credit_amount'] > 0
+                    ? 'Sisa nilai paket Anda sekarang sama atau lebih besar dari harga ini. Pilih periode tahunan atau paket lain.'
+                    : 'Paket ini tidak memerlukan pembayaran untuk periode tersebut.',
+            ]);
+        }
+
+        $amount = $quote['amount_due'];
 
         $issuedAt = now();
         $periodStart = $issuedAt->copy();
@@ -73,6 +84,9 @@ class InvoiceService
             'plan_name_snapshot' => $plan->name,
             'billing_period_snapshot' => $billingPeriod,
             'amount' => $amount,
+            'list_price_snapshot' => $quote['list_price'],
+            'credit_amount' => $quote['credit_amount'],
+            'credit_description_snapshot' => $quote['credit_description'],
             'status' => 'pending',
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -92,6 +106,8 @@ class InvoiceService
                 'plan_name_snapshot' => $invoice->plan_name_snapshot,
                 'billing_period_snapshot' => $invoice->billing_period_snapshot,
                 'amount' => $invoice->amount,
+                'list_price' => $invoice->list_price_snapshot,
+                'credit_amount' => $invoice->credit_amount,
             ],
         );
 
@@ -117,7 +133,10 @@ class InvoiceService
     }
 
     /**
-     * Format nomor: `INV-{YYYYMM}-{10 karakter base32 ULID}`.
+     * Format nomor: `FC_INV_{YYYYMM}_{10 karakter base32 ULID}`, awalan
+     * dari `Invoice::NUMBER_PREFIX`. Semua karakternya (huruf, angka,
+     * garis bawah) diterima `order_id` Midtrans, dan panjangnya 24, jauh
+     * di bawah batas 50. Nomor lama `INV-{YYYYMM}-…` tidak diubah.
      *
      * Dapat dibaca manusia (bulan terbitnya langsung terlihat saat
      * dukungan membaca keluhan) tapi TIDAK berurutan — nomor berurutan
@@ -152,7 +171,7 @@ class InvoiceService
 
     private function nextNumber(): string
     {
-        return 'INV-'.now()->format('Ym').'-'.substr((string) Str::ulid(), -10);
+        return Invoice::NUMBER_PREFIX.now()->format('Ym').'_'.substr((string) Str::ulid(), -10);
     }
 
     private function isUniqueViolation(QueryException $e): bool

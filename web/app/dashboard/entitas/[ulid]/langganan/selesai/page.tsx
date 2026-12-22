@@ -34,7 +34,12 @@ async function CheckoutDoneContent({
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/langganan/selesai">, "params" | "searchParams">) {
   const { ulid } = await params;
   const sp = await searchParams;
-  const invoiceUlid = typeof sp.invoice === "string" ? sp.invoice : undefined;
+  // Halaman ini juga `callbacks.finish` Snap (`MidtransSnapService::finishUrl`),
+  // dan Midtrans menempelkan `?order_id=…&status_code=…` ke URL itu. URL-nya
+  // sudah punya `?invoice=`, jadi kalau tempelan itu memakai `?` lagi,
+  // `invoice` terbaca "ULID?order_id=…". Potong di `?` pertama: ULID tidak
+  // pernah memuatnya.
+  const invoiceUlid = typeof sp.invoice === "string" ? sp.invoice.split("?")[0] || undefined : undefined;
   if (!invoiceUlid) notFound();
 
   // `getEntity` tetap dipanggil walau hasilnya tidak dipakai: ia gerbang akses

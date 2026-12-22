@@ -200,6 +200,11 @@ class ExpireSubscriptions extends Command
         $subscription->forceFill([
             'plan_id' => $scheduledPlan->id,
             'scheduled_plan_id' => null,
+            // Periode ini tidak dibayar invoice mana pun. Membiarkan
+            // invoice lama tercatat membuat upgrade berikutnya diberi
+            // kredit dari nominal paket mahal yang periodenya sudah habis
+            // (`CheckoutQuoteService`). NULL = kredit 0.
+            'source_invoice_id' => null,
             'status' => 'active',
             'started_at' => $startedAt,
             'ends_at' => $endsAt,

@@ -538,13 +538,36 @@ export type Invoice = {
   number: string;
   plan_name: string;
   billing_period: BillingPeriod;
+  /** Yang ditagih dan dibayar (sesudah kredit). */
   amount: number;
+  /** Harga normal paket; `null` pada invoice lama tanpa rincian. */
+  list_price: number | null;
+  /** Kredit sisa paket lama (upgrade prorata); 0 kalau tidak ada. */
+  credit_amount: number;
+  credit_description: string | null;
   status: InvoiceStatus;
   period_start: string;
   period_end: string;
   issued_at: string;
   due_at: string;
   paid_at: string | null;
+};
+
+/**
+ * GET /api/entities/{ulid}/checkout-quotes — harga, kredit upgrade prorata,
+ * dan yang harus dibayar per paket x periode. Angka dan flag jadi dari
+ * `CheckoutQuoteService`, rumus yang sama dengan yang menagih; web tidak
+ * menghitung ulang.
+ */
+export type CheckoutQuote = {
+  plan: { id: string; slug: string; name: string };
+  billing_period: BillingPeriod;
+  list_price: number;
+  credit_amount: number;
+  credit_description: string | null;
+  amount_due: number;
+  is_upgrade: boolean;
+  available: boolean;
 };
 
 /** Balasan 201 `POST /api/entities/{ulid}/checkout` (docs/api-contract.md §6). */

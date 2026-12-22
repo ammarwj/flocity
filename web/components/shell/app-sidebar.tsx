@@ -75,6 +75,8 @@ const adminGroups: NavGroup[] = [
     items: [
       { href: "/admin/paket", label: "Paket", icon: LayersIcon },
       { href: "/admin/iklan", label: "Iklan", icon: MegaphoneIcon },
+      { href: "/admin/transaksi", label: "Transaksi", icon: ReceiptIcon },
+      { href: "/admin/pengaturan", label: "Setelan pembayaran", icon: CreditCardIcon },
     ],
   },
   {

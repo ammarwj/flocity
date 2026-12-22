@@ -47,10 +47,11 @@ class SubscriptionActivationService
             $billingPeriod = $invoice->billing_period_snapshot;
 
             // Periode baru dihitung dari TANGGAL BAYAR, bukan dari
-            // `ends_at` lama — keputusan user 2026-12-09 poin 3:
-            // upgrade tanpa proration, sisa periode lama hangus. Itu
-            // disengaja, dan halaman checkout Tahap 8 WAJIB
-            // mengatakannya sebelum user membayar.
+            // `ends_at` lama (keputusan user 2026-12-09 poin 3, dikukuhkan
+            // 2026-12-23). Sisa periode lama tidak dibawa ke sini: untuk
+            // upgrade ia sudah jadi potongan harga di invoice
+            // (`CheckoutQuoteService`), jadi membawanya lagi berarti
+            // menghitungnya dua kali.
             $startedAt = now();
             $endsAt = $billingPeriod === 'yearly'
                 ? $startedAt->copy()->addYear()
@@ -65,6 +66,8 @@ class SubscriptionActivationService
                     'started_at' => $startedAt,
                     'ends_at' => $endsAt,
                     'cancelled_at' => null,
+                    // Dasar kredit upgrade berikutnya: nominal invoice INI.
+                    'source_invoice_id' => $invoice->id,
                     /*
                      * Downgrade terjadwal DIBERSIHKAN saat pembayaran
                      * baru masuk. Tanpa ini, pelanggan yang menjadwalkan

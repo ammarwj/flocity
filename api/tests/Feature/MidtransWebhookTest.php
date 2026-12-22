@@ -389,6 +389,32 @@ class MidtransWebhookTest extends TestCase
     }
 
     /**
+     * Awalan nomor pindah dari `INV-` ke `FC_INV_` (merchant dipakai
+     * bersama flo-event). Pembanding: invoice LAMA berawalan `INV-` yang
+     * masih pending saat rilis tetap harus lunas lewat webhook, sama
+     * seperti invoice baru. Kalau suatu hari webhook menyaring awalan,
+     * test ini yang merah, bukan pembeli yang uangnya tertahan.
+     */
+    public function test_legacy_inv_number_and_new_fc_inv_number_both_settle(): void
+    {
+        [$legacy, , $legacyEntity] = $this->pendingInvoice();
+        $legacy->update(['number' => 'INV-202612-LEGACY0001']);
+        Payment::where('invoice_id', $legacy->id)->update(['gateway_order_id' => 'INV-202612-LEGACY0001']);
+
+        [$current, , $currentEntity] = $this->pendingInvoice();
+        $current->update(['number' => Invoice::NUMBER_PREFIX.'202612_CURRENT001']);
+        Payment::where('invoice_id', $current->id)->update(['gateway_order_id' => $current->number]);
+
+        $this->notify($this->payload($legacy->number, 'settlement', $legacy->amount))->assertOk();
+        $this->notify($this->payload($current->number, 'settlement', $current->amount))->assertOk();
+
+        $this->assertSame('paid', $legacy->fresh()->status);
+        $this->assertSame('paid', $current->fresh()->status);
+        $this->assertSame(1, Subscription::where('entity_id', $legacyEntity->id)->count());
+        $this->assertSame(1, Subscription::where('entity_id', $currentEntity->id)->count());
+    }
+
+    /**
      * `capture` + `fraud_status = 'challenge'` → TIDAK aktif, menunggu.
      * Menguji `settlement` saja akan hijau walau pemetaan statusnya
      * `else { activate(); }`.

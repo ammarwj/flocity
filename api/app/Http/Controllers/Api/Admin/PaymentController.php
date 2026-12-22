@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\PaymentAdminResource;
 use App\Http\Resources\InvoiceResource;
+use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Support\QueryParam;
@@ -45,10 +46,26 @@ class PaymentController extends Controller
     {
         $this->authorizeView($request);
 
-        $query = Payment::query()->with('invoice')->orderByDesc('created_at');
+        $query = Payment::query()->with('invoice.entity')->orderByDesc('created_at');
 
         if ($status = QueryParam::string($request, 'status')) {
             $query->where('status', $status);
+        }
+
+        /*
+         * `?q=` mencocokkan identifier yang staf salin dari dashboard
+         * Midtrans: order id (`FC_INV_…`, sama dengan nomor invoice) atau
+         * transaction id. Cocok sebagian untuk order id supaya potongan
+         * nomor cukup; transaction id hanya persis, karena UUID yang
+         * terpotong tidak pernah dicari orang. Tidak mencari nama
+         * entitas: halaman ini menyelidiki transaksi, bukan direktori.
+         */
+        if ($q = QueryParam::string($request, 'q')) {
+            $q = trim($q);
+            $query->where(function ($where) use ($q) {
+                $where->where('gateway_order_id', 'ilike', '%'.addcslashes($q, '%_\\').'%')
+                    ->orWhere('gateway_transaction_id', $q);
+            });
         }
 
         return PaymentAdminResource::collection($query->paginate(20));
@@ -66,10 +83,38 @@ class PaymentController extends Controller
     {
         $this->authorizeView($request);
 
-        $invoice = Invoice::where('ulid', $ulid)->with('payments')->firstOrFail();
+        $invoice = Invoice::where('ulid', $ulid)
+            ->with(['entity', 'payments' => fn ($q) => $q->orderByDesc('created_at')])
+            ->firstOrFail();
 
         $data = (new InvoiceResource($invoice))->toArray($request);
+        $data['entity'] = PaymentAdminResource::entitySummary($invoice);
         $data['payments'] = PaymentAdminResource::collection($invoice->payments)->toArray($request);
+
+        /*
+         * Riwayat kejadian tagihan ini dari `audit_logs`: diterbitkan,
+         * lalu tiap notifikasi Midtrans yang diproses. Bentuknya DIPILIH,
+         * bukan `changes` mentah: `invoice.issued` menyimpan `entity_id`
+         * internal, dan isi `payment_webhooks` (payload, signature) tetap
+         * tidak pernah keluar (docs/api-contract.md §5).
+         */
+        $data['history'] = AuditLog::query()
+            ->where('subject_type', 'invoice')
+            ->where('subject_id', $invoice->id)
+            ->with('actor')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (AuditLog $log) => [
+                'action' => $log->action,
+                'actor' => $log->actor?->name,
+                'actor_type' => $log->actor_type,
+                'transaction_status' => $log->changes['transaction_status'] ?? null,
+                'fraud_status' => $log->changes['fraud_status'] ?? null,
+                'rejected_reason' => $log->changes['rejected_reason'] ?? null,
+                'created_at' => $log->created_at,
+            ])
+            ->all();
 
         return response()->json(['data' => $data]);
     }

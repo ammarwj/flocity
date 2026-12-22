@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { InvoiceStatusBadge } from "@/components/dashboard/invoice-status-badge";
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
 import { getEntity } from "@/lib/api/entities";
 import { listEntityInvoices } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
-import type { Invoice, InvoiceStatus } from "@/lib/api/types";
+import type { Invoice } from "@/lib/api/types";
 
 export const metadata: Metadata = { title: "Tagihan" };
 
@@ -97,11 +97,4 @@ async function EntityInvoicesContent({
       )}
     </div>
   );
-}
-
-function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
-  if (status === "paid") return <Badge variant="ok">Lunas</Badge>;
-  if (status === "pending") return <Badge variant="outline">Menunggu</Badge>;
-  if (status === "refunded") return <Badge variant="outline">Dikembalikan</Badge>;
-  return <Badge variant="outline">{status === "expired" ? "Kedaluwarsa" : "Gagal"}</Badge>;
 }

@@ -25,6 +25,15 @@ class Invoice extends Model
 {
     use HasFactory, HasUlid;
 
+    /**
+     * Awalan nomor invoice, yang juga menjadi `order_id` Midtrans. "FC"
+     * menandai asal Flocity: akun merchant Midtrans dipakai bersama
+     * flo-event (CLAUDE.md "Pembayaran"), dan awalan `INV` saja bisa
+     * bertabrakan dengan nomor milik flo-event. Invoice lama berawalan
+     * `INV-` tetap sah; webhook mencocokkan nomor persis, bukan awalan.
+     */
+    public const NUMBER_PREFIX = 'FC_INV_';
+
     protected $fillable = [
         'ulid',
         'number',
@@ -34,6 +43,9 @@ class Invoice extends Model
         'plan_name_snapshot',
         'billing_period_snapshot',
         'amount',
+        'list_price_snapshot',
+        'credit_amount',
+        'credit_description_snapshot',
         'status',
         'period_start',
         'period_end',
@@ -46,6 +58,8 @@ class Invoice extends Model
     {
         return [
             'amount' => 'integer',
+            'list_price_snapshot' => 'integer',
+            'credit_amount' => 'integer',
             'period_start' => 'datetime',
             'period_end' => 'datetime',
             'issued_at' => 'datetime',

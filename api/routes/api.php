@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
 use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Api\Admin\PaymentSettingsController as AdminPaymentSettingsController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Api\Admin\PublicServiceCategoryController as AdminPublicServiceCategoryController;
 use App\Http\Controllers\Api\Admin\PublicServiceController as AdminPublicServiceController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CheckoutQuoteController;
 use App\Http\Controllers\Api\DirectoryController;
 use App\Http\Controllers\Api\EntityAnalyticsController;
 use App\Http\Controllers\Api\EntityArticleController;
@@ -377,6 +379,13 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
         ->middleware('throttle:subscription-write');
 
     /*
+     * Harga, kredit upgrade prorata, dan yang harus dibayar per paket x
+     * periode (keputusan user 2026-12-23). Gate sama dengan `/checkout`.
+     * Hanya baca, tidak di-throttle.
+     */
+    Route::get('/checkout-quotes', [CheckoutQuoteController::class, 'index']);
+
+    /*
      * Phase 2 Tahap 5 — lihat & jadwalkan/batalkan penurunan paket.
      * Gate sama dengan `/checkout`: `SubscriptionPolicy::subscribe()`.
      *
@@ -529,6 +538,14 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
      */
     Route::get('/payments', [AdminPaymentController::class, 'index']);
     Route::get('/payments/invoices/{ulid}', [AdminPaymentController::class, 'showInvoice']);
+
+    /*
+     * Setelan pembayaran tanpa deploy (finish URL Snap). Super admin
+     * saja, dicek di controller; lihat docblock
+     * `Admin\PaymentSettingsController`.
+     */
+    Route::get('/settings/payment', [AdminPaymentSettingsController::class, 'show']);
+    Route::put('/settings/payment', [AdminPaymentSettingsController::class, 'update']);
 
     /*
      * Phase 3 Tahap 3 (docs/phase3-progress.md) — admin CRUD layanan

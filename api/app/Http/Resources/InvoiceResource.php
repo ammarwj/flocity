@@ -34,6 +34,11 @@ class InvoiceResource extends JsonResource
             'plan_name' => $this->plan_name_snapshot,
             'billing_period' => $this->billing_period_snapshot,
             'amount' => $this->amount,
+            // Rincian upgrade prorata (2026-12-23). `list_price` NULL pada
+            // invoice lama = tanpa rincian; `amount` tetap yang dibayar.
+            'list_price' => $this->list_price_snapshot,
+            'credit_amount' => (int) $this->credit_amount,
+            'credit_description' => $this->credit_description_snapshot,
             'status' => $this->status,
             'period_start' => $this->period_start,
             'period_end' => $this->period_end,

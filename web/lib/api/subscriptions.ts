@@ -4,6 +4,7 @@ import { apiFetchAuthed } from "@/lib/api/authed-client";
 import type {
   ApiCollection,
   ApiResource,
+  CheckoutQuote,
   EntitySubscription,
   Invoice,
   SubscriptionHistoryEntry,
@@ -20,6 +21,12 @@ export async function getEntitySubscription(ulid: string): Promise<EntitySubscri
   const res = await apiFetchAuthed<ApiResource<EntitySubscription>>(
     `/api/entities/${ulid}/subscription`
   );
+  return res.data;
+}
+
+/** Harga, kredit upgrade prorata, dan yang harus dibayar per paket x periode. */
+export async function getCheckoutQuotes(ulid: string): Promise<CheckoutQuote[]> {
+  const res = await apiFetchAuthed<{ data: CheckoutQuote[] }>(`/api/entities/${ulid}/checkout-quotes`);
   return res.data;
 }
 

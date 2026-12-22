@@ -230,7 +230,7 @@ Balasan **201**:
   "redirect_url": "https://app.sandbox.midtrans.com/snap/v2/vtweb/…",
   "invoice": {
     "id": "01J…",
-    "number": "INV-202612-0A1B2C3D4E",
+    "number": "FC_INV_202612_0A1B2C3D4E",
     "plan_name": "Paket Lanjutan",
     "billing_period": "monthly",
     "amount": 50000,

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Invoice;
+use App\Support\MidtransFinishUrl;
 use Midtrans\Config as MidtransConfig;
 use Midtrans\Snap;
 
@@ -52,6 +53,28 @@ class MidtransSnapService
      */
     public function token(Invoice $invoice): array
     {
+        $this->routeNotificationsHere();
+
+        $response = Snap::createTransaction($this->params($invoice));
+
+        return [
+            'snap_token' => (string) $response->token,
+            'redirect_url' => (string) $response->redirect_url,
+        ];
+    }
+
+    /**
+     * Body request Snap untuk satu invoice. Publik supaya bisa diuji tanpa
+     * mengetuk Midtrans: `Snap::createTransaction()` static dan tidak bisa
+     * di-mock, jadi isi yang dikirim diuji di sini.
+     *
+     * `callbacks.finish` WAJIB selalu ada; alasan dan sumber nilainya
+     * (default kode atau setelan super admin) ada di `MidtransFinishUrl`.
+     *
+     * @return array<string, mixed>
+     */
+    public function params(Invoice $invoice): array
+    {
         $params = [
             'transaction_details' => [
                 'order_id' => $invoice->number,
@@ -61,6 +84,9 @@ class MidtransSnapService
                 'expiry_duration' => (int) config('midtrans.payment_expiry_duration', 24),
                 'unit' => (string) config('midtrans.payment_expiry_unit', 'hour'),
             ],
+            'callbacks' => [
+                'finish' => $this->finishUrl($invoice),
+            ],
         ];
 
         $enabledPayments = (array) config('midtrans.enabled_payments', []);
@@ -69,11 +95,30 @@ class MidtransSnapService
             $params['enabled_payments'] = $enabledPayments;
         }
 
-        $response = Snap::createTransaction($params);
+        return $params;
+    }
 
-        return [
-            'snap_token' => (string) $response->token,
-            'redirect_url' => (string) $response->redirect_url,
-        ];
+    public function finishUrl(Invoice $invoice): string
+    {
+        return MidtransFinishUrl::for($invoice);
+    }
+
+    /**
+     * Pasang `X-Override-Notification` untuk request berikutnya, lihat
+     * `config/midtrans.php` `notification_url` untuk alasannya.
+     *
+     * `$curlOptions` DIKOSONGKAN dulu, dan itu load-bearing: SDK
+     * (`ApiRequestor`, v2.6) MENAMBAHKAN header override ke static
+     * `Config::$curlOptions` di tiap request tanpa pernah membuangnya.
+     * Di proses yang hidup lama (queue worker, test suite) header-nya
+     * menumpuk satu per transaksi. Tidak ada yang lain di aplikasi ini
+     * yang memakai `$curlOptions`, jadi mengosongkannya tidak membuang apa
+     * pun.
+     */
+    private function routeNotificationsHere(): void
+    {
+        MidtransConfig::$curlOptions = [];
+        MidtransConfig::$appendNotifUrl = null;
+        MidtransConfig::$overrideNotifUrl = (string) config('midtrans.notification_url');
     }
 }

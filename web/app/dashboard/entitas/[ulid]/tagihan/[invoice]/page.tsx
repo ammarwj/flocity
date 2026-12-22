@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
-import { Badge } from "@/components/ui/badge";
+import { InvoiceStatusBadge } from "@/components/dashboard/invoice-status-badge";
 import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
-import type { InvoiceStatus } from "@/lib/api/types";
 
 export const metadata: Metadata = { title: "Detail Tagihan" };
 
@@ -56,6 +55,12 @@ async function InvoiceDetailContent({
             label="Periode"
             value={invoice.billing_period === "yearly" ? "Tahunan" : "Bulanan"}
           />
+          {invoice.credit_amount > 0 && invoice.list_price !== null && (
+            <>
+              <Row label="Harga paket" value={formatRupiah(invoice.list_price)} />
+              <Row label="Kredit sisa paket" value={`\u2212${formatRupiah(invoice.credit_amount)}`} />
+            </>
+          )}
           <Row label="Jumlah" value={formatRupiah(invoice.amount)} emphasize />
           <Row label="Masa berlaku" value={`${formatTanggal(invoice.period_start)} – ${formatTanggal(invoice.period_end)}`} />
           <Row label="Diterbitkan" value={formatTanggal(invoice.issued_at)} />
@@ -82,11 +87,4 @@ function Row({ label, value, emphasize = false }: { label: string; value: string
       <dd className={emphasize ? "font-semibold text-fc-ink" : "text-fc-ink-soft"}>{value}</dd>
     </div>
   );
-}
-
-function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
-  if (status === "paid") return <Badge variant="ok">Lunas</Badge>;
-  if (status === "pending") return <Badge variant="outline">Menunggu</Badge>;
-  if (status === "refunded") return <Badge variant="outline">Dikembalikan</Badge>;
-  return <Badge variant="outline">{status === "expired" ? "Kedaluwarsa" : "Gagal"}</Badge>;
 }

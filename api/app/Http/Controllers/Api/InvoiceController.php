@@ -100,13 +100,40 @@ class InvoiceController extends Controller
             'refunded' => 'Dikembalikan',
         ];
 
+        /*
+         * Hanya `payment_type` dari baris `payments` yang lunas, dipetakan
+         * ke nama yang dikenali pembeli. `raw_response` (nomor VA, dsb.)
+         * sengaja tidak dibaca, lihat docblock di atas.
+         */
+        $paymentTypeLabels = [
+            'bank_transfer' => 'Transfer bank (virtual account)',
+            'echannel' => 'Mandiri Bill Payment',
+            'permata' => 'Transfer bank (virtual account)',
+            'qris' => 'QRIS',
+            'gopay' => 'GoPay',
+            'shopeepay' => 'ShopeePay',
+            'credit_card' => 'Kartu kredit',
+        ];
+        $paidType = $invoice->status === 'paid'
+            ? $invoice->payments()->where('status', 'paid')->latest('paid_at')->value('payment_type')
+            : null;
+
         $bytes = Pdf::setOption(['defaultFont' => 'DejaVu Sans'])
             ->loadView('pdf.invoice', [
                 'invoice' => $invoice,
                 'statusLabel' => $statusLabels[$invoice->status] ?? $invoice->status,
+                'billingPeriodLabel' => $invoice->billing_period_snapshot === 'yearly' ? 'tahunan' : 'bulanan',
+                'paymentMethodLabel' => $paidType ? ($paymentTypeLabels[$paidType] ?? 'Pembayaran online') : null,
+                'paidAtShort' => $invoice->paid_at?->locale('id')->translatedFormat('d M Y'),
+                'periodStartShort' => $invoice->period_start?->locale('id')->translatedFormat('d M Y'),
+                'periodEndShort' => $invoice->period_end?->locale('id')->translatedFormat('d M Y'),
                 'amountFormatted' => 'Rp'.number_format((float) $invoice->amount, 0, ',', '.'),
-                'periodStartFormatted' => $invoice->period_start?->locale('id')->translatedFormat('d F Y'),
-                'periodEndFormatted' => $invoice->period_end?->locale('id')->translatedFormat('d F Y'),
+                'listPriceFormatted' => $invoice->credit_amount > 0 && $invoice->list_price_snapshot !== null
+                    ? 'Rp'.number_format((float) $invoice->list_price_snapshot, 0, ',', '.')
+                    : null,
+                'creditFormatted' => $invoice->credit_amount > 0
+                    ? '-Rp'.number_format((float) $invoice->credit_amount, 0, ',', '.')
+                    : null,
                 'issuedAtFormatted' => $invoice->issued_at?->locale('id')->translatedFormat('d F Y'),
                 'dueAtFormatted' => $invoice->due_at?->locale('id')->translatedFormat('d F Y'),
                 'paidAtFormatted' => $invoice->paid_at?->locale('id')->translatedFormat('d F Y'),

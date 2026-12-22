@@ -46,4 +46,24 @@ return [
     'payment_expiry_duration' => (int) env('MIDTRANS_PAYMENT_EXPIRY_DURATION', 24),
     'payment_expiry_unit' => env('MIDTRANS_PAYMENT_EXPIRY_UNIT', 'hour'),
 
+    /*
+     * Tujuan notifikasi Midtrans untuk SETIAP transaksi Flocity, dikirim
+     * sebagai header `X-Override-Notification` oleh `MidtransSnapService`.
+     *
+     * Akun merchant ini DIPAKAI BERSAMA flo-event (PT Flobamora
+     * Technology), dan Payment Notification URL di dashboard Midtrans
+     * menunjuk ke webhook flo-event. Tanpa header ini notifikasi
+     * pembayaran Flocity mendarat di sana, dijawab 404 karena order id-nya
+     * tidak dikenal, dicoba ulang beberapa kali lalu ditinggalkan, dan
+     * invoice di sini tetap `pending` selamanya tanpa satu pun error.
+     * Karena itu nilainya TIDAK PERNAH kosong: default-nya diturunkan dari
+     * APP_URL, dan env hanya untuk menimpanya (mis. URL tunnel saat
+     * mencoba sandbox dari laptop).
+     *
+     * Override, bukan append: append tetap mengirim salinan ke URL
+     * dashboard, alias ke flo-event.
+     */
+    'notification_url' => env('MIDTRANS_NOTIFICATION_URL')
+        ?: rtrim((string) env('APP_URL', 'http://localhost:8000'), '/').'/api/webhooks/midtrans',
+
 ];

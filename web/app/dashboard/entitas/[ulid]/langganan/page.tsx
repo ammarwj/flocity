@@ -5,9 +5,9 @@ import { SubscriptionStatusCard } from "@/components/dashboard/subscription-stat
 import { DowngradePicker } from "@/components/dashboard/downgrade-picker";
 import { UpgradePicker } from "@/components/dashboard/upgrade-picker";
 import { getEntity } from "@/lib/api/entities";
-import { getEntitySubscription, getSubscriptionHistory } from "@/lib/api/subscriptions";
+import { getCheckoutQuotes, getEntitySubscription, getSubscriptionHistory } from "@/lib/api/subscriptions";
 import { getPublicPlans } from "@/lib/api/plans";
-import { formatTanggal } from "@/lib/utils";
+import { formatRupiah, formatTanggal } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Langganan" };
 
@@ -30,11 +30,12 @@ async function EntitySubscriptionContent({
   params,
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/langganan">, "params">) {
   const { ulid } = await params;
-  const [entity, subscription, history, plans] = await Promise.all([
+  const [entity, subscription, history, plans, quotes] = await Promise.all([
     getEntity(ulid),
     getEntitySubscription(ulid),
     getSubscriptionHistory(ulid),
     getPublicPlans(),
+    getCheckoutQuotes(ulid),
   ]);
 
   // Hanya paket berbayar AKTIF dengan harga lebih rendah dari paket saat
@@ -45,9 +46,11 @@ async function EntitySubscriptionContent({
   const downgradeCandidates = currentPlan
     ? plans.filter((plan) => plan.price_monthly < currentPlan.price_monthly)
     : [];
-  const upgradeCandidates = currentPlan
-    ? plans.filter((plan) => plan.price_monthly > currentPlan.price_monthly)
-    : plans.filter((plan) => plan.price_monthly > 0);
+  // Upgrade: dipilih SERVER (`is_upgrade`), lengkap dengan kredit prorata.
+  // Kredit sama untuk semua pilihan upgrade (sisa nilai paket sekarang),
+  // jadi cukup dibaca dari satu baris.
+  const upgradeQuotes = quotes.filter((quote) => quote.is_upgrade);
+  const credit = upgradeQuotes.find((quote) => quote.credit_amount > 0);
 
   return (
     <div className="fc-page">
@@ -76,15 +79,22 @@ async function EntitySubscriptionContent({
         </div>
       </div>
 
-      {upgradeCandidates.length > 0 && (
+      {upgradeQuotes.length > 0 && (
         <div className="mt-7 rounded-card bg-fc-surface p-6 shadow-fc-card">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Tingkatkan paket</h2>
-          <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-            Harga penuh berlaku langsung, periode baru dimulai dari tanggal bayar. Rinciannya
-            tampil lagi sebelum Anda membayar.
+          <p className="mt-1.5 max-w-[70ch] text-fc-body-sm text-fc-muted">
+            {credit ? (
+              <>
+                Sisa nilai paket {subscription.plan.name} Anda,{" "}
+                <span className="font-medium text-fc-ink">{formatRupiah(credit.credit_amount)}</span>, sudah
+                dipotong dari harga di tombol. Paket baru berlaku penuh mulai tanggal bayar.
+              </>
+            ) : (
+              <>Paket baru berlaku penuh mulai tanggal bayar. Rinciannya tampil lagi sebelum Anda membayar.</>
+            )}
           </p>
           <div className="mt-4">
-            <UpgradePicker entityUlid={entity.id} candidatePlans={upgradeCandidates} />
+            <UpgradePicker entityUlid={entity.id} quotes={upgradeQuotes} />
           </div>
         </div>
       )}

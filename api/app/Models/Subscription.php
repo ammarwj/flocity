@@ -25,6 +25,7 @@ class Subscription extends Model
         'entity_id',
         'plan_id',
         'scheduled_plan_id',
+        'source_invoice_id',
         'status',
         'billing_period',
         'started_at',
@@ -54,5 +55,11 @@ class Subscription extends Model
     public function scheduledPlan(): BelongsTo
     {
         return $this->belongsTo(Plan::class, 'scheduled_plan_id');
+    }
+
+    /** Invoice yang membayar periode berjalan; dasar kredit upgrade prorata. */
+    public function sourceInvoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'source_invoice_id');
     }
 }

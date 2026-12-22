@@ -18,6 +18,8 @@ import type {
   AdminUser,
   AdminVerification,
   AuditLogEntry,
+  AdminInvoiceDetail,
+  AdminPayment,
   FeatureType,
   PlatformRoleSlug,
   PublicServiceReportStatus,
@@ -537,4 +539,56 @@ export async function updateAdminFaq(ulid: string, input: AdminFaqInput): Promis
 
 export async function deleteAdminFaq(ulid: string): Promise<void> {
   await apiFetchAuthed<void>(`/api/admin/faqs/${ulid}`, { method: "DELETE" });
+}
+
+// --- Setelan pembayaran (finish URL Snap) --------------------------------
+//
+// Super admin SAJA (dicek di `Admin\PaymentSettingsController`, bukan
+// izin yang bisa diberikan). `finish_url` null = ikut default kode;
+// `effective_finish_url` adalah yang benar-benar dikirim ke Midtrans, dan
+// halaman membaca itu alih-alih menyusunnya sendiri.
+
+export type AdminPaymentSettings = {
+  finish_url: string | null;
+  default_finish_url: string;
+  effective_finish_url: string;
+  placeholders: string[];
+  allowed_hosts: string[];
+};
+
+// --- Transaksi -------------------------------------------------------------
+
+/** `q`: order id (cocok sebagian) atau transaction id Midtrans (persis). */
+export async function listAdminPayments(params: {
+  status?: string;
+  q?: string;
+  page?: number;
+} = {}): Promise<AdminCollection<AdminPayment>> {
+  return apiFetchAuthed<AdminCollection<AdminPayment>>(
+    `/api/admin/payments${buildQuery({
+      status: params.status,
+      q: params.q,
+      page: params.page ? String(params.page) : undefined,
+    })}`
+  );
+}
+
+export async function getAdminInvoiceDetail(ulid: string): Promise<AdminInvoiceDetail> {
+  const res = await apiFetchAuthed<ApiResource<AdminInvoiceDetail>>(
+    `/api/admin/payments/invoices/${encodeURIComponent(ulid)}`
+  );
+  return res.data;
+}
+
+export async function getAdminPaymentSettings(): Promise<AdminPaymentSettings> {
+  const res = await apiFetchAuthed<ApiResource<AdminPaymentSettings>>("/api/admin/settings/payment");
+  return res.data;
+}
+
+export async function updateAdminPaymentSettings(finishUrl: string | null): Promise<AdminPaymentSettings> {
+  const res = await apiFetchAuthed<ApiResource<AdminPaymentSettings>>("/api/admin/settings/payment", {
+    method: "PUT",
+    body: { finish_url: finishUrl },
+  });
+  return res.data;
 }

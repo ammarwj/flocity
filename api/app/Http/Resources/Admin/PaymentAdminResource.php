@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\InvoiceResource;
+use App\Models\Invoice;
 use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -41,6 +42,27 @@ class PaymentAdminResource extends JsonResource
             'paid_at' => $this->paid_at,
             'created_at' => $this->created_at,
             'invoice' => $this->whenLoaded('invoice', fn () => new InvoiceResource($this->invoice)),
+            'entity' => $this->whenLoaded(
+                'invoice',
+                fn () => $this->invoice?->relationLoaded('entity') ? self::entitySummary($this->invoice) : null,
+            ),
         ];
+    }
+
+    /**
+     * Entitas pemilik tagihan, cukup untuk mengenali dan membukanya di
+     * admin: `ulid` (bukan PK) + nama + slug. Tidak ada kontak pemilik.
+     *
+     * @return array{id: string, name: string, slug: string}|null
+     */
+    public static function entitySummary(?Invoice $invoice): ?array
+    {
+        $entity = $invoice?->entity;
+
+        return $entity ? [
+            'id' => $entity->ulid,
+            'name' => $entity->name,
+            'slug' => $entity->slug,
+        ] : null;
     }
 }

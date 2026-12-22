@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DiscountCode;
 use App\Models\Entity;
 use App\Models\Invoice;
 use App\Models\Plan;
@@ -22,8 +23,8 @@ use App\Models\Subscription;
  *    harga paket hari ini: perubahan harga oleh admin tidak boleh
  *    mengubah nilai yang sudah dibayar pembeli.
  * 2. Kredit >= harga tujuan: kombinasi itu TIDAK ditawarkan
- *    (`available = false`, checkout 422). Tidak ada saldo, tidak ada
- *    aktivasi tanpa pembayaran: paket tetap aktif hanya karena webhook.
+ *    (`available = false`, checkout 422). Tidak ada saldo: kredit saja
+ *    tidak pernah menghasilkan tagihan Rp0.
  * 3. Paket baru berlaku periode penuh sejak tanggal bayar; itu tetap
  *    tugas `SubscriptionActivationService`, file ini tidak menyentuhnya.
  *
@@ -35,26 +36,38 @@ use App\Models\Subscription;
  *
  * Pembulatan ke bawah ke rupiah penuh: selisih di bawah Rp1 tidak boleh
  * membuat kredit melebihi nilai yang benar-benar tersisa.
+ *
+ * Kode diskon (keputusan user 2026-12-23): potongan dihitung dari HARGA
+ * NORMAL (persen dibulatkan ke bawah, nominal apa adanya), lalu kredit
+ * dipotong. Potongan dibatasi sisa sesudah kredit, supaya rincian di
+ * invoice selalu pas: harga - kredit - diskon = yang dibayar. Aturan
+ * kredit di poin 2 TIDAK berubah oleh diskon: kombinasi yang tertutup
+ * kredit tetap tidak ditawarkan. Tagihan yang jadi Rp0 karena diskon
+ * (`requires_payment = false`) diselesaikan tanpa Midtrans oleh
+ * `ZeroAmountSettlementService`. Siapa yang boleh memakai kode dijawab
+ * `DiscountCodeResolver`, bukan di sini.
  */
 class CheckoutQuoteService
 {
     public const PERIODS = ['monthly', 'yearly'];
 
+    public function __construct(private readonly DiscountCodeResolver $discounts) {}
+
     /**
-     * @return array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, amount_due: int, is_upgrade: bool, available: bool}
+     * @return array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, discount_amount: int, discount_error: ?string, amount_due: int, is_upgrade: bool, available: bool, requires_payment: bool}
      */
-    public function quote(Entity $entity, Plan $plan, string $billingPeriod): array
+    public function quote(Entity $entity, Plan $plan, string $billingPeriod, ?DiscountCode $discount = null): array
     {
-        return $this->build($plan, $billingPeriod, $this->currentSubscription($entity));
+        return $this->build($plan, $billingPeriod, $this->currentSubscription($entity), $discount);
     }
 
     /**
      * Semua kombinasi paket aktif berbayar x periode berharga, untuk
      * halaman langganan dan checkout.
      *
-     * @return list<array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, amount_due: int, is_upgrade: bool, available: bool}>
+     * @return list<array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, discount_amount: int, discount_error: ?string, amount_due: int, is_upgrade: bool, available: bool, requires_payment: bool}>
      */
-    public function quotesFor(Entity $entity): array
+    public function quotesFor(Entity $entity, ?DiscountCode $discount = null): array
     {
         $subscription = $this->currentSubscription($entity);
 
@@ -62,7 +75,7 @@ class CheckoutQuoteService
         foreach (Plan::active()->orderBy('sort_order')->orderBy('id')->get() as $plan) {
             foreach (self::PERIODS as $period) {
                 if ($plan->priceFor($period) > 0) {
-                    $quotes[] = $this->build($plan, $period, $subscription);
+                    $quotes[] = $this->build($plan, $period, $subscription, $discount);
                 }
             }
         }
@@ -79,15 +92,22 @@ class CheckoutQuoteService
     }
 
     /**
-     * @return array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, amount_due: int, is_upgrade: bool, available: bool}
+     * @return array{plan: Plan, billing_period: string, list_price: int, credit_amount: int, credit_description: ?string, discount_amount: int, discount_error: ?string, amount_due: int, is_upgrade: bool, available: bool, requires_payment: bool}
      */
-    private function build(Plan $plan, string $billingPeriod, ?Subscription $subscription): array
+    private function build(Plan $plan, string $billingPeriod, ?Subscription $subscription, ?DiscountCode $discount): array
     {
         $listPrice = $plan->priceFor($billingPeriod);
         $isUpgrade = $this->isUpgrade($plan, $subscription);
 
         [$credit, $description] = $isUpgrade ? $this->credit($subscription) : [0, null];
-        $amountDue = $listPrice - $credit;
+        $afterCredit = $listPrice - $credit;
+        $available = $listPrice > 0 && $afterCredit > 0;
+
+        [$discountAmount, $discountError] = $discount !== null && $available
+            ? $this->discount($discount, $plan, $billingPeriod, $listPrice, $afterCredit)
+            : [0, null];
+
+        $amountDue = max(0, $afterCredit - $discountAmount);
 
         return [
             'plan' => $plan,
@@ -95,10 +115,35 @@ class CheckoutQuoteService
             'list_price' => $listPrice,
             'credit_amount' => $credit,
             'credit_description' => $description,
-            'amount_due' => max(0, $amountDue),
+            'discount_amount' => $discountAmount,
+            'discount_error' => $discountError,
+            'amount_due' => $amountDue,
             'is_upgrade' => $isUpgrade,
-            'available' => $listPrice > 0 && $amountDue > 0,
+            'available' => $available,
+            'requires_payment' => $amountDue > 0,
         ];
+    }
+
+    /**
+     * @return array{0: int, 1: ?string}
+     */
+    private function discount(DiscountCode $discount, Plan $plan, string $billingPeriod, int $listPrice, int $afterCredit): array
+    {
+        $reason = $this->discounts->inapplicableReason($discount, $plan, $billingPeriod);
+        if ($reason !== null) {
+            return [0, $reason];
+        }
+
+        $raw = $discount->type === 'percent'
+            ? intdiv($listPrice * $discount->value, 100)
+            : $discount->value;
+
+        $amount = min($raw, $afterCredit);
+        if ($amount <= 0) {
+            return [0, 'Kode diskon ini tidak mengurangi harga paket tersebut.'];
+        }
+
+        return [$amount, null];
     }
 
     /**

@@ -40,6 +40,9 @@ class StoreCheckoutRequest extends FormRequest
                 Rule::exists('plans', 'ulid')->where('is_active', true),
             ],
             'billing_period' => ['required', 'string', 'in:monthly,yearly'],
+            // Kode diskon (2026-12-23). Hanya teks kode; nominal potongan
+            // tetap dihitung server dari baris `discount_codes`.
+            'discount_code' => ['nullable', 'string', 'max:64'],
         ];
     }
 

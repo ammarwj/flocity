@@ -37,6 +37,12 @@ declare global {
  * "pembayaran berhasil hanya karena webhook terverifikasi"). Yang
  * dilakukan di sini hanya navigasi ke halaman sukses, yang lalu
  * men-GET invoice dan menampilkan status SEBENARNYA dari server.
+ *
+ * Kode diskon (2026-12-23): `discountCode` diteruskan apa adanya; nominal
+ * potongan dihitung server. `requiresPayment = false` (dari quote server)
+ * berarti diskon menutup seluruh tagihan: tombol tidak menunggu `snap.js`,
+ * dan balasan `settled: true` langsung dibawa ke halaman selesai, yang
+ * membaca status invoice dari server seperti biasa.
  */
 export function SnapCheckoutButton({
   entityUlid,
@@ -44,12 +50,16 @@ export function SnapCheckoutButton({
   billingPeriod,
   label,
   variant = "accent",
+  discountCode = null,
+  requiresPayment = true,
 }: {
   entityUlid: string;
   planUlid: string;
   billingPeriod: BillingPeriod;
   label: string;
   variant?: "default" | "accent" | "outline";
+  discountCode?: string | null;
+  requiresPayment?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -58,8 +68,11 @@ export function SnapCheckoutButton({
   const snapUrl = process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL;
   const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
 
+  const doneUrl = (invoiceUlid: string) =>
+    `/dashboard/entitas/${entityUlid}/langganan/selesai?invoice=${invoiceUlid}`;
+
   async function handleClick() {
-    if (!window.snap) {
+    if (requiresPayment && !window.snap) {
       toast.error("Modul pembayaran belum siap. Coba beberapa saat lagi.");
       return;
     }
@@ -69,7 +82,11 @@ export function SnapCheckoutButton({
     const res = await fetch(`/api/entities/${entityUlid}/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan: planUlid, billing_period: billingPeriod }),
+      body: JSON.stringify({
+        plan: planUlid,
+        billing_period: billingPeriod,
+        ...(discountCode ? { discount_code: discountCode } : {}),
+      }),
     });
     const payload = await res.json();
     setPending(false);
@@ -79,14 +96,25 @@ export function SnapCheckoutButton({
       return;
     }
 
-    const { snap_token, invoice } = payload.data as CheckoutResult;
+    const result = payload.data as CheckoutResult;
+    const { invoice } = result;
 
-    window.snap.pay(snap_token, {
+    if (result.settled) {
+      router.push(doneUrl(invoice.id));
+      return;
+    }
+
+    if (!window.snap) {
+      toast.error("Modul pembayaran belum siap. Coba beberapa saat lagi.");
+      return;
+    }
+
+    window.snap.pay(result.snap_token, {
       onSuccess: () => {
-        router.push(`/dashboard/entitas/${entityUlid}/langganan/selesai?invoice=${invoice.id}`);
+        router.push(doneUrl(invoice.id));
       },
       onPending: () => {
-        router.push(`/dashboard/entitas/${entityUlid}/langganan/selesai?invoice=${invoice.id}`);
+        router.push(doneUrl(invoice.id));
       },
       onError: () => {
         toast.error("Pembayaran gagal. Coba lagi atau gunakan metode lain.");
@@ -94,14 +122,14 @@ export function SnapCheckoutButton({
       onClose: () => {
         // Ditutup tanpa menyelesaikan — invoice tetap `pending` di server,
         // bisa dilanjutkan dari halaman Tagihan. Tidak ada klaim sukses.
-        router.push(`/dashboard/entitas/${entityUlid}/langganan/selesai?invoice=${invoice.id}`);
+        router.push(doneUrl(invoice.id));
       },
     });
   }
 
   return (
     <>
-      {snapUrl && clientKey && (
+      {requiresPayment && snapUrl && clientKey && (
         <Script
           src={snapUrl}
           data-client-key={clientKey}
@@ -113,10 +141,16 @@ export function SnapCheckoutButton({
         type="button"
         variant={variant}
         size="lg"
-        disabled={pending || !snapUrl || !clientKey || !scriptReady}
+        disabled={pending || (requiresPayment && (!snapUrl || !clientKey || !scriptReady))}
         onClick={handleClick}
       >
-        {pending ? "Menyiapkan pembayaran..." : !scriptReady ? "Memuat..." : label}
+        {pending
+          ? requiresPayment
+            ? "Menyiapkan pembayaran..."
+            : "Mengaktifkan paket..."
+          : requiresPayment && !scriptReady
+            ? "Memuat..."
+            : label}
       </Button>
     </>
   );

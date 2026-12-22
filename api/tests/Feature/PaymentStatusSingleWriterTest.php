@@ -28,6 +28,14 @@ class PaymentStatusSingleWriterTest extends TestCase
      */
     private const ALLOWED_WRITERS = [
         'Services/PaymentNotificationService.php',
+        /*
+         * Keputusan user 2026-12-23: kode diskon yang menutup SELURUH
+         * tagihan mengaktifkan paket tanpa Midtrans. Penulis kedua yang
+         * disengaja, hanya untuk invoice bernominal 0 ber-kode diskon
+         * (lihat docblock-nya); bukan jalur "tandai sudah bayar" untuk
+         * uang yang belum terlihat.
+         */
+        'Services/ZeroAmountSettlementService.php',
     ];
 
     /**
@@ -114,6 +122,16 @@ class PaymentStatusSingleWriterTest extends TestCase
             '/\b(?:Invoice|Payment)\s*::\s*(?:where\w*|query|find\w*)\s*\((?:(?!;).)*?->\s*(?:update|upsert)\s*\((?:(?!;).)*?[\'"]status[\'"]\s*=>\s*(\S+?)\s*[,\]]/',
             // DB::table('invoices')->...->update([... 'status' => <nilai>])
             '/[\'"](?:invoices|payments)[\'"]\s*\)(?:(?!;).)*?->\s*(?:update|insert|upsert)\s*\((?:(?!;).)*?[\'"]status[\'"]\s*=>\s*(\S+?)\s*[,\]]/',
+            /*
+             * Literal `'paid'`/`'refunded'` lewat penerima APA PUN. Dua
+             * nilai itu hanya dipakai status pembayaran di aplikasi ini
+             * (langganan memakai active/grace/expired), jadi nama
+             * variabel tidak boleh jadi jalan keluar. Ditambahkan
+             * 2026-12-23: `$locked->update(['status' => 'paid'])` lolos
+             * dari semua pola di atas karena variabelnya tidak bernama
+             * `$invoice`.
+             */
+            '/(?:->|::)\s*(?:update|forceFill|fill|create|updateOrCreate|insert|upsert)\s*\((?:(?!;).)*?[\'"]status[\'"]\s*=>\s*([\'"](?:paid|refunded)[\'"])/',
             // Penugasan properti langsung: $invoice->status = <nilai>
             '/\$(?:invoice|payment)\w*\s*->\s*status\s*=\s*([^=;]+?)\s*;/i',
         ];
@@ -199,6 +217,9 @@ class PaymentStatusSingleWriterTest extends TestCase
              */
             "        Invoice::where('entity_id', \$entity->id)->update(['status' => 'paid']);",
             "        Payment::whereKey(1)->update(['status' => \$status]);",
+            // Penerima yang tidak bernama $invoice/$payment (2026-12-23).
+            "        \$locked->update(['status' => 'paid', 'paid_at' => now()]);",
+            "        \$row->forceFill(['status' => 'refunded'])->save();",
         ];
 
         foreach ($samples as $sample) {

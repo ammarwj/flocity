@@ -4,6 +4,8 @@ import { apiFetchAuthed } from "@/lib/api/authed-client";
 import type { ApiResource } from "@/lib/api/types";
 import type {
   AdminCategory,
+  AdminDiscountCode,
+  AdminDiscountCodeDetail,
   AdminFaq,
   AdminCollection,
   AdminEntity,
@@ -17,6 +19,7 @@ import type {
   AdminRegionUpdateResult,
   AdminUser,
   AdminVerification,
+  DiscountType,
   AuditLogEntry,
   AdminInvoiceDetail,
   AdminPayment,
@@ -589,6 +592,54 @@ export async function updateAdminPaymentSettings(finishUrl: string | null): Prom
   const res = await apiFetchAuthed<ApiResource<AdminPaymentSettings>>("/api/admin/settings/payment", {
     method: "PUT",
     body: { finish_url: finishUrl },
+  });
+  return res.data;
+}
+
+// --- Kode diskon (keputusan user 2026-12-23) ---------------------------
+// Gate `discount_codes.manage`, tidak ada di lantai role `admin`: sesudah
+// deploy hanya super admin sampai izinnya diberikan per-anggota.
+
+export type AdminDiscountCodeInput = {
+  code?: string;
+  description: string | null;
+  type: DiscountType;
+  value: number;
+  billing_period: "monthly" | "yearly" | null;
+  max_redemptions: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  plans: string[];
+};
+
+export async function listAdminDiscountCodes(params: { page?: number } = {}): Promise<
+  AdminCollection<AdminDiscountCode>
+> {
+  return apiFetchAuthed<AdminCollection<AdminDiscountCode>>(
+    `/api/admin/discount-codes${buildQuery({ page: params.page ? String(params.page) : undefined })}`
+  );
+}
+
+export async function getAdminDiscountCode(ulid: string): Promise<AdminDiscountCodeDetail> {
+  return apiFetchAuthed<AdminDiscountCodeDetail>(`/api/admin/discount-codes/${ulid}`);
+}
+
+export async function createAdminDiscountCode(input: AdminDiscountCodeInput): Promise<AdminDiscountCode> {
+  const res = await apiFetchAuthed<ApiResource<AdminDiscountCode>>("/api/admin/discount-codes", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function updateAdminDiscountCode(
+  ulid: string,
+  input: Omit<AdminDiscountCodeInput, "code">
+): Promise<AdminDiscountCode> {
+  const res = await apiFetchAuthed<ApiResource<AdminDiscountCode>>(`/api/admin/discount-codes/${ulid}`, {
+    method: "PUT",
+    body: input,
   });
   return res.data;
 }

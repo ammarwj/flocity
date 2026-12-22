@@ -545,6 +545,10 @@ export type Invoice = {
   /** Kredit sisa paket lama (upgrade prorata); 0 kalau tidak ada. */
   credit_amount: number;
   credit_description: string | null;
+  /** Kode diskon yang dipakai (snapshot); `null` tanpa kode. */
+  discount_code: string | null;
+  /** Potongan kode diskon dari harga normal; 0 tanpa kode. */
+  discount_amount: number;
   status: InvoiceStatus;
   period_start: string;
   period_end: string;
@@ -565,17 +569,29 @@ export type CheckoutQuote = {
   list_price: number;
   credit_amount: number;
   credit_description: string | null;
+  /** Potongan kode diskon untuk baris ini; 0 tanpa kode atau kalau tidak berlaku. */
+  discount_amount: number;
+  /** Kenapa kode tidak berlaku untuk paket/periode ini; `null` kalau berlaku. */
+  discount_error: string | null;
   amount_due: number;
   is_upgrade: boolean;
   available: boolean;
+  /** `false` = diskon menutup seluruh tagihan, paket aktif tanpa Midtrans. */
+  requires_payment: boolean;
+};
+
+/** Kode diskon yang lolos pemeriksaan untuk entitas ini (`checkout-quotes?code=`). */
+export type AppliedDiscount = {
+  code: string;
+  type: "percent" | "amount";
+  value: number;
 };
 
 /** Balasan 201 `POST /api/entities/{ulid}/checkout` (docs/api-contract.md §6). */
-export type CheckoutResult = {
-  snap_token: string;
-  redirect_url: string;
-  invoice: Invoice;
-};
+export type CheckoutResult =
+  | { settled: false; snap_token: string; redirect_url: string; invoice: Invoice }
+  /** Kode diskon menutup seluruh tagihan: invoice sudah lunas, tanpa Snap. */
+  | { settled: true; snap_token: null; redirect_url: null; invoice: Invoice };
 
 // --- Phase 3 Tahap 4: layanan publik -----------------------------------
 

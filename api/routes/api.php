@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\AdvertisementController as AdminAdvertisement
 use App\Http\Controllers\Api\Admin\AdvertiserController as AdminAdvertiserController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\Admin\DiscountCodeController as AdminDiscountCodeController;
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
 use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
@@ -381,9 +382,10 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     /*
      * Harga, kredit upgrade prorata, dan yang harus dibayar per paket x
      * periode (keputusan user 2026-12-23). Gate sama dengan `/checkout`.
-     * Hanya baca, tidak di-throttle.
+     * Di-throttle sejak kode diskon: `?code=` bisa dipakai menebak kode.
      */
-    Route::get('/checkout-quotes', [CheckoutQuoteController::class, 'index']);
+    Route::get('/checkout-quotes', [CheckoutQuoteController::class, 'index'])
+        ->middleware('throttle:checkout-quotes');
 
     /*
      * Phase 2 Tahap 5 — lihat & jadwalkan/batalkan penurunan paket.
@@ -544,6 +546,16 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
      * saja, dicek di controller; lihat docblock
      * `Admin\PaymentSettingsController`.
      */
+    /*
+     * Kode diskon checkout paket (keputusan user 2026-12-23). Gate
+     * `discount_codes.manage` di controller. Tanpa DELETE: kode yang
+     * tidak dipakai lagi dimatikan.
+     */
+    Route::get('/discount-codes', [AdminDiscountCodeController::class, 'index']);
+    Route::post('/discount-codes', [AdminDiscountCodeController::class, 'store']);
+    Route::get('/discount-codes/{discountCode:ulid}', [AdminDiscountCodeController::class, 'show']);
+    Route::put('/discount-codes/{discountCode:ulid}', [AdminDiscountCodeController::class, 'update']);
+
     Route::get('/settings/payment', [AdminPaymentSettingsController::class, 'show']);
     Route::put('/settings/payment', [AdminPaymentSettingsController::class, 'update']);
 

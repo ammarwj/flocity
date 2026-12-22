@@ -376,6 +376,28 @@ class VerifiedNotPurchasableProbeTest extends TestCase
     }
 
     /**
+     * 2026-12-23: `ZeroAmountSettlementService` mengaktifkan paket tanpa
+     * pembayaran saat kode diskon menutup seluruh tagihan. Paket gratis
+     * lewat diskon tetap bukan jalan ke Verified.
+     */
+    public function test_zero_amount_settlement_is_actually_scanned_and_clean(): void
+    {
+        $path = base_path('app/Services/ZeroAmountSettlementService.php');
+
+        $this->assertFileExists($path, 'ZeroAmountSettlementService tidak ada di tempat yang dipindai.');
+        $this->assertStringStartsWith(base_path('app').'/', $path);
+
+        $code = $this->stripComments(file_get_contents($path));
+
+        $this->assertStringNotContainsString('entity_verifications', $code);
+        $this->assertStringNotContainsString(
+            'EntityVerification',
+            $code,
+            'Aktivasi lewat kode diskon memuat model verifikasi. Premium bukan Verified (PRD §8.4).'
+        );
+    }
+
+    /**
      * Buang komentar/docblock lewat `token_get_all()`, bukan regex.
      */
     private function stripComments(string $code): string

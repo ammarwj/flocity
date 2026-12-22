@@ -43,7 +43,10 @@ class InvoiceService
      */
     private const NUMBER_ATTEMPTS = 3;
 
-    public function __construct(private readonly CheckoutQuoteService $quotes) {}
+    public function __construct(
+        private readonly CheckoutQuoteService $quotes,
+        private readonly DiscountCodeResolver $discounts,
+    ) {}
 
     /**
      * Terbitkan invoice `pending` untuk satu periode langganan.
@@ -51,15 +54,32 @@ class InvoiceService
      * `$billingPeriod` salah satu dari `monthly`/`yearly` (sudah
      * divalidasi `StoreCheckoutRequest`; CHECK constraint di tabel
      * adalah jaring pengamannya).
+     *
+     * `$discountCode` (keputusan user 2026-12-23): diperiksa ulang di
+     * sini, di dalam transaksi dengan baris kode DIKUNCI, bukan dipercaya
+     * dari hasil quote yang dilihat pembeli. Kuota terakhir tidak bisa
+     * lolos ke dua checkout bersamaan. Invoice bisa bernominal 0 kalau
+     * diskon menutup seluruh tagihan; menyelesaikannya tugas
+     * `ZeroAmountSettlementService`, bukan class ini (status di sini
+     * tetap hanya `pending`).
      */
-    public function issue(User $actor, Entity $entity, Plan $plan, string $billingPeriod): Invoice
+    public function issue(User $actor, Entity $entity, Plan $plan, string $billingPeriod, ?string $discountCode = null): Invoice
+    {
+        return DB::transaction(fn (): Invoice => $this->issueLocked($actor, $entity, $plan, $billingPeriod, $discountCode));
+    }
+
+    private function issueLocked(User $actor, Entity $entity, Plan $plan, string $billingPeriod, ?string $discountCode): Invoice
     {
         // Harga dibaca SEKALI, di sini, lewat `CheckoutQuoteService`: satu
         // rumus untuk angka di layar dan angka di tagihan. Tidak ada
         // pengali bulanan→tahunan di kode (keputusan user 2026-12-09 poin
         // 4: 10× hidup di seeder saja). Kredit upgrade prorata (keputusan
         // 2026-12-23) dibekukan ke invoice bersama harganya.
-        $quote = $this->quotes->quote($entity, $plan, $billingPeriod);
+        $discount = $discountCode !== null && trim($discountCode) !== ''
+            ? $this->discounts->resolve($discountCode, $entity, lock: true)
+            : null;
+
+        $quote = $this->quotes->quote($entity, $plan, $billingPeriod, $discount);
 
         if (! $quote['available']) {
             throw ValidationException::withMessages([
@@ -67,6 +87,10 @@ class InvoiceService
                     ? 'Sisa nilai paket Anda sekarang sama atau lebih besar dari harga ini. Pilih periode tahunan atau paket lain.'
                     : 'Paket ini tidak memerlukan pembayaran untuk periode tersebut.',
             ]);
+        }
+
+        if ($quote['discount_error'] !== null) {
+            throw ValidationException::withMessages([DiscountCodeResolver::FIELD => $quote['discount_error']]);
         }
 
         $amount = $quote['amount_due'];
@@ -87,6 +111,9 @@ class InvoiceService
             'list_price_snapshot' => $quote['list_price'],
             'credit_amount' => $quote['credit_amount'],
             'credit_description_snapshot' => $quote['credit_description'],
+            'discount_code_id' => $discount?->id,
+            'discount_code_snapshot' => $discount?->code,
+            'discount_amount' => $quote['discount_amount'],
             'status' => 'pending',
             'period_start' => $periodStart,
             'period_end' => $periodEnd,
@@ -108,6 +135,8 @@ class InvoiceService
                 'amount' => $invoice->amount,
                 'list_price' => $invoice->list_price_snapshot,
                 'credit_amount' => $invoice->credit_amount,
+                'discount_code' => $invoice->discount_code_snapshot,
+                'discount_amount' => $invoice->discount_amount,
             ],
         );
 

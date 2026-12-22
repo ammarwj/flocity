@@ -243,7 +243,15 @@ Balasan **201**:
 
 `invoice.plan_name` dan `invoice.amount` adalah **snapshot** — dibaca dari kolom `_snapshot` invoice, tidak pernah dari join ke `plans` (PRD §2.2 aturan 10). Harga paket yang admin ubah sesudahnya **tidak** mengubah invoice ini. `plan_id`, `entity_id`, `user_id`, dan PK auto-increment tidak pernah ada di response (§3).
 
-Checkout **tidak** mengaktifkan langganan. Invoice lahir `pending` dan hanya webhook terverifikasi yang mengubahnya.
+Checkout **tidak** mengaktifkan langganan. Invoice lahir `pending` dan hanya webhook terverifikasi yang mengubahnya, dengan satu pengecualian di bawah.
+
+**Upgrade prorata dan kode diskon (keputusan user 2026-12-23).** Ditambahkan, tidak ada field yang berubah arti:
+
+- Body checkout menerima `discount_code` (opsional, teks kode saja). Nominal potongan tetap dihitung server dari baris `discount_codes`. Kode yang tidak berlaku membalas **422** pada `discount_code`.
+- Balasan checkout punya `settled` (boolean). `settled: true` berarti kode diskon menutup seluruh tagihan: invoice langsung `paid` bernominal 0 lewat `ZeroAmountSettlementService`, paket aktif, `snap_token` dan `redirect_url` **null**, tanpa baris `payments`. Inilah satu-satunya jalur `paid` selain webhook.
+- `invoice` menambah `list_price` (null pada invoice lama), `credit_amount`, `credit_description`, `discount_code` (snapshot, null tanpa kode), `discount_amount`. `amount` tetap yang ditagih: `list_price - discount_amount - credit_amount`.
+- **`GET /api/entities/{ulid}/checkout-quotes[?code=]`** (gate sama dengan checkout, throttle `checkout-quotes` 30/menit per akun): `{"data": [{plan: {id, slug, name}, billing_period, list_price, credit_amount, credit_description, discount_amount, discount_error, amount_due, is_upgrade, available, requires_payment}], "discount": {code, type, value} | null}`. Kode yang tidak ada, dimatikan, belum mulai, atau berakhir membalas 422 dengan pesan yang **sama**; kuota habis dan "sudah dipakai entitas ini" punya pesan sendiri. Kode yang berlaku tapi tidak cocok dengan paket/periode tertentu muncul sebagai `discount_error` per baris.
+- **Admin `/api/admin/discount-codes`** (gate `discount_codes.manage`, tidak di lantai role `admin`): `GET` daftar (paginasi, dengan `redeemed_count`, `held_count`, `state`), `POST` buat, `GET /{ulid}` detail + `redemptions` (maks. 100 invoice), `PUT /{ulid}` ubah. Tanpa DELETE; `code` tidak bisa diubah.
 
 **Langganan, riwayat, dan invoice — Phase 2 Tahap 5 & 7** (belum didokumentasikan sebelumnya di bagian ini; ditambahkan sekaligus):
 

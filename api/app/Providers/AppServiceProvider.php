@@ -287,6 +287,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
+        // Kode diskon bisa ditebak lewat `?code=` di checkout-quotes
+        // (2026-12-23). Per akun: halaman langganan memanggilnya sekali
+        // per muat, 30/menit jauh di atas perilaku manusia.
+        RateLimiter::for('checkout-quotes', function (Request $request) {
+            return Limit::perMinute(30)->by('checkout-quotes:'.($request->user()?->id ?? $request->ip()));
+        });
+
         RateLimiter::for('midtrans-webhook', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
         });

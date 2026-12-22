@@ -46,6 +46,9 @@ class Invoice extends Model
         'list_price_snapshot',
         'credit_amount',
         'credit_description_snapshot',
+        'discount_code_id',
+        'discount_code_snapshot',
+        'discount_amount',
         'status',
         'period_start',
         'period_end',
@@ -60,6 +63,7 @@ class Invoice extends Model
             'amount' => 'integer',
             'list_price_snapshot' => 'integer',
             'credit_amount' => 'integer',
+            'discount_amount' => 'integer',
             'period_start' => 'datetime',
             'period_end' => 'datetime',
             'issued_at' => 'datetime',
@@ -71,6 +75,11 @@ class Invoice extends Model
     public function entity(): BelongsTo
     {
         return $this->belongsTo(Entity::class);
+    }
+
+    public function discountCode(): BelongsTo
+    {
+        return $this->belongsTo(DiscountCode::class);
     }
 
     public function user(): BelongsTo

@@ -39,6 +39,9 @@ class InvoiceResource extends JsonResource
             'list_price' => $this->list_price_snapshot,
             'credit_amount' => (int) $this->credit_amount,
             'credit_description' => $this->credit_description_snapshot,
+            // Kode diskon (2026-12-23): snapshot kode dan potongannya.
+            'discount_code' => $this->discount_code_snapshot,
+            'discount_amount' => (int) $this->discount_amount,
             'status' => $this->status,
             'period_start' => $this->period_start,
             'period_end' => $this->period_end,

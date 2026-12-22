@@ -103,6 +103,11 @@ class PermissionSeeder extends Seeder
             // admin yang bisa mengelola FAQ sampai izinnya diberikan,
             // dan gejalanya "halaman menolak", bukan error.
             'faqs.manage' => 'Mengelola pertanyaan dan jawaban FAQ beranda (PRD §8.7)',
+            // Kode diskon checkout paket (keputusan user 2026-12-23).
+            // SENGAJA TIDAK masuk lantai role `admin`: potongan harga adalah
+            // keputusan harga, jadi sesudah deploy hanya super admin sampai
+            // izinnya diberikan per-anggota (pola `ads.*`, `faqs.manage`).
+            'discount_codes.manage' => 'Membuat dan mengubah kode diskon checkout paket',
         ];
 
         $entityPermissions = [

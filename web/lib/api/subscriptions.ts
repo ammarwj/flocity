@@ -4,6 +4,7 @@ import { apiFetchAuthed } from "@/lib/api/authed-client";
 import type {
   ApiCollection,
   ApiResource,
+  AppliedDiscount,
   CheckoutQuote,
   EntitySubscription,
   Invoice,
@@ -26,8 +27,23 @@ export async function getEntitySubscription(ulid: string): Promise<EntitySubscri
 
 /** Harga, kredit upgrade prorata, dan yang harus dibayar per paket x periode. */
 export async function getCheckoutQuotes(ulid: string): Promise<CheckoutQuote[]> {
-  const res = await apiFetchAuthed<{ data: CheckoutQuote[] }>(`/api/entities/${ulid}/checkout-quotes`);
-  return res.data;
+  return (await getCheckoutQuotesWithCode(ulid, null)).quotes;
+}
+
+/**
+ * Sama dengan `getCheckoutQuotes`, dengan kode diskon. Kode yang tidak
+ * berlaku untuk entitas ini membalas 422 (`ApiError`, pesan di
+ * `errors.discount_code`); pemanggil yang menampilkannya inline.
+ */
+export async function getCheckoutQuotesWithCode(
+  ulid: string,
+  code: string | null
+): Promise<{ quotes: CheckoutQuote[]; discount: AppliedDiscount | null }> {
+  const query = code ? `?code=${encodeURIComponent(code)}` : "";
+  const res = await apiFetchAuthed<{ data: CheckoutQuote[]; discount?: AppliedDiscount | null }>(
+    `/api/entities/${ulid}/checkout-quotes${query}`
+  );
+  return { quotes: res.data, discount: res.discount ?? null };
 }
 
 /** Jadwalkan downgrade akhir periode (keputusan user 2026-12-09 poin 1). */

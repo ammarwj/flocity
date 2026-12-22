@@ -141,11 +141,17 @@ export default async function AdminTransactionDetailPage(props: PageProps<"/admi
             <Row label="Entitas" value={invoice.entity?.name ?? "-"} />
             <Row label="Paket" value={invoice.plan_name} />
             <Row label="Periode" value={invoice.billing_period === "yearly" ? "Tahunan" : "Bulanan"} />
-            {invoice.credit_amount > 0 && invoice.list_price !== null && (
-              <>
-                <Row label="Harga paket" value={formatRupiah(invoice.list_price)} />
-                <Row label="Kredit sisa paket" value={`\u2212${formatRupiah(invoice.credit_amount)}`} />
-              </>
+            {(invoice.credit_amount > 0 || invoice.discount_amount > 0) && invoice.list_price !== null && (
+              <Row label="Harga paket" value={formatRupiah(invoice.list_price)} />
+            )}
+            {invoice.discount_amount > 0 && (
+              <Row
+                label={invoice.discount_code ? `Diskon (${invoice.discount_code})` : "Diskon"}
+                value={`\u2212${formatRupiah(invoice.discount_amount)}`}
+              />
+            )}
+            {invoice.credit_amount > 0 && (
+              <Row label="Kredit sisa paket" value={`\u2212${formatRupiah(invoice.credit_amount)}`} />
             )}
             <Row label="Masa berlaku" value={`${formatTanggal(invoice.period_start)} – ${formatTanggal(invoice.period_end)}`} />
             <Row label="Diterbitkan" value={formatTanggalWaktuRingkas(invoice.issued_at)} />
@@ -183,7 +189,7 @@ function HistoryItem({ entry, last }: { entry: AdminInvoiceHistoryEntry; last: b
         aria-hidden
         className={cn(
           "relative mt-1.5 size-5 rounded-full border-4 border-fc-surface",
-          entry.action === "payment.paid" ? "bg-fc-ok-ink" : rejected || fraud ? "bg-fc-danger-cta" : "bg-fc-step"
+          entry.action === "payment.paid" || entry.action === "invoice.settled_by_discount" ? "bg-fc-ok-ink" : rejected || fraud ? "bg-fc-danger-cta" : "bg-fc-step"
         )}
       />
       <div className={cn("min-w-0", !last && "pb-6")}>

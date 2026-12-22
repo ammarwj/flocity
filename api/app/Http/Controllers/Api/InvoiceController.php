@@ -128,9 +128,14 @@ class InvoiceController extends Controller
                 'periodStartShort' => $invoice->period_start?->locale('id')->translatedFormat('d M Y'),
                 'periodEndShort' => $invoice->period_end?->locale('id')->translatedFormat('d M Y'),
                 'amountFormatted' => 'Rp'.number_format((float) $invoice->amount, 0, ',', '.'),
-                'listPriceFormatted' => $invoice->credit_amount > 0 && $invoice->list_price_snapshot !== null
+                'listPriceFormatted' => ($invoice->credit_amount > 0 || $invoice->discount_amount > 0) && $invoice->list_price_snapshot !== null
                     ? 'Rp'.number_format((float) $invoice->list_price_snapshot, 0, ',', '.')
                     : null,
+                'discountFormatted' => $invoice->discount_amount > 0
+                    ? '-Rp'.number_format((float) $invoice->discount_amount, 0, ',', '.')
+                    : null,
+                // Rp0 karena kode diskon: lunas tanpa baris `payments`.
+                'settledByDiscount' => $invoice->status === 'paid' && $invoice->amount === 0 && $invoice->discount_amount > 0,
                 'creditFormatted' => $invoice->credit_amount > 0
                     ? '-Rp'.number_format((float) $invoice->credit_amount, 0, ',', '.')
                     : null,

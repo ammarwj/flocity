@@ -404,3 +404,51 @@ export type AdminFaq = {
   sort_order: number;
   is_published: boolean;
 };
+
+// --- Kode diskon (keputusan user 2026-12-23) ---------------------------
+
+export type DiscountType = "percent" | "amount";
+
+export type AdminDiscountCode = {
+  id: string;
+  code: string;
+  description: string | null;
+  type: DiscountType;
+  value: number;
+  /** `null` = kedua periode. */
+  billing_period: "monthly" | "yearly" | null;
+  /** `null` = tanpa batas. */
+  max_redemptions: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  /** Kosong = semua paket berbayar. */
+  plans: { id: string; name: string }[];
+  /** Entitas yang sudah melunasi dengan kode ini. */
+  redeemed_count: number;
+  /** Entitas yang sedang menahan kuota (menunggu bayar, belum jatuh tempo). */
+  held_count: number;
+  /** Keadaan dari server, aturan yang sama dengan pemeriksa kode saat checkout. */
+  state: "active" | "inactive" | "scheduled" | "ended" | "exhausted";
+  created_at: string;
+};
+
+export type AdminDiscountRedemption = {
+  invoice: {
+    id: string;
+    number: string;
+    status: InvoiceStatus;
+    plan_name: string;
+    billing_period: "monthly" | "yearly";
+    amount: number;
+    discount_amount: number;
+    issued_at: string;
+    paid_at: string | null;
+  };
+  entity: { id: string; name: string; slug: string } | null;
+};
+
+export type AdminDiscountCodeDetail = {
+  data: AdminDiscountCode;
+  redemptions: AdminDiscountRedemption[];
+};

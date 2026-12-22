@@ -209,6 +209,17 @@
                 <td style="white-space: nowrap;">{{ $periodStartShort }} &ndash; {{ $periodEndShort }}</td>
                 <td class="num semi">{{ $listPriceFormatted ?? $amountFormatted }}</td>
             </tr>
+            @if ($discountFormatted)
+                {{-- Kode diskon: dihitung dari harga normal, sebelum kredit. --}}
+                <tr>
+                    <td>
+                        <div class="semi">Diskon</div>
+                        <div class="line-sub">Kode {{ $invoice->discount_code_snapshot }}</div>
+                    </td>
+                    <td></td>
+                    <td class="num semi" style="color: #14612C;">{{ $discountFormatted }}</td>
+                </tr>
+            @endif
             @if ($creditFormatted)
                 {{-- Upgrade prorata: sisa nilai paket lama memotong harga. --}}
                 <tr>
@@ -231,6 +242,10 @@
     @if ($paymentMethodLabel)
         <div class="payment">
             Dibayar lewat {{ $paymentMethodLabel }} pada {{ $paidAtFormatted }}.
+        </div>
+    @elseif ($settledByDiscount)
+        <div class="payment">
+            Lunas dengan kode diskon {{ $invoice->discount_code_snapshot }} pada {{ $paidAtFormatted }}, tanpa pembayaran.
         </div>
     @endif
 

@@ -55,11 +55,17 @@ async function InvoiceDetailContent({
             label="Periode"
             value={invoice.billing_period === "yearly" ? "Tahunan" : "Bulanan"}
           />
-          {invoice.credit_amount > 0 && invoice.list_price !== null && (
-            <>
-              <Row label="Harga paket" value={formatRupiah(invoice.list_price)} />
-              <Row label="Kredit sisa paket" value={`\u2212${formatRupiah(invoice.credit_amount)}`} />
-            </>
+          {(invoice.credit_amount > 0 || invoice.discount_amount > 0) && invoice.list_price !== null && (
+            <Row label="Harga paket" value={formatRupiah(invoice.list_price)} />
+          )}
+          {invoice.discount_amount > 0 && (
+            <Row
+              label={invoice.discount_code ? `Diskon (${invoice.discount_code})` : "Diskon"}
+              value={`\u2212${formatRupiah(invoice.discount_amount)}`}
+            />
+          )}
+          {invoice.credit_amount > 0 && (
+            <Row label="Kredit sisa paket" value={`\u2212${formatRupiah(invoice.credit_amount)}`} />
           )}
           <Row label="Jumlah" value={formatRupiah(invoice.amount)} emphasize />
           <Row label="Masa berlaku" value={`${formatTanggal(invoice.period_start)} – ${formatTanggal(invoice.period_end)}`} />

@@ -41,9 +41,13 @@ class ImageConversionService
      * bisa didekode GD — ini sekaligus validasi mime berbasis konten,
      * sejalan dengan "validasi tipe nyata (mime/magic byte)".
      *
+     * `$maxWidth`/`$maxHeight` opsional: gambar diperkecil supaya muat di
+     * kotak itu dengan rasio tetap, tidak pernah diperbesar. Tanpa
+     * keduanya perilakunya persis seperti sebelumnya (ukuran asli).
+     *
      * @return array{bytes: string, width: int, height: int}
      */
-    public function convertToWebp(UploadedFile $file): array
+    public function convertToWebp(UploadedFile $file, ?int $maxWidth = null, ?int $maxHeight = null): array
     {
         $raw = file_get_contents($file->getRealPath());
 
@@ -62,6 +66,10 @@ class ImageConversionService
                 'Berkas bukan gambar yang valid.',
                 previous: $e
             );
+        }
+
+        if ($maxWidth !== null || $maxHeight !== null) {
+            $image = $image->scaleDown($maxWidth, $maxHeight);
         }
 
         $encoded = $image->encodeUsingFormat(Format::WEBP, quality: self::WEBP_QUALITY);

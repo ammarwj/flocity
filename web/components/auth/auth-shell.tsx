@@ -48,8 +48,12 @@ export function AuthShell({
 }) {
   return (
     <div className="flex flex-1 bg-fc-bg">
-      <div className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-12 px-16 py-12 max-[900px]:grid-cols-1 max-[900px]:gap-0 max-[900px]:px-6 max-[900px]:py-8">
-        <div className="mx-auto flex w-full max-w-[400px] flex-col">
+      {/* `items-center`: panel dan blok form (logo ikut di dalamnya) berbagi
+          satu garis tengah vertikal. Sebelumnya logo menempel di atas dan form
+          `my-auto` di sisa ruang, jadi tengah form jatuh jauh di bawah tengah
+          panel. Di ponsel kembali `items-start`: form mulai dari atas. */}
+      <div className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-12 px-16 py-12 max-[900px]:grid-cols-1 max-[900px]:items-start max-[900px]:gap-0 max-[900px]:px-6 max-[900px]:py-8">
+        <div className="mx-auto w-full max-w-[400px]">
           <Link
             href="/"
             className="inline-flex min-h-11 w-fit items-center text-[22px] font-extrabold tracking-[-0.5px] text-fc-primary"
@@ -57,7 +61,7 @@ export function AuthShell({
             Flocity
           </Link>
 
-          <div className="my-auto w-full py-12 max-[900px]:py-8">
+          <div className="mt-8 w-full max-[900px]:mt-6">
             <h1 className="text-fc-h2 font-bold text-fc-ink max-[900px]:text-[28px]">{title}</h1>
             <p className="mt-3 text-fc-body text-fc-muted">{description}</p>
 
@@ -79,10 +83,10 @@ export function AuthShell({
 
 function AuthAsidePanel({ aside }: { aside: AuthAside }) {
   return (
-    // `self-start sticky`: tinggi panel mengikuti isinya, bukan tinggi form.
-    // Form daftar (empat field) jauh lebih tinggi dari form masuk; kalau panel
-    // ikut meregang, celah kosong besar muncul di antara teks dan peta.
-    <aside className="sticky top-12 order-first flex flex-col self-start rounded-panel bg-fc-bg-hero p-12 max-[900px]:hidden">
+    // Tidak meregang (grid `items-center`): tinggi panel mengikuti isinya,
+    // bukan tinggi form. Form daftar (empat field) jauh lebih tinggi dari form
+    // masuk; kalau panel ikut meregang, celah kosong muncul di antara teks dan peta.
+    <aside className="sticky top-12 order-first flex flex-col rounded-panel bg-fc-bg-hero p-12 max-[900px]:hidden">
       <div>
         <p className="max-w-[420px] text-[28px] leading-[1.2] font-bold tracking-[-0.6px] text-fc-ink">
           {aside.heading}

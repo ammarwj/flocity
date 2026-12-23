@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Admin\PublicServiceCategoryController as AdminPubli
 use App\Http\Controllers\Api\Admin\PublicServiceController as AdminPublicServiceController;
 use App\Http\Controllers\Api\Admin\PublicServiceReportController as AdminPublicServiceReportController;
 use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
+use App\Http\Controllers\Api\Admin\SiteBrandingController as AdminSiteBrandingController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\ImpersonationController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\Api\PublicServiceCategoryController;
 use App\Http\Controllers\Api\PublicServiceController;
 use App\Http\Controllers\Api\PublicServiceReportController;
 use App\Http\Controllers\Api\RegionController;
+use App\Http\Controllers\Api\SiteBrandingController;
 use App\Http\Controllers\Api\SubscriptionCheckoutController;
 use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -213,6 +215,10 @@ Route::get('/faqs', [FaqController::class, 'index']);
  * PUBLIK tanpa token: footer tampil ke setiap pengunjung.
  */
 Route::get('/footer-links', [FooterLinkController::class, 'index']);
+/**
+ * Logo & favicon situs. PUBLIK tanpa token: tampil di setiap halaman.
+ */
+Route::get('/site-branding', [SiteBrandingController::class, 'show']);
 Route::get('/plans', [PlanController::class, 'index']);
 Route::get('/regions/provinces', [RegionController::class, 'provinces']);
 Route::get('/regions/provinces/{code}/regencies', [RegionController::class, 'regencies']);
@@ -580,6 +586,11 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
 
     Route::get('/settings/payment', [AdminPaymentSettingsController::class, 'show']);
     Route::put('/settings/payment', [AdminPaymentSettingsController::class, 'update']);
+
+    // Logo & favicon situs. Super admin saja, dicek di controller.
+    Route::get('/settings/branding', [AdminSiteBrandingController::class, 'show']);
+    Route::post('/settings/branding/{asset}', [AdminSiteBrandingController::class, 'store'])->whereIn('asset', ['logo', 'favicon']);
+    Route::delete('/settings/branding/{asset}', [AdminSiteBrandingController::class, 'destroy'])->whereIn('asset', ['logo', 'favicon']);
 
     /*
      * Phase 3 Tahap 3 (docs/phase3-progress.md) — admin CRUD layanan

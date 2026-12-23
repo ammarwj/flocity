@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import { BrandIcon } from "@/components/site/brand-icon";
+import { SiteLogo, SiteWordmark } from "@/components/site/site-logo";
 import { getFooterLinks } from "@/lib/api/footer-links";
 import {
   FOOTER_LINK_TYPE_LABELS,
@@ -75,11 +76,10 @@ export function SiteFooter() {
 
         <div className="relative flex flex-wrap gap-x-16 gap-y-10 max-[900px]:gap-x-8">
           <div className="flex-[1_1_300px]">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center text-[28px] font-extrabold tracking-[-0.8px] text-fc-primary"
-            >
-              Flocity
+            <Link href="/" className="inline-flex min-h-11 items-center">
+              <Suspense fallback={<SiteWordmark placement="footer" />}>
+                <SiteLogo placement="footer" />
+              </Suspense>
             </Link>
             <p className="mt-2 max-w-[34ch] text-fc-body text-fc-muted">
               Direktori digital dan pusat informasi untuk seluruh Indonesia.

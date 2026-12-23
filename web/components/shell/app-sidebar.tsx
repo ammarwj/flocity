@@ -20,6 +20,7 @@ import {
   FileTextIcon,
   FlagIcon,
   GaugeIcon,
+  ImageIcon,
   ImagesIcon,
   LayersIcon,
   LayoutGridIcon,
@@ -71,6 +72,7 @@ const adminGroups: NavGroup[] = [
       { href: "/admin/laporan-layanan", label: "Laporan warga", icon: FlagIcon },
       { href: "/admin/faq", label: "FAQ", icon: CircleHelpIcon },
       { href: "/admin/tautan-footer", label: "Tautan footer", icon: Link2Icon },
+      { href: "/admin/logo", label: "Logo & favicon", icon: ImageIcon },
     ],
   },
   {

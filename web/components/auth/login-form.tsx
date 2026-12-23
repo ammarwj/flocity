@@ -81,27 +81,31 @@ export function LoginForm() {
         <FieldError messages={state.errors.email} />
       </div>
 
-      <div>
-        {/* Tautan lupa sandi di baris label: di situ mata mencarinya saat
-            sandi gagal. `min-h-11` menjaga target sentuh ≥44px. */}
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="password">Kata sandi</Label>
-          <Link
-            href="/lupa-sandi"
-            className="inline-flex min-h-11 items-center text-fc-body-sm font-medium text-fc-primary hover:underline"
-          >
-            Lupa kata sandi?
-          </Link>
+      {/* Tautan lupa sandi tampil di baris label (di situ mata mencarinya saat
+          sandi gagal), tetapi di DOM ia SESUDAH input: Tab dari email harus
+          mendarat di kolom sandi, bukan di tautan. Grid yang memindahkannya
+          ke atas secara visual. `min-h-11` menjaga target sentuh ≥44px. */}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-4">
+        <Label htmlFor="password" className="col-start-1 row-start-1">
+          Kata sandi
+        </Label>
+        <div className="col-span-2 row-start-2">
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            className="mt-1"
+            aria-invalid={Boolean(state.errors.password)}
+          />
+          <FieldError messages={state.errors.password} />
         </div>
-        <PasswordInput
-          id="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          className="mt-1"
-          aria-invalid={Boolean(state.errors.password)}
-        />
-        <FieldError messages={state.errors.password} />
+        <Link
+          href="/lupa-sandi"
+          className="col-start-2 row-start-1 -mr-3 inline-flex min-h-11 items-center rounded-pill px-3 text-fc-body-sm font-medium text-fc-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-0"
+        >
+          Lupa kata sandi?
+        </Link>
       </div>
 
       <Button type="submit" size="lg" disabled={state.pending} className="w-full">

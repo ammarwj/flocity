@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { BackToTop } from "@/components/site/back-to-top";
+import { getSiteBranding } from "@/lib/api/site-branding";
 import "./globals.css";
 
 /**
@@ -35,15 +36,30 @@ if (!baseUrl) {
   );
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
-  title: {
-    default: "Flocity",
-    template: "%s | Flocity",
-  },
-  description:
-    "Satu platform untuk semua informasi: bisnis, sekolah, layanan publik, dan event dari Sabang sampai Merauke.",
-};
+const metadataBase = new URL(baseUrl);
+
+/**
+ * Favicon dari `/admin/pengaturan`, atau `public/favicon.ico` bawaan.
+ *
+ * Bawaannya SENGAJA di `public/`, bukan `app/favicon.ico`: berkas
+ * metadata di `app/` menang atas `icons` di sini, jadi favicon unggahan
+ * super admin tidak akan pernah terpasang selama berkas itu ada di sana.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { favicon } = await getSiteBranding();
+  const icon = favicon?.url ?? "/favicon.ico";
+
+  return {
+    metadataBase,
+    title: {
+      default: "Flocity",
+      template: "%s | Flocity",
+    },
+    description:
+      "Satu platform untuk semua informasi: bisnis, sekolah, layanan publik, dan event dari Sabang sampai Merauke.",
+    icons: { icon: favicon ? { url: icon, type: "image/webp" } : icon },
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

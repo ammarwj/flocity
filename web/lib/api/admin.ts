@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiFetchAuthed } from "@/lib/api/authed-client";
-import type { ApiResource, FooterLinkType } from "@/lib/api/types";
+import type { ApiResource, FooterLinkType, SiteBranding } from "@/lib/api/types";
 import type {
   AdminCategory,
   AdminDiscountCode,
@@ -634,6 +634,17 @@ export type AdminPaymentSettings = {
   placeholders: string[];
   allowed_hosts: string[];
 };
+
+// --- Logo & favicon situs -------------------------------------------------
+//
+// Super admin SAJA (dicek di `Admin\SiteBrandingController`). Unggah dan
+// hapus lewat Route Handler `app/api/admin/settings/branding/[asset]`
+// (multipart, di atas batas 1MB Server Action).
+
+export async function getAdminSiteBranding(): Promise<SiteBranding> {
+  const res = await apiFetchAuthed<ApiResource<SiteBranding>>("/api/admin/settings/branding");
+  return res.data;
+}
 
 // --- Transaksi -------------------------------------------------------------
 

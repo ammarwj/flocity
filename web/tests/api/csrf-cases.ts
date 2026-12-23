@@ -266,6 +266,20 @@ export const CSRF_CASES: Case[] = [
     url: "https://flocity.id/api/admin/advertisements/ad1/image",
     params: { ulid: "ad1" },
   },
+  {
+    name: "admin/settings/branding/[asset] POST (unggah logo/favicon)",
+    modulePath: "@/app/api/admin/settings/branding/[asset]/route",
+    method: "POST",
+    url: "https://flocity.id/api/admin/settings/branding/logo",
+    params: { asset: "logo" },
+  },
+  {
+    name: "admin/settings/branding/[asset] DELETE (kembalikan bawaan)",
+    modulePath: "@/app/api/admin/settings/branding/[asset]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/admin/settings/branding/favicon",
+    params: { asset: "favicon" },
+  },
 
   // --- Checkout (Phase 2) -----------------------------------------------
   {

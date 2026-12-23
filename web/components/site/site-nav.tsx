@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { readAccessToken } from "@/lib/auth/session";
+import { SiteLogo, SiteWordmark } from "@/components/site/site-logo";
 
 /**
  * Setiap tautan adalah path absolut, bukan `#anchor` lepas. `SiteNav`
@@ -34,18 +35,22 @@ const navLinks = [
  */
 export function SiteNav() {
   return (
-    <nav className="relative z-[3] mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-16 py-6 max-[900px]:px-6 max-[900px]:py-4">
+    // Grid `1fr auto 1fr` di md ke atas, bukan `justify-between`: dengan flex,
+    // menu berada di tengah RUANG SISA antara logo (sempit) dan tombol akun
+    // (lebar), jadi ia bergeser ke kiri, dan bergeser lagi saat tombolnya
+    // berganti "Dashboard". Dua kolom 1fr yang sama lebar mengunci menu di
+    // tengah halaman apa pun isi kedua sisinya.
+    <nav className="relative z-[3] mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-16 py-6 md:grid md:grid-cols-[1fr_auto_1fr] max-[900px]:px-6 max-[900px]:py-4">
       {/*
         `min-h-11` (44px) wajib: CLAUDE.md "target sentuh ≥44px".
         Tinggi alaminya hanya 36px — cukup di mouse, terlalu kecil di
         ibu jari, dan ini tiga elemen yang paling sering disentuh di
         ponsel. Diukur lewat CDP di 390px, bukan ditaksir.
       */}
-      <Link
-        href="/"
-        className="flex min-h-11 items-center text-[24px] font-extrabold tracking-[-0.5px] text-fc-primary"
-      >
-        Flocity
+      <Link href="/" className="flex min-h-11 w-fit items-center">
+        <Suspense fallback={<SiteWordmark placement="nav" />}>
+          <SiteLogo placement="nav" />
+        </Suspense>
       </Link>
       <div className="hidden items-center gap-7 md:flex">
         {navLinks.map((link) => (
@@ -58,9 +63,11 @@ export function SiteNav() {
           </Link>
         ))}
       </div>
-      <Suspense fallback={<GuestActions placeholder />}>
-        <AccountActions />
-      </Suspense>
+      <div className="flex justify-end">
+        <Suspense fallback={<GuestActions placeholder />}>
+          <AccountActions />
+        </Suspense>
+      </div>
     </nav>
   );
 }

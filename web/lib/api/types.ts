@@ -853,3 +853,16 @@ export type FooterLink = {
   value: string;
   label: string | null;
 };
+
+/**
+ * GET /api/site-branding (`SiteBrandingResource`). `null` per aset =
+ * masih bawaan kode: wordmark teks "Flocity" dan `public/favicon.ico`.
+ * Gambar selalu WebP hasil konversi server, dimensinya ikut supaya ruang
+ * dipesan sebelum gambar dimuat.
+ */
+export type SiteBrandingAsset = { url: string; width: number; height: number };
+
+export type SiteBranding = {
+  logo: SiteBrandingAsset | null;
+  favicon: SiteBrandingAsset | null;
+};

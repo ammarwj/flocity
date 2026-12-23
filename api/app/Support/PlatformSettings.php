@@ -28,7 +28,7 @@ final class PlatformSettings
      * menolak salah ketik: tanpa ini `midtrans_finish_ur` tersimpan sukses
      * lalu tidak ada yang membacanya.
      */
-    public const KEYS = ['midtrans_finish_url'];
+    public const KEYS = ['midtrans_finish_url', 'site_logo', 'site_favicon'];
 
     public static function get(string $key): ?string
     {

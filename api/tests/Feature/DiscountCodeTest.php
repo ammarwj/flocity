@@ -16,6 +16,7 @@ use App\Models\PlatformRole;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\MidtransSnapService;
+use App\Services\SubscriptionActivationService;
 use App\Services\ZeroAmountSettlementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -400,6 +401,44 @@ class DiscountCodeTest extends TestCase
         );
 
         $this->assertNull(Subscription::where('entity_id', $half->id)->first());
+    }
+
+    /**
+     * Audit keamanan 2026-12-23: 6 checkout serentak satu entitas dengan kode
+     * 100% menghasilkan DUA aktivasi, karena invoice terbit di satu transaksi
+     * dan dilunasi di transaksi lain, jadi kunci baris kode sudah lepas saat
+     * request kedua memeriksa "sudah dipakai". Race-nya tidak bisa diulang
+     * di sini (satu koneksi), jadi yang dijaga adalah syaratnya: pelunasan
+     * terjadi DI DALAM transaksi penerbitan. Pembanding: tingkat transaksi
+     * test itu sendiri.
+     */
+    public function test_zero_invoice_is_settled_inside_the_issuing_transaction(): void
+    {
+        $this->code('GRATIS', 'percent', 100);
+        [$entity, $owner] = $this->owner();
+
+        $baseLevel = DB::transactionLevel();
+        $probe = new \stdClass;
+        $probe->level = null;
+        $this->app->bind(ZeroAmountSettlementService::class, fn ($app) => new class($app->make(SubscriptionActivationService::class), $probe) extends ZeroAmountSettlementService
+        {
+            public function __construct(SubscriptionActivationService $activation, private \stdClass $probe)
+            {
+                parent::__construct($activation);
+            }
+
+            public function settle(Invoice $invoice, User $actor): Invoice
+            {
+                $this->probe->level = DB::transactionLevel();
+
+                return parent::settle($invoice, $actor);
+            }
+        });
+
+        $this->checkout($owner, $entity, $this->premium, 'yearly', 'GRATIS')->assertCreated()->assertJsonPath('settled', true);
+
+        $this->assertNotNull($probe->level);
+        $this->assertGreaterThan($baseLevel, $probe->level, 'Invoice Rp0 dilunasi di luar transaksi yang menerbitkannya: kunci kode sudah lepas.');
     }
 
     public function test_free_activation_by_discount_leaves_verification_alone(): void

@@ -56,6 +56,8 @@ class StoreCheckoutRequest extends FormRequest
             'plan.exists' => 'Paket yang dipilih tidak tersedia.',
             'billing_period.required' => 'Pilih periode pembayaran.',
             'billing_period.in' => 'Periode pembayaran harus bulanan atau tahunan.',
+            'discount_code.string' => 'Kode diskon tidak ditemukan atau sudah tidak berlaku.',
+            'discount_code.max' => 'Kode diskon tidak ditemukan atau sudah tidak berlaku.',
         ];
     }
 

@@ -34,7 +34,10 @@ class CheckoutQuoteController extends Controller
 
         $this->authorize('subscribe', $entity);
 
-        $request->validate(['code' => ['nullable', 'string', 'max:64']]);
+        $request->validate(['code' => ['nullable', 'string', 'max:64']], [
+            'code.string' => 'Kode diskon tidak ditemukan atau sudah tidak berlaku.',
+            'code.max' => 'Kode diskon tidak ditemukan atau sudah tidak berlaku.',
+        ]);
         $rawCode = trim((string) $request->query('code', ''));
         $discount = $rawCode !== '' ? $discounts->resolve($rawCode, $entity) : null;
 

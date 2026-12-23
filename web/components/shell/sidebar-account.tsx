@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutGridIcon, ShieldIcon } from "lucide-react";
+import { ShieldIcon } from "lucide-react";
 import { LogoutButton } from "@/components/dashboard/logout-button";
 import { SidebarTip } from "@/components/shell/app-sidebar";
 import { getCurrentUser } from "@/lib/api/auth";
@@ -46,21 +46,17 @@ function AccountBlock({ user, crossLink }: { user: AuthUser; crossLink: React.Re
   );
 }
 
-/** Blok akun admin. `user` sudah diambil `AdminLayout` untuk gerbangnya. */
+/**
+ * Blok akun admin. `user` sudah diambil `AdminLayout` untuk gerbangnya.
+ *
+ * Tanpa tautan "Entitas saya" (keputusan user 2026-12-23): staf platform
+ * mengelola direktori, bukan membuat entitas, dan staf memang tidak pernah
+ * menulis konten entitas (CLAUDE.md Phase 4). `/dashboard` tetap terbuka
+ * lewat URL bagi akun staf yang kebetulan juga pengelola entitas, karena dua
+ * sumbu role terpisah; yang dibuang hanya jalan pintasnya di menu.
+ */
 export function AdminAccount({ user }: { user: AuthUser }) {
-  return (
-    <AccountBlock
-      user={user}
-      crossLink={
-        <SidebarTip label="Entitas saya">
-          <Link href="/dashboard" className={secondaryLinkClass}>
-            <LayoutGridIcon className="size-[18px] shrink-0" aria-hidden />
-            <span className={labelClass}>Entitas saya</span>
-          </Link>
-        </SidebarTip>
-      }
-    />
-  );
+  return <AccountBlock user={user} crossLink={null} />;
 }
 
 /**

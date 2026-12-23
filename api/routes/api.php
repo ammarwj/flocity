@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\DiscountCodeController as AdminDiscountCodeCo
 use App\Http\Controllers\Api\Admin\EntityController as AdminEntityController;
 use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\Admin\FeatureController as AdminFeatureController;
+use App\Http\Controllers\Api\Admin\FooterLinkController as AdminFooterLinkController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\PaymentSettingsController as AdminPaymentSettingsController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Api\EntityMemberController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
 use App\Http\Controllers\Api\FaqController;
+use App\Http\Controllers\Api\FooterLinkController;
 use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
@@ -206,6 +208,11 @@ Route::get('/categories', [CategoryController::class, 'index']);
  * yang belum punya akun.
  */
 Route::get('/faqs', [FaqController::class, 'index']);
+/**
+ * Media sosial, kontak, dan tautan lain di footer halaman publik.
+ * PUBLIK tanpa token: footer tampil ke setiap pengunjung.
+ */
+Route::get('/footer-links', [FooterLinkController::class, 'index']);
 Route::get('/plans', [PlanController::class, 'index']);
 Route::get('/regions/provinces', [RegionController::class, 'provinces']);
 Route::get('/regions/provinces/{code}/regencies', [RegionController::class, 'regencies']);
@@ -511,6 +518,12 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::post('/faqs', [AdminFaqController::class, 'store']);
     Route::put('/faqs/{faq:ulid}', [AdminFaqController::class, 'update']);
     Route::delete('/faqs/{faq:ulid}', [AdminFaqController::class, 'destroy']);
+
+    // Tautan footer (media sosial, kontak). Gate `footer_links.manage` di controller.
+    Route::get('/footer-links', [AdminFooterLinkController::class, 'index']);
+    Route::post('/footer-links', [AdminFooterLinkController::class, 'store']);
+    Route::put('/footer-links/{footerLink:ulid}', [AdminFooterLinkController::class, 'update']);
+    Route::delete('/footer-links/{footerLink:ulid}', [AdminFooterLinkController::class, 'destroy']);
 
     Route::get('/verifications', [EntityVerificationController::class, 'index']);
     Route::put('/verifications/{entity:ulid}', [EntityVerificationController::class, 'update']);

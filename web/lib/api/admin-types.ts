@@ -8,6 +8,7 @@
 
 import type {
   ApiPaginationMeta,
+  FooterLink,
   Invoice,
   InvoiceStatus,
   OperatingHours,
@@ -451,6 +452,12 @@ export type AdminFaq = {
   ulid: string;
   question: string;
   answer: string;
+  sort_order: number;
+  is_published: boolean;
+};
+
+/** GET /api/admin/footer-links — termasuk yang disembunyikan (`AdminFooterLinkResource`). */
+export type AdminFooterLink = FooterLink & {
   sort_order: number;
   is_published: boolean;
 };

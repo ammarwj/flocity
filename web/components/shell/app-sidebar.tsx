@@ -24,6 +24,7 @@ import {
   LayersIcon,
   LayoutGridIcon,
   LifeBuoyIcon,
+  Link2Icon,
   MapIcon,
   MapPinIcon,
   MegaphoneIcon,
@@ -69,6 +70,7 @@ const adminGroups: NavGroup[] = [
       { href: "/admin/layanan", label: "Layanan", icon: LifeBuoyIcon },
       { href: "/admin/laporan-layanan", label: "Laporan warga", icon: FlagIcon },
       { href: "/admin/faq", label: "FAQ", icon: CircleHelpIcon },
+      { href: "/admin/tautan-footer", label: "Tautan footer", icon: Link2Icon },
     ],
   },
   {

@@ -1,12 +1,13 @@
 import "server-only";
 
 import { apiFetchAuthed } from "@/lib/api/authed-client";
-import type { ApiResource } from "@/lib/api/types";
+import type { ApiResource, FooterLinkType } from "@/lib/api/types";
 import type {
   AdminCategory,
   AdminDiscountCode,
   AdminDiscountCodeDetail,
   AdminFaq,
+  AdminFooterLink,
   AdminCollection,
   AdminEntity,
   AdminFeature,
@@ -575,6 +576,48 @@ export async function updateAdminFaq(ulid: string, input: AdminFaqInput): Promis
 
 export async function deleteAdminFaq(ulid: string): Promise<void> {
   await apiFetchAuthed<void>(`/api/admin/faqs/${ulid}`, { method: "DELETE" });
+}
+
+// --- Tautan footer (media sosial, kontak) --------------------------------
+//
+// Gate `footer_links.manage`, pola `faqs.manage`: tidak di lantai role
+// `admin`, jadi 403 berarti "belum diberi izin". Aturan nilai per jenis
+// (https, angka, email) ditegakkan `StoreFooterLinkRequest`.
+
+export type AdminFooterLinkInput = {
+  type: FooterLinkType;
+  value: string;
+  label: string | null;
+  sort_order: number;
+  is_published: boolean;
+};
+
+export async function listAdminFooterLinks(): Promise<AdminFooterLink[]> {
+  const res = await apiFetchAuthed<ApiResource<AdminFooterLink[]>>("/api/admin/footer-links");
+  return res.data;
+}
+
+export async function createAdminFooterLink(input: AdminFooterLinkInput): Promise<AdminFooterLink> {
+  const res = await apiFetchAuthed<ApiResource<AdminFooterLink>>("/api/admin/footer-links", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function updateAdminFooterLink(
+  ulid: string,
+  input: AdminFooterLinkInput
+): Promise<AdminFooterLink> {
+  const res = await apiFetchAuthed<ApiResource<AdminFooterLink>>(`/api/admin/footer-links/${ulid}`, {
+    method: "PUT",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function deleteAdminFooterLink(ulid: string): Promise<void> {
+  await apiFetchAuthed<void>(`/api/admin/footer-links/${ulid}`, { method: "DELETE" });
 }
 
 // --- Setelan pembayaran (finish URL Snap) --------------------------------

@@ -116,6 +116,12 @@ class PermissionSeeder extends Seeder
             // admin yang bisa mengelola FAQ sampai izinnya diberikan,
             // dan gejalanya "halaman menolak", bukan error.
             'faqs.manage' => 'Mengelola pertanyaan dan jawaban FAQ beranda (PRD §8.7)',
+            // Media sosial dan kontak di footer setiap halaman publik. Pola
+            // `faqs.manage`: SENGAJA TIDAK di lantai role `admin`, karena
+            // nomor dan akun di sana adalah kanal resmi Flocity yang
+            // dihubungi warga. Sesudah deploy hanya super admin sampai
+            // izinnya diberikan per-anggota.
+            'footer_links.manage' => 'Mengelola media sosial, kontak, dan tautan di footer situs',
             // Kode diskon checkout paket (keputusan user 2026-12-23).
             // SENGAJA TIDAK masuk lantai role `admin`: potongan harga adalah
             // keputusan harga, jadi sesudah deploy hanya super admin sampai

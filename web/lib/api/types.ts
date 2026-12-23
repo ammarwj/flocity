@@ -829,3 +829,27 @@ export type Faq = {
   question: string;
   answer: string;
 };
+
+// --- Tautan footer (media sosial, kontak) -----------------------------
+
+/** Persis `FooterLink::TYPES` dan CHECK `footer_links_type_check` di API. */
+export type FooterLinkType =
+  | "instagram"
+  | "facebook"
+  | "tiktok"
+  | "youtube"
+  | "x"
+  | "threads"
+  | "whatsapp"
+  | "phone"
+  | "email"
+  | "address"
+  | "link";
+
+/** GET /api/footer-links — yang terbit, sudah terurut dari server (`FooterLinkResource`). */
+export type FooterLink = {
+  ulid: string;
+  type: FooterLinkType;
+  value: string;
+  label: string | null;
+};

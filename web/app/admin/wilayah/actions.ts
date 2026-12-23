@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath, updateTag } from "next/cache";
 import { updateRegionName } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { RegionLevel } from "@/lib/api/admin-types";
@@ -7,33 +8,36 @@ import type { RegionLevel } from "@/lib/api/admin-types";
 import type { RegionFormState } from "./form-state";
 
 /**
- * Tidak ada GET-by-code di API admin (`AdminRegionController` hanya
- * punya `updateName` — tidak ada index/show, lihat `api/routes/api.php`
- * dan controller). Form di sini hanya bisa menulis nama untuk code yang
- * sudah diketahui operator, tidak mencari wilayah dari daftar — dicatat
- * sebagai gap di laporan tugas.
+ * Ubah nama satu wilayah. `level` dan `code` di-bind dari baris daftar
+ * (`RegionRenameDialog`), bukan diketik operator.
+ *
+ * `updateTag("regions")`: daftar di halaman ini dan pemilih wilayah publik
+ * sama-sama membaca `lib/api/regions.ts` (`cacheLife("days")`,
+ * `cacheTag("regions")`). Tanpa invalidasi, nama baru baru terlihat
+ * sesudah cache kedaluwarsa, dan admin mengira simpanannya tidak masuk.
+ * `updateTag`, bukan `revalidateTag`: read-your-own-writes, alasan yang
+ * sama dengan `app/admin/kategori/actions.ts`.
  */
 export async function updateRegionNameAction(
+  level: RegionLevel,
+  code: string,
   _prevState: RegionFormState,
   formData: FormData
 ): Promise<RegionFormState> {
-  const level = String(formData.get("level") ?? "") as RegionLevel;
-  const code = String(formData.get("code") ?? "").trim();
   const name = String(formData.get("name") ?? "").trim();
 
-  if (!code) {
-    return { errors: { code: ["Kode wilayah wajib diisi."] }, message: null, result: null };
-  }
   if (!name) {
-    return { errors: { name: ["Nama wilayah wajib diisi."] }, message: null, result: null };
+    return { errors: { name: ["Nama wilayah wajib diisi."] }, message: null, success: false };
   }
 
   try {
-    const res = await updateRegionName(level, code, name);
-    return { errors: {}, message: null, result: res.data };
+    await updateRegionName(level, code, name);
+    updateTag("regions");
+    revalidatePath("/admin/wilayah");
+    return { errors: {}, message: null, success: true };
   } catch (error) {
     if (error instanceof ApiError) {
-      return { errors: error.errors ?? {}, message: error.errors ? null : error.message, result: null };
+      return { errors: error.errors ?? {}, message: error.errors ? null : error.message, success: false };
     }
     throw error;
   }

@@ -12,11 +12,11 @@
 export type RegionFormState = {
   errors: Record<string, string[]>;
   message: string | null;
-  result: { code: string; name: string } | null;
+  success: boolean;
 };
 
 export const initialRegionFormState: RegionFormState = {
   errors: {},
   message: null,
-  result: null,
+  success: false,
 };

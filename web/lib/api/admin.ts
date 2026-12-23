@@ -16,6 +16,7 @@ import type {
   AdminPublicService,
   AdminPublicServiceInput,
   AdminPublicServiceReport,
+  AdminRegionCollection,
   AdminRegionUpdateResult,
   AdminUser,
   AdminUserCollection,
@@ -507,6 +508,21 @@ export async function handleAdminPublicServiceReport(
 }
 
 // --- Wilayah ------------------------------------------------------------
+
+export async function listAdminRegions(
+  level: RegionLevel,
+  params: { q?: string; province?: string; regency?: string; district?: string; page?: number } = {}
+): Promise<AdminRegionCollection> {
+  return apiFetchAuthed<AdminRegionCollection>(
+    `/api/admin/regions/${level}${buildQuery({
+      q: params.q,
+      province: params.province,
+      regency: params.regency,
+      district: params.district,
+      page: params.page ? String(params.page) : undefined,
+    })}`
+  );
+}
 
 export async function updateRegionName(
   level: RegionLevel,

@@ -149,6 +149,24 @@ export type AdminRegionUpdateResult = {
 
 export type RegionLevel = "provinces" | "regencies" | "districts" | "villages";
 
+export type RegionSummary = { code: string; name: string };
+
+/**
+ * Baris GET /api/admin/regions/{level} (`AdminRegionResource`). Induk
+ * yang tidak berlaku untuk jenjangnya bernilai null (provinsi tidak
+ * punya induk, kabupaten hanya punya provinsi).
+ */
+export type AdminRegion = RegionSummary & {
+  province: RegionSummary | null;
+  regency: RegionSummary | null;
+  district: RegionSummary | null;
+};
+
+/** Daftar wilayah + nama induk yang dipakai sebagai filter. */
+export type AdminRegionCollection = AdminCollection<AdminRegion> & {
+  filters: Partial<Record<"province" | "regency" | "district", RegionSummary>>;
+};
+
 /** `features.type` — ERD §5. `value` hanya bermakna untuk `limit`;
  * `boolean` memakai `enabled`. Dua kontrol UI berbeda, bukan satu input
  * untuk keduanya (instruksi tugas Tahap 3 web poin 2). */

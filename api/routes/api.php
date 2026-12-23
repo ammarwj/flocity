@@ -512,6 +512,8 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
 
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
 
+    Route::get('/regions/{level}', [AdminRegionController::class, 'index'])
+        ->whereIn('level', ['provinces', 'regencies', 'districts', 'villages']);
     Route::put('/regions/{level}/{code}', [AdminRegionController::class, 'updateName']);
 
     /*

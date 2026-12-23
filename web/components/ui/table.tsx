@@ -6,16 +6,29 @@ import { cn } from "@/lib/cn";
  * (skill design-system §3 §5): pembungkus radius `card` (22px) + bayangan
  * biru-dingin `shadow-fc-card`, bukan ring abu default shadcn. Baris
  * dipisah `border-fc-line`, bukan hitam.
+ *
+ * `className` dipasang ke PEMBUNGKUS (kartu), bukan ke `<table>`. Pemanggil
+ * hampir selalu memberi jarak (`mt-8`); di `<table>` margin itu jatuh di
+ * DALAM kartu, jadi kartu menempel ke teks di atasnya dan kepala tabel
+ * terdorong turun oleh pita putih kosong. Kelas untuk elemen tabelnya
+ * sendiri lewat `tableClassName`.
  */
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  tableClassName,
+  ...props
+}: React.ComponentProps<"table"> & { tableClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-card bg-fc-surface shadow-fc-card"
+      className={cn(
+        "relative w-full overflow-x-auto rounded-card bg-fc-surface shadow-fc-card",
+        className
+      )}
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-fc-body-sm", className)}
+        className={cn("w-full caption-bottom text-fc-body-sm", tableClassName)}
         {...props}
       />
     </div>

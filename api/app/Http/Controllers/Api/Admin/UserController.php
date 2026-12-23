@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClearUserPermissionRequest;
 use App\Http\Requests\Admin\SetUserPermissionRequest;
+use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserPlatformRoleRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Http\Resources\Admin\AdminUserResource;
@@ -12,7 +13,9 @@ use App\Models\AuditLog;
 use App\Models\PlatformRole;
 use App\Models\User;
 use App\Services\PermissionOverrideService;
+use App\Support\PermissionResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\UnauthorizedException;
 use InvalidArgumentException;
 
@@ -39,7 +42,111 @@ class UserController extends Controller
             $query->whereHas('platformRole', fn ($q) => $q->where('slug', $request->string('platform_role')));
         }
 
-        return AdminUserResource::collection($query->paginate(20));
+        $actor = $request->user();
+
+        /*
+         * `abilities`: apa yang PEMANGGIL boleh lakukan di halaman ini.
+         * Sebelumnya web mencari baris pemanggil di halaman daftar yang
+         * sedang tampil untuk menebak "apakah saya super admin", dan itu
+         * gagal diam-diam di halaman 2 ke atas (barisnya tidak ada di sana).
+         */
+        return AdminUserResource::collection($query->orderByDesc('id')->paginate(20))
+            ->additional(['abilities' => [
+                'can_create_users' => $actor->can('create', User::class),
+                'can_manage_roles' => $actor->can('managePlatformRole', User::class),
+            ]]);
+    }
+
+    /**
+     * POST /api/admin/users (keputusan user 2026-12-23). Gate dua lapis:
+     * `users.create` untuk membuat akun, dan `managePlatformRole` (super
+     * admin murni) kalau akun itu langsung diberi role platform. Tanpa
+     * lapis kedua, admin yang diberi `users.create` bisa membuat akun
+     * admin baru, dan itu sama dengan mengangkat admin.
+     *
+     * Akun dibuat aktif dengan sandi awal dari super admin, lalu dikirimi
+     * email verifikasi seperti akun yang mendaftar sendiri.
+     */
+    public function store(StoreUserRequest $request)
+    {
+        $this->authorize('create', User::class);
+
+        $roleSlug = $request->input('platform_role');
+
+        if ($roleSlug !== null) {
+            $this->authorize('managePlatformRole', User::class);
+        }
+
+        $actor = $request->user();
+
+        $user = DB::transaction(function () use ($request, $roleSlug) {
+            $user = User::create([
+                'name' => $request->string('name')->toString(),
+                'email' => $request->string('email')->toString(),
+                'password_hash' => $request->string('password')->toString(),
+            ]);
+
+            if ($roleSlug !== null) {
+                $roleId = PlatformRole::where('slug', $roleSlug)->value('id');
+
+                if ($roleId === null) {
+                    abort(422, 'Role platform tidak dikenal.');
+                }
+
+                // Alasan `forceFill`: lihat updateStatus().
+                $user->forceFill(['platform_role_id' => $roleId])->save();
+            }
+
+            return $user;
+        });
+
+        AuditLog::record(
+            actorId: $actor->id,
+            actorType: 'user',
+            action: 'user.created',
+            subjectType: 'user',
+            subjectId: $user->id,
+            changes: ['platform_role' => $roleSlug],
+            ipHash: $this->ipHash($request),
+        );
+
+        $user->sendEmailVerificationNotification();
+
+        return (new AdminUserResource($user->fresh('platformRole')))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * GET /api/admin/users/{ulid}/permissions — status SETIAP permission
+     * platform untuk satu user: dari role, override, dan hasil akhirnya.
+     * Daftarnya dibaca dari tabel `permissions`, bukan dari daftar di web:
+     * daftar tulis-tangan di web sudah tertinggal tujuh permission.
+     *
+     * `meta.can_manage` + `meta.reason` dari `platformRefusal()`, jadi
+     * dialog tahu sejak awal apakah tombolnya akan ditolak.
+     */
+    public function permissions(Request $request, User $user, PermissionOverrideService $service)
+    {
+        $this->authorize('viewAny', User::class);
+
+        $refusal = $service->platformRefusal($request->user(), $user);
+
+        $rows = array_map(
+            fn (array $row) => $row + [
+                'delegable' => ! in_array($row['slug'], PermissionOverrideService::NON_DELEGABLE_PLATFORM, true),
+            ],
+            PermissionResolver::platformBreakdown($user),
+        );
+
+        return response()->json([
+            'data' => $rows,
+            'meta' => [
+                'platform_role' => $user->platformRole?->slug,
+                'can_manage' => $refusal === null,
+                'reason' => $refusal[1] ?? null,
+            ],
+        ]);
     }
 
     public function updateStatus(UpdateUserStatusRequest $request, User $user)

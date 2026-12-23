@@ -117,9 +117,11 @@ describe("AccessDenied: halaman admin (app/admin/pengguna/page.tsx)", () => {
           status: "active",
           platform_role: "admin",
           is_platform_staff: true,
+          can_manage_permissions: false,
         },
       ],
       meta: { current_page: 1, last_page: 1, total: 1 },
+      abilities: { can_create_users: false, can_manage_roles: false },
     } as never);
 
     const { default: AdminUsersPage } = await import("@/app/admin/pengguna/page");

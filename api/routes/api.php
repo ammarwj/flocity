@@ -488,6 +488,8 @@ Route::middleware('auth:api')->get('/invoices/{ulid}/pdf', [InvoiceController::c
  */
 Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(function (): void {
     Route::get('/users', [AdminUserController::class, 'index']);
+    Route::post('/users', [AdminUserController::class, 'store']);
+    Route::get('/users/{user:ulid}/permissions', [AdminUserController::class, 'permissions']);
     Route::put('/users/{user:ulid}/status', [AdminUserController::class, 'updateStatus']);
     Route::put('/users/{user:ulid}/platform-role', [AdminUserController::class, 'updatePlatformRole']);
     Route::put('/users/{user:ulid}/permissions', [AdminUserController::class, 'setPermission']);

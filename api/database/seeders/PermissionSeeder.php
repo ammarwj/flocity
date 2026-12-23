@@ -59,6 +59,14 @@ class PermissionSeeder extends Seeder
         $platformPermissions = [
             'users.view' => 'Melihat daftar dan detail pengguna',
             'users.manage' => 'Mengubah status akun pengguna',
+            // Keputusan user 2026-12-23: super admin menambah akun dari
+            // /admin/pengguna. SENGAJA TIDAK masuk lantai role `admin`
+            // (pola `ads.*`, `faqs.manage`, `discount_codes.manage`):
+            // sesudah deploy hanya super admin sampai diberikan per-anggota.
+            // Memberi role platform SAAT membuat akun tetap butuh
+            // `UserPolicy::managePlatformRole` (super admin murni), jadi
+            // admin yang diberi izin ini hanya membuat akun biasa.
+            'users.create' => 'Membuat akun pengguna baru dari dashboard admin',
             'users.platform_role.manage' => 'Memberi dan mencabut role platform pengguna (PRD §3.1 — akses penuh sistem)',
             'entities.view' => 'Melihat seluruh entitas dan detail profilnya',
             'entities.manage' => 'Mengubah status publikasi, menonaktifkan profil entitas',

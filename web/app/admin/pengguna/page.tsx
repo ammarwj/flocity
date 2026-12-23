@@ -13,10 +13,12 @@ import { AccessDenied } from "@/components/admin/access-denied";
 import { UserStatusSelect } from "@/components/admin/user-status-select";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { PermissionManageDialog } from "@/components/admin/permission-manage-dialog";
+import { UserCreateDialog } from "@/components/admin/user-create-dialog";
+import { PageHeader } from "@/components/shell/page-header";
 import { listAdminUsers } from "@/lib/api/admin";
 import { getCurrentUser } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
-import type { AdminCollection, AdminUser } from "@/lib/api/admin-types";
+import type { AdminUserCollection } from "@/lib/api/admin-types";
 import type { AuthUser } from "@/lib/api/types";
 
 /**
@@ -39,7 +41,7 @@ export const metadata: Metadata = { title: "Pengguna" };
 async function loadUsers(
   status: string | undefined,
   page: number
-): Promise<AdminCollection<AdminUser> | "forbidden"> {
+): Promise<AdminUserCollection | "forbidden"> {
   try {
     return await listAdminUsers({ status, page });
   } catch (error) {
@@ -55,14 +57,15 @@ async function loadUsers(
  * Fetch dipisah dari JSX (eslint `react-hooks/error-boundaries` menolak
  * JSX dikonstruksi di dalam try/catch).
  *
- * `UserRoleSelect` (ubah role platform) hanya dirender untuk viewer
- * Super Admin: itu privilese murninya (`UserPolicy::managePlatformRole`)
- * dan menampilkannya ke admin biasa adalah kontrol yang pasti ditolak
- * 403 — disembunyikan proaktif. `AuthUserResource` (dibaca lewat
- * `/api/auth/me`) tidak menerbitkan slug role platform secara eksplisit,
- * hanya `is_platform_staff` — jadi gate "Super Admin saja" di sini
- * memeriksa baris user yang sama di tabel AdminUser (dicatat sebagai
- * keterbatasan di laporan tugas).
+ * Kontrol yang pasti ditolak tidak dirender. Yang memutuskan adalah flag
+ * dari API, bukan nama role yang ditebak di sini:
+ * - `abilities.can_create_users` → tombol "Tambah pengguna"
+ * - `abilities.can_manage_roles` → pemilih role (dan pilihan role saat menambah)
+ * - `row.can_manage_permissions` → tombol "Atur izin" per baris
+ *
+ * Versi sebelumnya mencari baris viewer di halaman daftar yang sedang
+ * tampil untuk menebak "apakah saya super admin"; di halaman 2 ke atas
+ * barisnya tidak ada, jadi super admin kehilangan semua kontrolnya.
  */
 export default async function AdminUsersPage(
   props: PageProps<"/admin/pengguna">
@@ -87,17 +90,19 @@ export default async function AdminUsersPage(
     );
   }
 
-  const viewerRow = result.data.find((row) => row.id === currentUser.id);
-  const canManageRoles = viewerRow?.platform_role === "super_admin";
+  const canManageRoles = result.abilities.can_manage_roles;
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Pengguna
-      </h1>
-      <p className="mt-2 text-fc-body text-fc-muted">
-        Kelola status akun, role platform, dan izin per-anggota.
-      </p>
+      <PageHeader
+        title="Pengguna"
+        description="Kelola akun, role platform, dan izin tiap admin."
+        actions={
+          result.abilities.can_create_users ? (
+            <UserCreateDialog canAssignRole={result.abilities.can_manage_roles} />
+          ) : undefined
+        }
+      />
 
       {result.data.length === 0 ? (
         <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
@@ -142,19 +147,12 @@ export default async function AdminUsersPage(
                       )}
                     </TableCell>
                     <TableCell>
-                      {/*
-                        `PermissionOverrideService::setPlatformPermission`
-                        hanya menerima aktor Super admin (invarian 1) dan
-                        menolak target Super admin (invarian 2) — kontrol
-                        ini disembunyikan untuk kedua kasus yang pasti
-                        ditolak, bukan ditampilkan lalu menunggu 403/422.
-                      */}
-                      {canManageRoles && row.is_platform_staff && row.platform_role !== "super_admin" ? (
+                      {row.can_manage_permissions ? (
                         <PermissionManageDialog ulid={row.id} userName={row.name} />
                       ) : row.platform_role === "super_admin" ? (
-                        <span className="text-fc-body-sm text-fc-muted">
-                          Super admin: akses penuh
-                        </span>
+                        <span className="text-fc-body-sm text-fc-muted">Akses penuh</span>
+                      ) : row.is_platform_staff ? (
+                        <span className="text-fc-body-sm text-fc-muted">Diatur Super Admin</span>
                       ) : (
                         <span className="text-fc-body-sm text-fc-muted">-</span>
                       )}

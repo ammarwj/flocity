@@ -30,7 +30,47 @@ export type AdminUser = {
   status: "active" | "suspended" | "banned" | string;
   platform_role: PlatformRoleSlug | null;
   is_platform_staff: boolean;
+  /** Pemanggil boleh mengatur izin per-anggota baris ini (`PermissionOverrideService::platformRefusal`). */
+  can_manage_permissions: boolean;
   created_at: string;
+};
+
+/**
+ * GET /api/admin/users: koleksi + `abilities` pemanggil. Dibaca dari
+ * server, bukan ditebak dari baris pemanggil di halaman yang sedang tampil
+ * (cara lama itu gagal di halaman 2 ke atas).
+ */
+export type AdminUserCollection = AdminCollection<AdminUser> & {
+  abilities: { can_create_users: boolean; can_manage_roles: boolean };
+};
+
+/** POST /api/admin/users */
+export type AdminUserInput = {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+  platform_role: PlatformRoleSlug | null;
+};
+
+/**
+ * GET /api/admin/users/{ulid}/permissions — satu baris per permission
+ * platform di tabel `permissions`. `effective` dihitung
+ * `PermissionResolver::platform()`; klien menampilkannya, tidak
+ * menghitung ulang dari `from_role` + `override`.
+ */
+export type AdminUserPermission = {
+  slug: string;
+  description: string;
+  from_role: boolean;
+  override: "grant" | "deny" | null;
+  effective: boolean;
+  delegable: boolean;
+};
+
+export type AdminUserPermissionList = {
+  data: AdminUserPermission[];
+  meta: { platform_role: PlatformRoleSlug | null; can_manage: boolean; reason: string | null };
 };
 
 /** GET /api/admin/entities — cerminan `AdminEntityResource`. */
@@ -273,19 +313,6 @@ export type AdminPublicServiceReport = {
   admin_note: string | null;
   created_at: string;
 };
-
-export const PLATFORM_PERMISSIONS: { slug: string; label: string }[] = [
-  { slug: "users.view", label: "Melihat pengguna" },
-  { slug: "users.manage", label: "Mengubah status akun" },
-  { slug: "entities.view", label: "Melihat entitas" },
-  { slug: "entities.manage", label: "Mengubah status entitas" },
-  { slug: "categories.manage", label: "Mengelola kategori" },
-  { slug: "regions.manage", label: "Mengelola data wilayah" },
-  { slug: "verifications.manage", label: "Mengelola verifikasi" },
-  { slug: "audit_logs.view", label: "Melihat audit log" },
-  { slug: "public_services.manage", label: "Mengelola layanan publik" },
-  { slug: "public_services.publish", label: "Menerbitkan layanan publik" },
-];
 
 // --- Iklan (Phase 4 Tahap 7) --------------------------------------------
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Admin;
 
 use App\Models\User;
+use App\Services\PermissionOverrideService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,6 +28,11 @@ class AdminUserResource extends JsonResource
             'status' => $this->status,
             'platform_role' => $this->platformRole?->slug,
             'is_platform_staff' => $this->isPlatformStaff(),
+            // Flag turunan untuk PEMANGGIL terhadap baris ini (CLAUDE.md
+            // "klien tidak menyusun ulang aturan server"). Aturannya hidup
+            // di PermissionOverrideService::platformRefusal(), satu tempat.
+            'can_manage_permissions' => $request->user() !== null
+                && app(PermissionOverrideService::class)->platformRefusal($request->user(), $this->resource) === null,
             'created_at' => $this->created_at,
         ];
     }

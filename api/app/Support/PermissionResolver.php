@@ -60,6 +60,47 @@ class PermissionResolver
     }
 
     /**
+     * Rincian SELURUH permission platform untuk satu user, dipakai dialog
+     * izin di /admin/pengguna. Tiap baris menjawab tiga hal yang berbeda:
+     *
+     *   - from_role : apakah role-nya sendiri memberi permission ini
+     *   - override  : 'grant' | 'deny' | null (izin per-anggota)
+     *   - effective : jawaban akhir, DIAMBIL DARI platform() di atas
+     *
+     * `effective` sengaja tidak dihitung ulang dari dua kolom pertama di
+     * sini: presedens deny > grant > role hanya ditulis di platform(),
+     * dan fungsi ini memanggilnya, bukan menirunya.
+     *
+     * @return list<array{slug: string, description: string, from_role: bool, override: ?string, effective: bool}>
+     */
+    public static function platformBreakdown(User $user): array
+    {
+        $roleSlugs = $user->platformRole
+            ? $user->platformRole->permissions()->pluck('slug')->all()
+            : [];
+
+        $overrides = DB::table('user_platform_permissions')
+            ->join('permissions', 'permissions.id', '=', 'user_platform_permissions.permission_id')
+            ->where('user_platform_permissions.user_id', $user->id)
+            ->where('permissions.scope', 'platform')
+            ->pluck('user_platform_permissions.effect', 'permissions.slug');
+
+        return DB::table('permissions')
+            ->where('scope', 'platform')
+            ->orderBy('id')
+            ->get(['slug', 'description'])
+            ->map(fn ($row) => [
+                'slug' => $row->slug,
+                'description' => (string) $row->description,
+                'from_role' => in_array($row->slug, $roleSlugs, true),
+                'override' => $overrides[$row->slug] ?? null,
+                'effective' => static::platform($user, $row->slug),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * Sumbu ENTITAS. Dipanggil lewat EntityMember::hasPermission().
      *
      * Keanggotaan yang belum diterima (`accepted_at` null) tidak punya

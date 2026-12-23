@@ -35,6 +35,48 @@ use InvalidArgumentException;
 class PermissionOverrideService
 {
     /**
+     * Permission platform yang override-nya TIDAK berefek apa pun, jadi
+     * tidak boleh diberikan. `users.platform_role.manage` dibaca
+     * `UserPolicy::managePlatformRole()` bersama `hasPlatformRole('super_admin')`
+     * (`&&`): memberikannya ke admin tidak membuat admin lolos. Izin yang
+     * bisa diberikan tetapi tidak berefek adalah UI yang berbohong.
+     */
+    public const NON_DELEGABLE_PLATFORM = ['users.platform_role.manage'];
+
+    /**
+     * Alasan `$actor` TIDAK boleh mengatur izin platform `$target`, atau
+     * null kalau boleh. Satu-satunya tempat aturan invarian 1 dan 2 sumbu
+     * platform ditulis: `setPlatformPermission()` melemparnya, dan
+     * `AdminUserResource`/daftar izin membacanya sebagai flag supaya
+     * klien tidak menyusun ulang aturan ini sendiri.
+     *
+     * @return array{0: class-string<\Throwable>, 1: string}|null
+     */
+    public function platformRefusal(User $actor, User $target): ?array
+    {
+        if (! $actor->platformRole || $actor->platformRole->slug !== 'super_admin') {
+            return [UnauthorizedException::class, 'Hanya Super Admin yang dapat mengatur izin admin platform.'];
+        }
+
+        if ($target->platform_role_id === null) {
+            return [InvalidArgumentException::class,
+                'Pengguna ini bukan staf platform. Beri role platform lebih dulu: '.
+                'izin per-anggota menambah wewenang di dalam sumbu, bukan memasukkan orang ke dalamnya.',
+            ];
+        }
+
+        // Invarian 2: super admin tidak bisa dilucuti.
+        if ($target->platformRole?->slug === 'super_admin') {
+            return [InvalidArgumentException::class,
+                'Super Admin sudah punya akses penuh dan tidak dapat dibatasi lewat izin per-anggota. '.
+                'Turunkan role-nya kalau wewenangnya memang harus dikurangi.',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
      * @param  'grant'|'deny'  $effect
      */
     public function setPlatformPermission(
@@ -46,22 +88,14 @@ class PermissionOverrideService
     ): UserPlatformPermission {
         $this->assertEffect($effect);
 
-        if (! $actor->platformRole || $actor->platformRole->slug !== 'super_admin') {
-            throw new UnauthorizedException('Hanya Super Admin yang dapat mengatur izin admin platform.');
+        if ($refusal = $this->platformRefusal($actor, $target)) {
+            [$exception, $message] = $refusal;
+            throw new $exception($message);
         }
 
-        if ($target->platform_role_id === null) {
+        if (in_array($slug, self::NON_DELEGABLE_PLATFORM, true)) {
             throw new InvalidArgumentException(
-                'Pengguna ini bukan staf platform. Beri role platform lebih dulu — '.
-                'izin per-anggota menambah wewenang di dalam sumbu, bukan memasukkan orang ke dalamnya.'
-            );
-        }
-
-        // Invarian 2: super admin tidak bisa dilucuti.
-        if ($target->platformRole?->slug === 'super_admin') {
-            throw new InvalidArgumentException(
-                'Super Admin sudah punya akses penuh dan tidak dapat dibatasi lewat izin per-anggota. '.
-                'Turunkan role-nya kalau wewenangnya memang harus dikurangi.'
+                'Izin ini melekat pada role Super Admin dan tidak dapat diberikan atau dilarang per-anggota.'
             );
         }
 

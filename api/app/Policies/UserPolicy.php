@@ -25,6 +25,18 @@ class UserPolicy
      * admin-platform-only. Ini method acuan untuk pasangan test (c) —
      * admin ENTITAS harus ditolak di sini, admin PLATFORM harus lolos.
      */
+    /**
+     * Membuat akun baru dari dashboard admin. Izinnya `users.create`,
+     * bukan nama role. Akun yang dibuat lewat jalur ini akun BIASA kecuali
+     * aktor juga lolos `managePlatformRole` (diperiksa terpisah di
+     * controller), jadi admin yang diberi izin ini tidak bisa mengangkat
+     * admin lain lewat pintu samping.
+     */
+    public function create(User $user): bool
+    {
+        return $user->hasPlatformPermission('users.create');
+    }
+
     public function manage(User $user, User $target): bool
     {
         return $user->hasPlatformPermission('users.manage');
@@ -40,7 +52,7 @@ class UserPolicy
      * tidak bisa membuat admin biasa lolos dari sini, karena kondisinya
      * `&&`, bukan permission sendirian.
      */
-    public function managePlatformRole(User $user, User $target): bool
+    public function managePlatformRole(User $user, ?User $target = null): bool
     {
         return $user->hasPlatformRole('super_admin')
             && $user->hasPlatformPermission('users.platform_role.manage');

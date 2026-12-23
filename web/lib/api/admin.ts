@@ -18,6 +18,9 @@ import type {
   AdminPublicServiceReport,
   AdminRegionUpdateResult,
   AdminUser,
+  AdminUserCollection,
+  AdminUserInput,
+  AdminUserPermissionList,
   AdminVerification,
   DiscountType,
   AuditLogEntry,
@@ -52,10 +55,22 @@ export async function listAdminUsers(params: {
   status?: string;
   platform_role?: string;
   page?: number;
-} = {}): Promise<AdminCollection<AdminUser>> {
-  return apiFetchAuthed<AdminCollection<AdminUser>>(
+} = {}): Promise<AdminUserCollection> {
+  return apiFetchAuthed<AdminUserCollection>(
     `/api/admin/users${buildQuery({ status: params.status, platform_role: params.platform_role, page: params.page ? String(params.page) : undefined })}`
   );
+}
+
+export async function createAdminUser(input: AdminUserInput): Promise<AdminUser> {
+  const res = await apiFetchAuthed<ApiResource<AdminUser>>("/api/admin/users", {
+    method: "POST",
+    body: input,
+  });
+  return res.data;
+}
+
+export async function getUserPermissions(ulid: string): Promise<AdminUserPermissionList> {
+  return apiFetchAuthed<AdminUserPermissionList>(`/api/admin/users/${ulid}/permissions`);
 }
 
 export async function updateUserStatus(

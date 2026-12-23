@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { UserCreateDialog } from "@/components/admin/user-create-dialog";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { PermissionManageDialog } from "@/components/admin/permission-manage-dialog";
+import { ImpersonateUserDialog } from "@/components/admin/impersonate-user-dialog";
 import type { AdminUser, AdminUserCollection } from "@/lib/api/admin-types";
 
 /**
@@ -46,6 +47,7 @@ function row(overrides: Partial<AdminUser>): AdminUser {
     platform_role: null,
     is_platform_staff: false,
     can_manage_permissions: false,
+    can_impersonate: false,
     created_at: "2026-12-23T00:00:00Z",
     ...overrides,
   };
@@ -54,7 +56,7 @@ function row(overrides: Partial<AdminUser>): AdminUser {
 const rows: AdminUser[] = [
   row({ id: "adm-1", name: "Admin Satu", platform_role: "admin", is_platform_staff: true, can_manage_permissions: true }),
   row({ id: "adm-2", name: "Admin Dua", platform_role: "admin", is_platform_staff: true, can_manage_permissions: false }),
-  row({ id: "warga-1", name: "Warga" }),
+  row({ id: "warga-1", name: "Warga", can_impersonate: true }),
 ];
 
 async function renderPage(abilities: AdminUserCollection["abilities"]) {
@@ -76,7 +78,7 @@ describe("/admin/pengguna: kontrol dari flag API", () => {
   beforeEach(() => vi.clearAllMocks());
 
   test("abilities penuh, viewer tidak ada di halaman: tombol tambah dan pemilih role tetap ada", async () => {
-    const element = await renderPage({ can_create_users: true, can_manage_roles: true });
+    const element = await renderPage({ can_create_users: true, can_manage_roles: true, can_impersonate: false });
 
     const create = findByType(element, UserCreateDialog);
     expect(create).toHaveLength(1);
@@ -85,14 +87,14 @@ describe("/admin/pengguna: kontrol dari flag API", () => {
   });
 
   test("abilities kosong, data baris identik: tombol tambah dan pemilih role tidak dirender", async () => {
-    const element = await renderPage({ can_create_users: false, can_manage_roles: false });
+    const element = await renderPage({ can_create_users: false, can_manage_roles: false, can_impersonate: false });
 
     expect(findByType(element, UserCreateDialog)).toHaveLength(0);
     expect(findByType(element, UserRoleSelect)).toHaveLength(0);
   });
 
   test("boleh menambah tetapi tidak boleh memberi role: dialog tanpa pilihan role", async () => {
-    const element = await renderPage({ can_create_users: true, can_manage_roles: false });
+    const element = await renderPage({ can_create_users: true, can_manage_roles: false, can_impersonate: false });
 
     const create = findByType(element, UserCreateDialog);
     expect(create).toHaveLength(1);
@@ -100,9 +102,18 @@ describe("/admin/pengguna: kontrol dari flag API", () => {
   });
 
   test("tombol izin hanya pada baris yang can_manage_permissions, bukan semua staf", async () => {
-    const element = await renderPage({ can_create_users: true, can_manage_roles: true });
+    const element = await renderPage({ can_create_users: true, can_manage_roles: true, can_impersonate: false });
 
     const dialogs = findByType(element, PermissionManageDialog);
     expect(dialogs.map((d) => d.props.ulid)).toEqual(["adm-1"]);
+  });
+
+  test("tombol Masuk sebagai hanya pada baris can_impersonate, dan kolomnya ikut abilities", async () => {
+    const withAbility = await renderPage({ can_create_users: false, can_manage_roles: false, can_impersonate: true });
+    expect(findByType(withAbility, ImpersonateUserDialog).map((d) => d.props.ulid)).toEqual(["warga-1"]);
+
+    // Data baris identik (warga-1 tetap can_impersonate), abilities tidak: tidak ada tombol.
+    const without = await renderPage({ can_create_users: false, can_manage_roles: false, can_impersonate: false });
+    expect(findByType(without, ImpersonateUserDialog)).toHaveLength(0);
   });
 });

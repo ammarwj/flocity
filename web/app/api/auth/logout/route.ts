@@ -1,7 +1,24 @@
 import { NextResponse } from "next/server";
 import { apiFetchAuthed } from "@/lib/api/authed-client";
-import { clearSession } from "@/lib/auth/session";
+import { clearSession, readStashedAdminToken } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/auth/same-origin";
+
+/** Mencabut token yang bukan milik `fc_at` (simpanan admin). Gagal = diabaikan. */
+async function revokeToken(token: string): Promise<void> {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!base) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL belum di-set: lihat web/.env.example.");
+  }
+  try {
+    await fetch(`${base}/api/auth/logout`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // API tidak terjangkau: cookie tetap dihapus di pemanggil.
+  }
+}
 
 /**
  * POST /api/auth/logout. `apiFetchAuthed` sendiri sudah redirect ke
@@ -20,10 +37,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Permintaan ditolak." }, { status: 403 });
   }
 
+  // Keluar saat "masuk sebagai" mengakhiri DUA sesi: akun yang sedang dipakai
+  // dan token admin di simpanan. Simpanan dibaca sebelum `clearSession()`
+  // menghapusnya, dan dicabut di API juga, bukan hanya dilupakan browser.
+  const stashedAdminToken = await readStashedAdminToken();
+
   try {
     await apiFetchAuthed("/api/auth/logout", { method: "POST" });
   } catch {
     // Token sudah tidak valid di API — tetap lanjut bersihkan sesi lokal.
+  }
+
+  if (stashedAdminToken) {
+    await revokeToken(stashedAdminToken);
   }
 
   await clearSession();

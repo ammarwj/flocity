@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Admin\PublicServiceReportController as AdminPublicS
 use App\Http\Controllers\Api\Admin\RegionController as AdminRegionController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Auth\ImpersonationController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CheckoutQuoteController;
 use App\Http\Controllers\Api\DirectoryController;
@@ -69,6 +70,8 @@ Route::prefix('auth')->group(function (): void {
     Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('auth:api');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api');
     Route::get('/me', [AuthController::class, 'me'])->middleware('auth:api');
+    // "Masuk sebagai": mengakhiri sesi penyamaran. Memulainya ada di grup admin.
+    Route::post('/impersonation/stop', [ImpersonationController::class, 'stop'])->middleware('auth:api');
 
     Route::post('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
         ->middleware('throttle:auth-verify')
@@ -86,7 +89,7 @@ Route::prefix('auth')->group(function (): void {
  */
 Route::prefix('account')->middleware('auth:api')->group(function (): void {
     Route::put('/profile', [AccountController::class, 'updateProfile'])->middleware('throttle:account-profile');
-    Route::put('/password', [AccountController::class, 'changePassword'])->middleware('throttle:account-password');
+    Route::put('/password', [AccountController::class, 'changePassword'])->middleware(['not.impersonating', 'throttle:account-password']);
 });
 
 /**
@@ -494,6 +497,8 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::put('/users/{user:ulid}/platform-role', [AdminUserController::class, 'updatePlatformRole']);
     Route::put('/users/{user:ulid}/permissions', [AdminUserController::class, 'setPermission']);
     Route::delete('/users/{user:ulid}/permissions', [AdminUserController::class, 'clearPermission']);
+    // Super admin saja, gate di UserPolicy::impersonate (keputusan user 2026-12-23).
+    Route::post('/users/{user:ulid}/impersonate', [ImpersonationController::class, 'start']);
 
     Route::get('/entities', [AdminEntityController::class, 'index']);
     Route::put('/entities/{entity:ulid}/status', [AdminEntityController::class, 'updateStatus']);

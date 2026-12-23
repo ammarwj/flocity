@@ -29,7 +29,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-1 bg-fc-deep max-lg:flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--fc-top-bar))] flex-1 bg-fc-deep max-lg:flex-col">
       <Suspense fallback={<div className="h-[72px] shrink-0 lg:h-dvh lg:w-[76px]" />}>
         <SidebarWithPreference variant={variant} account={account} />
       </Suspense>

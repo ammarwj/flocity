@@ -156,6 +156,15 @@ export type AuthUser = {
   is_platform_staff: boolean;
 };
 
+/**
+ * GET /api/auth/me `impersonator`: super admin di balik sesi "masuk sebagai",
+ * null untuk sesi biasa. Divalidasi API di setiap request.
+ */
+export type Impersonator = {
+  name: string;
+  email: string;
+};
+
 export type AuthTokenResponse = {
   user: AuthUser;
   access_token: string;

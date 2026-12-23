@@ -90,11 +90,89 @@ export async function writeSession({ accessToken, expiresIn }: SessionTokens): P
   });
 }
 
-/** Menghapus sesi. Dipanggil saat logout dan saat API membalas 401. */
+/**
+ * Menghapus sesi. Dipanggil saat logout dan saat API membalas 401. Token
+ * admin yang disimpan selama "masuk sebagai" ikut dihapus: sesi yang
+ * berakhir tidak boleh meninggalkan token super admin di browser.
+ */
 export async function clearSession(): Promise<void> {
   const store = await cookies();
   store.delete(ACCESS_TOKEN_COOKIE);
   store.delete(REFRESH_HINT_COOKIE);
+  store.delete(ADMIN_STASH_COOKIE);
+  store.delete(ADMIN_STASH_EXP_COOKIE);
+}
+
+/*
+ * "Masuk sebagai" (keputusan user 2026-12-23).
+ *
+ * Saat super admin masuk sebagai pengguna lain, token admin dipindah ke
+ * cookie httpOnly TERPISAH dan `fc_at` diisi token penyamaran. Seluruh
+ * aplikasi tetap hanya membaca `fc_at`, jadi muat ulang halaman memakai
+ * akun pengguna itu, persis seperti yang diminta: kembali ke akun admin
+ * HANYA lewat tombol "Kembali" (`/api/auth/impersonation/stop`), satu-satunya
+ * pemanggil `restoreAdminSession()`.
+ *
+ * Token admin tidak pernah sampai ke browser sebagai nilai yang terbaca
+ * script (httpOnly), sama seperti `fc_at`.
+ */
+const ADMIN_STASH_COOKIE = "fc_imp_admin";
+const ADMIN_STASH_EXP_COOKIE = "fc_imp_admin_exp";
+
+/** Detik tersisa token sesi sekarang, dari cookie penanda `fc_rt_exp`. */
+function secondsLeft(expiresAtMs: string | undefined): number {
+  const at = Number(expiresAtMs);
+  if (!Number.isFinite(at)) return 0;
+  return Math.floor((at - Date.now()) / 1000);
+}
+
+/**
+ * Memindah token sesi sekarang (milik admin) ke cookie simpanan. Mengembalikan
+ * false kalau tidak ada sesi atau sesi itu sudah habis: tanpa token admin yang
+ * masih hidup, tidak ada akun untuk kembali.
+ */
+export async function stashAdminSession(): Promise<boolean> {
+  const store = await cookies();
+  const token = store.get(ACCESS_TOKEN_COOKIE)?.value;
+  const expiresAt = store.get(REFRESH_HINT_COOKIE)?.value;
+  const maxAge = secondsLeft(expiresAt);
+
+  if (!token || maxAge <= 0) return false;
+
+  const options = {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: isSecureContext(),
+    path: "/",
+    maxAge,
+  };
+  store.set(ADMIN_STASH_COOKIE, token, options);
+  store.set(ADMIN_STASH_EXP_COOKIE, String(expiresAt), options);
+  return true;
+}
+
+/** Token admin yang disimpan, atau null kalau tidak sedang menyamar. */
+export async function readStashedAdminToken(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(ADMIN_STASH_COOKIE)?.value ?? null;
+}
+
+/**
+ * Mengembalikan token admin ke `fc_at` dan menghapus simpanannya. False kalau
+ * simpanan tidak ada atau sudah kedaluwarsa; pemanggil lalu mengakhiri sesi.
+ */
+export async function restoreAdminSession(): Promise<boolean> {
+  const store = await cookies();
+  const token = store.get(ADMIN_STASH_COOKIE)?.value;
+  const expiresIn = secondsLeft(store.get(ADMIN_STASH_EXP_COOKIE)?.value);
+
+  store.delete(ADMIN_STASH_COOKIE);
+  store.delete(ADMIN_STASH_EXP_COOKIE);
+
+  if (!token || expiresIn <= 0) return false;
+
+  await writeSession({ accessToken: token, expiresIn });
+  return true;
 }
 
 /** Token mentah, atau null kalau tidak ada sesi. Hanya untuk server. */

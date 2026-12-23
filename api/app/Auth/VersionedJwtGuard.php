@@ -3,6 +3,8 @@
 namespace App\Auth;
 
 use App\Models\User;
+use App\Support\Impersonation;
+use Illuminate\Support\Facades\Gate;
 use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 /**
@@ -22,6 +24,12 @@ use PHPOpenSourceSaver\JWTAuth\JWTGuard;
  */
 class VersionedJwtGuard extends JWTGuard
 {
+    /**
+     * Super admin di balik sesi "masuk sebagai", kalau token membawa claim
+     * `imp` yang lolos validasi. Lihat `impersonationIsValid()`.
+     */
+    private ?User $impersonator = null;
+
     public function user()
     {
         if ($this->user !== null) {
@@ -34,13 +42,25 @@ class VersionedJwtGuard extends JWTGuard
             return null;
         }
 
-        if (! $this->passwordVersionMatches($user)) {
+        if (! $this->passwordVersionMatches($user) || ! $this->impersonationIsValid($user)) {
             $this->user = null;
+            $this->impersonator = null;
 
             return null;
         }
 
         return $user;
+    }
+
+    /**
+     * Penyamar sesi ini, atau null untuk sesi biasa. Memicu resolusi user
+     * lebih dulu supaya claim `imp` tidak pernah dibaca tanpa divalidasi.
+     */
+    public function impersonator(): ?User
+    {
+        $this->user();
+
+        return $this->user === null ? null : $this->impersonator;
     }
 
     /**
@@ -50,6 +70,39 @@ class VersionedJwtGuard extends JWTGuard
     public function getUserId()
     {
         return $this->user()?->getAuthIdentifier();
+    }
+
+    /**
+     * Token "masuk sebagai" (claim `imp`) hanya hidup selama penyamarnya
+     * MASIH boleh menyamar sebagai akun ini, diperiksa di setiap request
+     * lewat `UserPolicy::impersonate()`, aturan yang sama dengan saat token
+     * diterbitkan. Super admin yang diturunkan, dinonaktifkan, atau target
+     * yang diangkat jadi staf: token yang sedang berjalan berhenti
+     * diterima pada request berikutnya, tidak menunggu TTL habis.
+     */
+    private function impersonationIsValid(mixed $user): bool
+    {
+        $this->impersonator = null;
+
+        $claim = $this->jwt->getPayload()->get(Impersonation::CLAIM);
+
+        if ($claim === null) {
+            return true;
+        }
+
+        if (! $user instanceof User || ! is_string($claim)) {
+            return false;
+        }
+
+        $impersonator = User::where('ulid', $claim)->first();
+
+        if ($impersonator === null || ! Gate::forUser($impersonator)->allows('impersonate', $user)) {
+            return false;
+        }
+
+        $this->impersonator = $impersonator;
+
+        return true;
     }
 
     private function passwordVersionMatches(mixed $user): bool

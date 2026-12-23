@@ -2,6 +2,7 @@
 
 use App\Exceptions\FeatureLimitException;
 use App\Http\Middleware\EnsurePlatformStaff;
+use App\Http\Middleware\RejectImpersonation;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'platform.staff' => EnsurePlatformStaff::class,
+            'not.impersonating' => RejectImpersonation::class,
         ]);
 
         /*

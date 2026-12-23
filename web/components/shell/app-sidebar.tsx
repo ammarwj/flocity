@@ -262,7 +262,7 @@ export function AppSidebar({
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "group/sidebar z-30 flex shrink-0 flex-col bg-fc-deep text-white max-lg:sticky max-lg:top-0 lg:sticky lg:top-0 lg:h-dvh [&_:focus-visible]:outline-white",
+        "group/sidebar z-30 flex shrink-0 flex-col bg-fc-deep text-white max-lg:sticky max-lg:top-(--fc-top-bar) lg:sticky lg:top-(--fc-top-bar) lg:h-[calc(100dvh-var(--fc-top-bar))] [&_:focus-visible]:outline-white",
         // Satu transisi respons aksi: lebar kolom saat diciutkan/dibentang.
         "lg:transition-[width] lg:duration-200 lg:ease-[cubic-bezier(.22,.7,.2,1)] motion-reduce:transition-none",
         collapsed ? "lg:w-[76px]" : "lg:w-[264px]"
@@ -334,7 +334,7 @@ export function AppSidebar({
           // tinggi isinya, jadi menu tidak bisa di-scroll dan blok akun
           // (tombol Keluar) terdorong ke luar layar pada tinggi 900px.
           "min-h-0 flex-1 flex-col lg:flex",
-          open ? "flex max-lg:max-h-[calc(100dvh-72px)]" : "hidden"
+          open ? "flex max-lg:max-h-[calc(100dvh-72px-var(--fc-top-bar))]" : "hidden"
         )}
       >
         <nav

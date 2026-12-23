@@ -23,6 +23,9 @@ class AuditLogResource extends JsonResource
     {
         return [
             'actor' => $this->whenLoaded('actor', fn () => $this->actor?->name, fn () => null),
+            // Super admin yang memakai akun `actor` lewat "masuk sebagai";
+            // null untuk aksi yang dilakukan pemilik akun sendiri.
+            'impersonator' => $this->whenLoaded('impersonator', fn () => $this->impersonator?->name, fn () => null),
             'actor_type' => $this->actor_type,
             'action' => $this->action,
             'subject_type' => $this->subject_type,

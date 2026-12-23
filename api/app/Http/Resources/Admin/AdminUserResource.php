@@ -33,6 +33,8 @@ class AdminUserResource extends JsonResource
             // di PermissionOverrideService::platformRefusal(), satu tempat.
             'can_manage_permissions' => $request->user() !== null
                 && app(PermissionOverrideService::class)->platformRefusal($request->user(), $this->resource) === null,
+            // Tombol "Masuk sebagai". Aturannya UserPolicy::impersonate().
+            'can_impersonate' => $request->user()?->can('impersonate', $this->resource) ?? false,
             'created_at' => $this->created_at,
         ];
     }

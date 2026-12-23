@@ -15,7 +15,7 @@ class AuditLogController extends Controller
             abort(403, 'Tidak berhak melihat audit log.');
         }
 
-        $query = AuditLog::query()->with('actor')->orderByDesc('created_at');
+        $query = AuditLog::query()->with(['actor', 'impersonator'])->orderByDesc('created_at');
 
         if ($request->filled('subject_type')) {
             $query->where('subject_type', $request->string('subject_type'));

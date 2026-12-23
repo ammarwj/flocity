@@ -39,6 +39,19 @@ export const CSRF_CASES: Case[] = [
     url: "https://flocity.id/api/auth/logout",
   },
   {
+    name: "auth/impersonation/stop POST",
+    modulePath: "@/app/api/auth/impersonation/stop/route",
+    method: "POST",
+    url: "https://flocity.id/api/auth/impersonation/stop",
+  },
+  {
+    name: "admin/users/[ulid]/impersonate POST",
+    modulePath: "@/app/api/admin/users/[ulid]/impersonate/route",
+    method: "POST",
+    url: "https://flocity.id/api/admin/users/u1/impersonate",
+    params: { ulid: "u1" },
+  },
+  {
     name: "auth/forgot-password POST",
     modulePath: "@/app/api/auth/forgot-password/route",
     method: "POST",

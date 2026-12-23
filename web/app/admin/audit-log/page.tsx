@@ -123,6 +123,12 @@ export default async function AdminAuditLogPage(
                     ) : (
                       <span className="font-medium text-fc-danger-cta">Tidak tercatat</span>
                     )}
+                    {/* "Masuk sebagai": siapa yang sebenarnya menekan tombolnya. */}
+                    {entry.impersonator && (
+                      <span className="block text-fc-tag font-normal text-fc-muted">
+                        oleh {entry.impersonator} lewat masuk sebagai
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <span className="block text-fc-body-sm text-fc-ink">

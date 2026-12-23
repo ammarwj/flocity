@@ -14,6 +14,7 @@ import { UserStatusSelect } from "@/components/admin/user-status-select";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { PermissionManageDialog } from "@/components/admin/permission-manage-dialog";
 import { UserCreateDialog } from "@/components/admin/user-create-dialog";
+import { ImpersonateUserDialog } from "@/components/admin/impersonate-user-dialog";
 import { PageHeader } from "@/components/shell/page-header";
 import { listAdminUsers } from "@/lib/api/admin";
 import { getCurrentUser } from "@/lib/api/auth";
@@ -91,6 +92,10 @@ export default async function AdminUsersPage(
   }
 
   const canManageRoles = result.abilities.can_manage_roles;
+  // Kolom "Akses" mengikuti kemampuan PEMANGGIL (flag halaman dari API), bukan
+  // ada-tidaknya baris yang bisa dimasuki: kolom yang muncul-hilang antar
+  // halaman daftar membuat tabel melompat.
+  const canImpersonate = result.abilities.can_impersonate;
 
   return (
     <div className="fc-page">
@@ -117,6 +122,7 @@ export default async function AdminUsersPage(
                 <TableHead>Status</TableHead>
                 <TableHead>Role platform</TableHead>
                 <TableHead>Izin</TableHead>
+                {canImpersonate && <TableHead>Akses</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -157,6 +163,17 @@ export default async function AdminUsersPage(
                         <span className="text-fc-body-sm text-fc-muted">-</span>
                       )}
                     </TableCell>
+                    {canImpersonate && (
+                      <TableCell>
+                        {row.can_impersonate ? (
+                          <ImpersonateUserDialog ulid={row.id} name={row.name} email={row.email} />
+                        ) : (
+                          <span className="text-fc-body-sm text-fc-muted">
+                            {isSelf ? "Akun Anda" : row.is_platform_staff ? "Staf platform" : "Akun tidak aktif"}
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

@@ -10,6 +10,7 @@ use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\AuthUserResource;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Impersonation;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -152,12 +153,21 @@ class AuthController extends Controller
     }
 
     /**
-     * GET /me.
+     * GET /me. `impersonator` terisi hanya untuk sesi "masuk sebagai"
+     * (claim `imp` yang lolos validasi guard), dan web memakainya untuk
+     * banner penyamaran. Hanya nama dan email: pengguna yang akunnya
+     * dibuka berhak tahu siapa yang membukanya.
      */
     public function me(Request $request): JsonResponse
     {
+        $impersonator = Impersonation::currentImpersonator();
+
         return response()->json([
             'user' => new AuthUserResource($request->user()),
+            'impersonator' => $impersonator === null ? null : [
+                'name' => $impersonator->name,
+                'email' => $impersonator->email,
+            ],
         ]);
     }
 

@@ -9,6 +9,8 @@ const ACTION_LABELS: Record<string, string> = {
   "auth.login": "Masuk",
   "auth.logout": "Keluar",
   "auth.password_reset": "Atur ulang kata sandi",
+  "auth.impersonation.started": "Mulai masuk sebagai pengguna",
+  "auth.impersonation.stopped": "Kembali dari masuk sebagai pengguna",
   "user.status.changed": "Ubah status akun",
   "user.platform_role.changed": "Ubah peran platform",
   "permission.platform.clear": "Hapus izin khusus platform",

@@ -213,6 +213,17 @@
     outline: 3px solid var(--color-fc-primary);
     outline-offset: 3px;
   }
+
+  /* Tinggi bilah "masuk sebagai" (components/shell/impersonation-banner.tsx)
+     yang menempel paling atas. Sidebar yang juga menempel membaca nilai ini
+     untuk `top` dan tingginya, jadi keduanya tidak bertumpuk. Nol saat bilah
+     tidak ada; `:has()` membuatnya hidup tanpa JavaScript. */
+  :root {
+    --fc-top-bar: 0px;
+  }
+  :root:has([data-impersonation-bar]) {
+    --fc-top-bar: 40px;
+  }
 }
 
 /* Lompatan ke anchor di halaman yang sama (mis. "N fitur lainnya" →

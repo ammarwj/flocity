@@ -54,6 +54,7 @@ class UserController extends Controller
             ->additional(['abilities' => [
                 'can_create_users' => $actor->can('create', User::class),
                 'can_manage_roles' => $actor->can('managePlatformRole', User::class),
+                'can_impersonate' => $actor->can('impersonateAny', User::class),
             ]]);
     }
 

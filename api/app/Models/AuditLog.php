@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Impersonation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,6 +20,21 @@ class AuditLog extends Model
 
     protected $fillable = ['actor_id', 'actor_type', 'action', 'subject_type', 'subject_id', 'changes', 'ip_hash'];
 
+    /**
+     * `impersonator_id` diisi DI SINI, untuk setiap baris, dari token
+     * request yang sedang berjalan (lihat migration `impersonator_id`).
+     * Sengaja tidak ada di `$fillable`: tidak ada pemanggil yang boleh
+     * menulis "siapa yang sedang menyamar", nilainya hanya dari guard.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (AuditLog $log): void {
+            if ($log->impersonator_id === null) {
+                $log->impersonator_id = Impersonation::currentImpersonatorId();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -30,6 +46,11 @@ class AuditLog extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    public function impersonator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'impersonator_id');
     }
 
     /**

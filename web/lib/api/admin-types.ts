@@ -32,6 +32,8 @@ export type AdminUser = {
   is_platform_staff: boolean;
   /** Pemanggil boleh mengatur izin per-anggota baris ini (`PermissionOverrideService::platformRefusal`). */
   can_manage_permissions: boolean;
+  /** Pemanggil boleh "masuk sebagai" akun ini (`UserPolicy::impersonate`). */
+  can_impersonate: boolean;
   created_at: string;
 };
 
@@ -41,7 +43,7 @@ export type AdminUser = {
  * (cara lama itu gagal di halaman 2 ke atas).
  */
 export type AdminUserCollection = AdminCollection<AdminUser> & {
-  abilities: { can_create_users: boolean; can_manage_roles: boolean };
+  abilities: { can_create_users: boolean; can_manage_roles: boolean; can_impersonate: boolean };
 };
 
 /** POST /api/admin/users */
@@ -115,6 +117,8 @@ export type AdminVerification = {
 /** GET /api/admin/audit-logs — cerminan `AuditLogResource`. */
 export type AuditLogEntry = {
   actor: string | null;
+  /** Super admin yang memakai akun `actor` lewat "masuk sebagai"; null kalau bukan. */
+  impersonator: string | null;
   actor_type: string;
   action: string;
   subject_type: string;

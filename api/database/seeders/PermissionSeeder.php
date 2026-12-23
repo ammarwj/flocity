@@ -68,6 +68,11 @@ class PermissionSeeder extends Seeder
             // admin yang diberi izin ini hanya membuat akun biasa.
             'users.create' => 'Membuat akun pengguna baru dari dashboard admin',
             'users.platform_role.manage' => 'Memberi dan mencabut role platform pengguna (PRD §3.1 — akses penuh sistem)',
+            // Keputusan user 2026-12-23. Sama seperti di atas: hanya super
+            // admin, tidak bisa diberikan per-anggota
+            // (PermissionOverrideService::NON_DELEGABLE_PLATFORM), dan
+            // UserPolicy::impersonate() tetap memeriksa role-nya juga.
+            'users.impersonate' => 'Masuk sebagai pengguna lain tanpa kata sandinya, untuk membantu dan memeriksa',
             'entities.view' => 'Melihat seluruh entitas dan detail profilnya',
             'entities.manage' => 'Mengubah status publikasi, menonaktifkan profil entitas',
             'categories.manage' => 'Mengelola kategori entitas',

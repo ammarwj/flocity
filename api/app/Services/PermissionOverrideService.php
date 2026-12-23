@@ -41,7 +41,7 @@ class PermissionOverrideService
      * (`&&`): memberikannya ke admin tidak membuat admin lolos. Izin yang
      * bisa diberikan tetapi tidak berefek adalah UI yang berbohong.
      */
-    public const NON_DELEGABLE_PLATFORM = ['users.platform_role.manage'];
+    public const NON_DELEGABLE_PLATFORM = ['users.platform_role.manage', 'users.impersonate'];
 
     /**
      * Alasan `$actor` TIDAK boleh mengatur izin platform `$target`, atau

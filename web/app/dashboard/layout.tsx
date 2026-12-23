@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { DashboardAccount } from "@/components/shell/sidebar-account";
+import { ImpersonationBanner } from "@/components/shell/impersonation-banner";
 
 /**
  * Layout dashboard — server component, membungkus seluruh `/dashboard/*`
@@ -14,15 +15,23 @@ import { DashboardAccount } from "@/components/shell/sidebar-account";
  */
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
-    <AppShell
-      variant="dashboard"
-      account={
-        <Suspense fallback={<div className="h-[148px]" />}>
-          <DashboardAccount />
-        </Suspense>
-      }
-    >
-      {children}
-    </AppShell>
+    <>
+      {/* Bilah "masuk sebagai": di layout, bukan per halaman, supaya tidak ada
+          satu halaman dashboard pun yang lupa memasangnya; DI LUAR AppShell
+          supaya ia paling atas, di atas sidebar dan bilah atas ponsel. */}
+      <Suspense fallback={null}>
+        <ImpersonationBanner />
+      </Suspense>
+      <AppShell
+        variant="dashboard"
+        account={
+          <Suspense fallback={<div className="h-[148px]" />}>
+            <DashboardAccount />
+          </Suspense>
+        }
+      >
+        {children}
+      </AppShell>
+    </>
   );
 }

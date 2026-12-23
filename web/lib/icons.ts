@@ -32,9 +32,18 @@ function toPascalCase(kebab: string): string {
  * itu baris per baris dengan alasan yang sama ini.
  */
 export function resolveIcon(name: string | null | undefined): LucideIcon {
-  if (!name) return HelpCircleIcon;
+  return findIcon(name) ?? HelpCircleIcon;
+}
+
+/**
+ * Seperti `resolveIcon`, tetapi nama kosong atau tak dikenal menghasilkan
+ * `null`, bukan tanda tanya. Untuk ikon yang sifatnya hiasan (tile kategori
+ * beranda): tanda tanya di halaman publik terlihat seperti halaman rusak,
+ * tile tanpa ikon tidak.
+ */
+export function findIcon(name: string | null | undefined): LucideIcon | null {
+  if (!name) return null;
 
   const exportName = `${toPascalCase(name)}Icon`;
-  const icon = (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[exportName];
-  return icon ?? HelpCircleIcon;
+  return (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[exportName] ?? null;
 }

@@ -21,6 +21,7 @@ export async function createCategoryAction(
       name: String(formData.get("name") ?? "").trim(),
       parent: readOptionalString(formData, "parent") ?? null,
       tint: readOptionalString(formData, "tint") ?? null,
+      icon: readOptionalString(formData, "icon") ?? null,
       sort_order: formData.get("sort_order") ? Number(formData.get("sort_order")) : 0,
       is_active: formData.get("is_active") === "on",
     });
@@ -56,6 +57,7 @@ export async function updateCategoryAction(
       name: String(formData.get("name") ?? "").trim(),
       parent: readOptionalString(formData, "parent") ?? null,
       tint: readOptionalString(formData, "tint") ?? null,
+      icon: readOptionalString(formData, "icon") ?? null,
       sort_order: formData.get("sort_order") ? Number(formData.get("sort_order")) : 0,
       is_active: formData.get("is_active") === "on",
     });

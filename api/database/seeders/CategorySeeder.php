@@ -29,16 +29,16 @@ class CategorySeeder extends Seeder
         $now = now();
 
         $categories = [
-            ['name' => 'Bisnis dan UMKM', 'tint' => '#004AAD', 'sort_order' => 1],
-            ['name' => 'Pendidikan', 'tint' => '#E3F1FF', 'sort_order' => 2],
-            ['name' => 'Perusahaan', 'tint' => '#EAE4FA', 'sort_order' => 3],
-            ['name' => 'Organisasi dan Komunitas', 'tint' => '#DDF3E6', 'sort_order' => 4],
-            ['name' => 'Olahraga', 'tint' => '#FFF1D2', 'sort_order' => 5],
-            ['name' => 'Pemerintahan', 'tint' => '#E3F1FF', 'sort_order' => 6],
-            ['name' => 'Yayasan dan Sosial', 'tint' => '#FDE8EC', 'sort_order' => 7],
-            ['name' => 'Kesehatan', 'tint' => '#FDE8EC', 'sort_order' => 8],
-            ['name' => 'Pariwisata', 'tint' => '#DDF3E6', 'sort_order' => 9],
-            ['name' => 'Lainnya', 'tint' => '#E3EDFA', 'sort_order' => 10],
+            ['name' => 'Bisnis dan UMKM', 'tint' => '#004AAD', 'icon' => 'store', 'sort_order' => 1],
+            ['name' => 'Pendidikan', 'tint' => '#E3F1FF', 'icon' => 'graduation-cap', 'sort_order' => 2],
+            ['name' => 'Perusahaan', 'tint' => '#EAE4FA', 'icon' => 'building-2', 'sort_order' => 3],
+            ['name' => 'Organisasi dan Komunitas', 'tint' => '#DDF3E6', 'icon' => 'users-round', 'sort_order' => 4],
+            ['name' => 'Olahraga', 'tint' => '#FFF1D2', 'icon' => 'trophy', 'sort_order' => 5],
+            ['name' => 'Pemerintahan', 'tint' => '#E3F1FF', 'icon' => 'landmark', 'sort_order' => 6],
+            ['name' => 'Yayasan dan Sosial', 'tint' => '#FDE8EC', 'icon' => 'hand-heart', 'sort_order' => 7],
+            ['name' => 'Kesehatan', 'tint' => '#FDE8EC', 'icon' => 'stethoscope', 'sort_order' => 8],
+            ['name' => 'Pariwisata', 'tint' => '#DDF3E6', 'icon' => 'tree-palm', 'sort_order' => 9],
+            ['name' => 'Lainnya', 'tint' => '#E3EDFA', 'icon' => 'shapes', 'sort_order' => 10],
         ];
 
         $rows = array_map(
@@ -47,6 +47,7 @@ class CategorySeeder extends Seeder
                 'name' => $category['name'],
                 'parent_id' => null,
                 'tint' => $category['tint'],
+                'icon' => $category['icon'],
                 'sort_order' => $category['sort_order'],
                 'is_active' => true,
                 'created_at' => $now,

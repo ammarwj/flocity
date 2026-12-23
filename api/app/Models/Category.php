@@ -17,7 +17,7 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['slug', 'name', 'parent_id', 'tint', 'sort_order', 'is_active'];
+    protected $fillable = ['slug', 'name', 'parent_id', 'tint', 'icon', 'sort_order', 'is_active'];
 
     protected function casts(): array
     {

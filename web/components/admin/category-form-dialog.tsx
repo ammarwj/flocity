@@ -172,6 +172,23 @@ export function CategoryFormDialog({
           </div>
 
           <div>
+            <Label htmlFor="icon">Ikon</Label>
+            <Input
+              id="icon"
+              name="icon"
+              placeholder="graduation-cap"
+              defaultValue={category?.icon ?? ""}
+              className="mt-2"
+              aria-invalid={Boolean(state.errors.icon)}
+            />
+            <FieldError messages={state.errors.icon} />
+            <p className="mt-1.5 text-fc-body-sm text-fc-muted">
+              Nama ikon dari lucide.dev, huruf kecil dengan tanda hubung. Kosongkan
+              kalau kategori tidak perlu ikon.
+            </p>
+          </div>
+
+          <div>
             <Label htmlFor="sort_order">Urutan tampil</Label>
             <Input
               id="sort_order"

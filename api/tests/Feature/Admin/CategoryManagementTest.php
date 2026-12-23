@@ -82,4 +82,56 @@ class CategoryManagementTest extends TestCase
 
         $this->assertSame($parent->id, $child->fresh()->parent_id);
     }
+
+    /**
+     * Ikon diatur admin, terbit di endpoint publik, dan bisa dikosongkan.
+     * Pembanding: dua kategori dalam satu daftar publik, satu berikon dan
+     * satu tidak; keduanya harus berbeda, supaya test tidak hijau kalau
+     * Resource menerbitkan satu nilai tetap untuk semua baris.
+     */
+    public function test_icon_set_by_admin_is_published_per_category_and_can_be_cleared(): void
+    {
+        $manager = $this->adminWithCategoriesManage();
+
+        $this->actingAs($manager)
+            ->postJson('/api/admin/categories', ['slug' => 'kuliner', 'name' => 'Kuliner', 'icon' => 'utensils-crossed', 'sort_order' => 1])
+            ->assertCreated()
+            ->assertJsonPath('data.icon', 'utensils-crossed');
+        $this->actingAs($manager)
+            ->postJson('/api/admin/categories', ['slug' => 'jasa', 'name' => 'Jasa', 'sort_order' => 2])
+            ->assertCreated()
+            ->assertJsonPath('data.icon', null);
+
+        $public = $this->getJson('/api/categories')->assertOk();
+        $icons = collect($public->json('data'))->pluck('icon', 'slug');
+        $this->assertSame('utensils-crossed', $icons['kuliner']);
+        $this->assertNull($icons['jasa']);
+
+        $this->actingAs($manager)
+            ->putJson('/api/admin/categories/kuliner', ['icon' => null])
+            ->assertOk()
+            ->assertJsonPath('data.icon', null);
+    }
+
+    /**
+     * Ikon dirender web sebagai nama komponen, jadi yang lolos hanya bentuk
+     * nama ikon kebab-case. Pembanding: nama sah diterima, endpoint sama.
+     */
+    public function test_icon_that_is_not_a_kebab_case_icon_name_is_rejected(): void
+    {
+        $manager = $this->adminWithCategoriesManage();
+        Category::create(['slug' => 'jasa', 'name' => 'Jasa', 'sort_order' => 0]);
+
+        foreach (['<svg onload=alert(1)>', 'Graduation Cap', 'store--', '../x'] as $bad) {
+            $this->actingAs($manager)
+                ->putJson('/api/admin/categories/jasa', ['icon' => $bad])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('icon');
+        }
+
+        $this->actingAs($manager)
+            ->putJson('/api/admin/categories/jasa', ['icon' => 'building-2'])
+            ->assertOk()
+            ->assertJsonPath('data.icon', 'building-2');
+    }
 }

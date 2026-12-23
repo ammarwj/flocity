@@ -108,6 +108,9 @@
   --shadow-fc-panel: 0 20px 50px rgba(20, 60, 120, 0.12);
   --shadow-fc-featured: 0 18px 44px rgba(0, 74, 173, 0.18);
 
+  /* --- easing tunggal, skill design-system §6 (sejalan FC_EASE di lib/motion.ts) --- */
+  --ease-fc: cubic-bezier(0.22, 0.7, 0.2, 1);
+
   /* --- tipografi, skill design-system §2 --- */
   --text-fc-display: 66px;
   --text-fc-display--line-height: 1.02;

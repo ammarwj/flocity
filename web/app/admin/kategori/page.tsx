@@ -13,6 +13,8 @@ import { CategoryFormDialog } from "@/components/admin/category-form-dialog";
 import { listAdminCategories } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { AdminCategory, AdminCollection } from "@/lib/api/admin-types";
+import { findIcon } from "@/lib/icons";
+import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -99,13 +101,7 @@ export default async function AdminCategoriesPage() {
               <TableRow key={category.slug}>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    {category.tint && (
-                      <span
-                        aria-hidden="true"
-                        className="size-4 shrink-0 rounded-dot"
-                        style={{ backgroundColor: category.tint }}
-                      />
-                    )}
+                    <CategorySwatch tint={category.tint} icon={category.icon} />
                     <div>
                       <p className="font-medium text-fc-ink">{category.name}</p>
                       <p className="text-fc-body-sm text-fc-muted">{category.slug}</p>
@@ -132,5 +128,23 @@ export default async function AdminCategoriesPage() {
         </Table>
       )}
     </div>
+  );
+}
+
+/**
+ * Pratinjau tile beranda: tint + ikon kategori, dengan warna ikon dihitung
+ * dari kecerahan tint (sama dengan `CategoryGrid`), bukan dari slug.
+ */
+function CategorySwatch({ tint, icon }: { tint: string | null; icon: string | null }) {
+  const Icon = findIcon(icon);
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-9 shrink-0 place-items-center rounded-dot"
+      style={{ backgroundColor: tintOrDefault(tint), color: textColorForTint(tint) }}
+    >
+      {/* eslint-disable-next-line react-hooks/static-components -- lihat `lib/icons.ts`: mencari komponen lucide yang sudah ada, bukan membuat komponen baru */}
+      {Icon && <Icon className="size-4.5" strokeWidth={1.75} />}
+    </span>
   );
 }

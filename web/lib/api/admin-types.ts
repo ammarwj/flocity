@@ -92,6 +92,7 @@ export type AdminCategory = {
   name: string;
   parent: string | null;
   tint: string | null;
+  icon: string | null;
   sort_order: number;
   is_active: boolean;
 };

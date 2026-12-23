@@ -40,6 +40,7 @@ class CategoryController extends Controller
             'name' => $request->string('name')->toString(),
             'parent_id' => $parentId,
             'tint' => $request->input('tint'),
+            'icon' => $request->input('icon'),
             'sort_order' => $request->integer('sort_order', 0),
             'is_active' => $request->boolean('is_active', true),
         ]);
@@ -51,7 +52,7 @@ class CategoryController extends Controller
     {
         $this->authorizeManage($request);
 
-        $data = $request->only(['slug', 'name', 'tint', 'sort_order', 'is_active']);
+        $data = $request->only(['slug', 'name', 'tint', 'icon', 'sort_order', 'is_active']);
 
         if ($request->has('parent')) {
             $data['parent_id'] = $this->resolveParentId($request->input('parent'));

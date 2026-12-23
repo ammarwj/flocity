@@ -156,6 +156,7 @@ export async function createAdminCategory(input: {
   name: string;
   parent?: string | null;
   tint?: string | null;
+  icon?: string | null;
   sort_order?: number;
   is_active?: boolean;
 }): Promise<AdminCategory> {
@@ -173,6 +174,7 @@ export async function updateAdminCategory(
     name: string;
     parent: string | null;
     tint: string | null;
+    icon: string | null;
     sort_order: number;
     is_active: boolean;
   }>

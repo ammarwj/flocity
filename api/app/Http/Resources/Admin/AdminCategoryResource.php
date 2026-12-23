@@ -24,6 +24,7 @@ class AdminCategoryResource extends JsonResource
             'name' => $this->name,
             'parent' => $this->whenLoaded('parent', fn () => $this->parent?->slug),
             'tint' => $this->tint,
+            'icon' => $this->icon,
             'sort_order' => $this->sort_order,
             'is_active' => $this->is_active,
         ];

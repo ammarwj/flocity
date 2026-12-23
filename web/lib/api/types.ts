@@ -40,6 +40,8 @@ export type CategorySummary = {
 
 /** GET /api/categories — pohon kategori aktif (docs/api-contract.md §6). */
 export type Category = CategorySummary & {
+  /** Nama ikon lucide kebab-case, diatur admin. Dipetakan `lib/icons.ts`. */
+  icon: string | null;
   sort_order: number;
   children: Category[];
 };

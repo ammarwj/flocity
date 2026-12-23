@@ -23,6 +23,7 @@ class CategoryResource extends JsonResource
             'slug' => $this->slug,
             'name' => $this->name,
             'tint' => $this->tint,
+            'icon' => $this->icon,
             'sort_order' => $this->sort_order,
             'children' => $this->whenLoaded('children', fn () => CategoryResource::collection(
                 $this->children->where('is_active', true)->sortBy('sort_order')->values()

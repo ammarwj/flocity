@@ -255,6 +255,25 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by('user:'.$request->user()?->getAuthIdentifier());
         });
 
+        // Undangan pengelola milik pemanggil (GET daftar, terima, tolak).
+        // Dikunci per akun, bukan per IP: API hanya melihat IP proses Next.
+        // Tautan undangan dari email (publik). Token 64 karakter acak tidak
+        // bisa ditebak; limiter ini menahan pengulangan, bukan tebakan.
+        RateLimiter::for('invitation-links', function (Request $request) {
+            return Limit::perMinute(20)->by($request->ip());
+        });
+
+        // Mengundang mengirim email dan bisa membuat akun baru. Per akun,
+        // supaya satu owner tidak bisa memakai Flocity untuk mengirim
+        // email massal ke alamat sembarang.
+        RateLimiter::for('entity-invite', function (Request $request) {
+            return Limit::perHour(30)->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
+        RateLimiter::for('account-invitations', function (Request $request) {
+            return Limit::perMinute(30)->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
         /*
          * `/public-services` (index), `/public-services/{slugOrUlid}`
          * (show), DAN `/directory` berbagi limiter yang sama SENGAJA —

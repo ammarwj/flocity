@@ -8,6 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { listEntities } from "@/lib/api/entities";
 import { getCurrentUser } from "@/lib/api/auth";
 import { ResendVerificationButton } from "@/components/auth/resend-verification-button";
+import { InvitationList } from "@/components/dashboard/invitation-list";
+import { listPendingInvitations } from "@/lib/api/invitations";
+import { formatTanggal } from "@/lib/utils";
 import { tintOrDefault } from "@/lib/tint-contrast";
 import type { EntityDashboard } from "@/lib/api/types";
 
@@ -50,6 +53,10 @@ export default function DashboardPage() {
         <EmailNotice />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <PendingInvitations />
+      </Suspense>
+
       <Suspense fallback={<EntityListFallback />}>
         <EntityList />
       </Suspense>
@@ -77,6 +84,28 @@ async function EmailNotice() {
       </div>
       <ResendVerificationButton variant="outline" />
     </div>
+  );
+}
+
+/**
+ * Undangan pengelola yang belum dijawab. Di atas daftar entitas karena
+ * entitas itu belum ada di daftar sampai undangannya diterima: tanpa
+ * panel ini, orang yang diundang tidak punya jalan untuk menerimanya.
+ */
+async function PendingInvitations() {
+  const invitations = await listPendingInvitations();
+  if (invitations.length === 0) return null;
+
+  return (
+    <InvitationList
+      rows={invitations.map((invitation) => ({
+        id: invitation.id,
+        entityName: invitation.entity.name,
+        category: invitation.entity.category,
+        invitedBy: invitation.invited_by,
+        invitedLabel: formatTanggal(invitation.invited_at),
+      }))}
+    />
   );
 }
 

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SubmissionsManager } from "@/components/dashboard/submissions-manager";
+import { SubmissionExport } from "@/components/dashboard/submission-export";
 import { Pagination } from "@/components/ui/pagination";
 import { getEntity } from "@/lib/api/entities";
 import { getForm, listFormSubmissions } from "@/lib/api/forms";
@@ -73,6 +74,11 @@ async function FormSubmissionsContent({
               <span className="tabular-nums">{submissions.meta.total}</span> kiriman, yang terbaru
               di atas. Isi kiriman dibuka satu per satu.
             </p>
+            {/* Owner saja (hak kepemilikan). Operator berizin baca tidak
+                melihat panel ini sama sekali, bukan tombol yang dikelabukan. */}
+            {form.can_export_submissions && (
+              <SubmissionExport entityUlid={entity.id} formUlid={form.id} />
+            )}
             <SubmissionsManager
               entityUlid={entity.id}
               formUlid={form.id}

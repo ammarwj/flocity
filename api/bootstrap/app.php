@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\FeatureLimitException;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\RejectImpersonation;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -25,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform.staff' => EnsurePlatformStaff::class,
             'not.impersonating' => RejectImpersonation::class,
         ]);
+
+        // Akun hasil undangan yang masih memakai kata sandi awal hanya
+        // boleh membuat kata sandi baru. Di grup `api`, bukan per rute,
+        // supaya rute baru otomatis ikut terkunci.
+        $middleware->api(append: [EnsurePasswordChanged::class]);
 
         /*
          * Tanpa `trustProxies`, `$request->ip()` SELALU membalas IP

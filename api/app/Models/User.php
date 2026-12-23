@@ -66,6 +66,7 @@ class User extends Authenticatable implements JWTSubject
             'last_login_at' => 'datetime',
             'password_hash' => 'hashed',
             'password_version' => 'integer',
+            'must_change_password' => 'boolean',
         ];
     }
 

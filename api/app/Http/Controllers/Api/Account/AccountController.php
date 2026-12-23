@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\ChangePasswordRequest;
+use App\Http\Requests\Account\SetInitialPasswordRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Http\Resources\AuthUserResource;
 use App\Models\AuditLog;
@@ -63,6 +64,7 @@ class AccountController extends Controller
             $user->forceFill([
                 'password_hash' => $request->string('password'),
                 'remember_token' => Str::random(60),
+                'must_change_password' => false,
             ])->save();
 
             $user->increment('password_version');
@@ -90,6 +92,58 @@ class AccountController extends Controller
             'message' => 'Kata sandi berhasil diubah. Sesi di perangkat lain sudah dikeluarkan.',
             'user' => new AuthUserResource($user),
             'access_token' => $token,
+            'token_type' => 'bearer',
+            'expires_in' => config('jwt.ttl') * 60,
+        ]);
+    }
+
+    /**
+     * POST /api/account/initial-password — akun hasil undangan yang masuk
+     * dengan kata sandi awal (`must_change_password`). Satu-satunya jalan
+     * keluar dari kunci `EnsurePasswordChanged` selain tautan di email.
+     * Akun biasa ditolak 409: mereka memakai `PUT /account/password`, yang
+     * meminta kata sandi lama.
+     */
+    public function setInitialPassword(SetInitialPasswordRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->must_change_password) {
+            abort(409, 'Akun ini sudah punya kata sandi. Ganti lewat pengaturan akun.');
+        }
+
+        DB::transaction(function () use ($user, $request): void {
+            $user->forceFill([
+                'password_hash' => $request->string('password'),
+                'remember_token' => Str::random(60),
+                'must_change_password' => false,
+            ])->save();
+
+            $user->increment('password_version');
+
+            AuditLog::record(
+                actorId: $user->id,
+                actorType: 'user',
+                action: 'auth.initial_password_set',
+                subjectType: 'users',
+                subjectId: $user->id,
+                ipHash: ($ip = $request->ip()) ? hash('sha256', $ip) : null,
+            );
+        });
+
+        try {
+            JWTAuth::invalidate(JWTAuth::parseToken()->getToken());
+        } catch (JWTException) {
+            // Token lama tetap mati lewat password_version.
+        }
+
+        $user->refresh();
+
+        return response()->json([
+            'message' => 'Kata sandi berhasil dibuat.',
+            'user' => new AuthUserResource($user),
+            'access_token' => JWTAuth::fromUser($user),
             'token_type' => 'bearer',
             'expires_in' => config('jwt.ttl') * 60,
         ]);

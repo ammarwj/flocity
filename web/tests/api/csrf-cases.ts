@@ -233,6 +233,13 @@ export const CSRF_CASES: Case[] = [
     params: { ulid: "e1", formUlid: "f1" },
   },
   {
+    name: "entities/[ulid]/forms/[formUlid]/submissions/export POST (ekspor CSV)",
+    modulePath: "@/app/api/entities/[ulid]/forms/[formUlid]/submissions/export/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/forms/f1/submissions/export",
+    params: { ulid: "e1", formUlid: "f1" },
+  },
+  {
     name: "submissions/[ulid] DELETE (hapus satu kiriman)",
     modulePath: "@/app/api/submissions/[ulid]/route",
     method: "DELETE",
@@ -279,6 +286,43 @@ export const CSRF_CASES: Case[] = [
     method: "DELETE",
     url: "https://flocity.id/api/admin/settings/branding/favicon",
     params: { asset: "favicon" },
+  },
+
+  // --- Undangan pengelola (sisi yang diundang) ---------------------------
+  {
+    name: "invitations/[ulid]/accept POST (terima undangan)",
+    modulePath: "@/app/api/invitations/[ulid]/accept/route",
+    method: "POST",
+    url: "https://flocity.id/api/invitations/i1/accept",
+    params: { ulid: "i1" },
+  },
+  {
+    name: "invitations/[ulid] DELETE (tolak undangan)",
+    modulePath: "@/app/api/invitations/[ulid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/invitations/i1",
+    params: { ulid: "i1" },
+  },
+
+  {
+    name: "invitation-links/[token]/complete POST (akun baru buat kata sandi)",
+    modulePath: "@/app/api/invitation-links/[token]/complete/route",
+    method: "POST",
+    url: "https://flocity.id/api/invitation-links/t1/complete",
+    params: { token: "t1" },
+  },
+  {
+    name: "invitation-links/[token]/accept POST (akun lama terima lewat tautan)",
+    modulePath: "@/app/api/invitation-links/[token]/accept/route",
+    method: "POST",
+    url: "https://flocity.id/api/invitation-links/t1/accept",
+    params: { token: "t1" },
+  },
+  {
+    name: "account/initial-password POST (ganti kata sandi awal)",
+    modulePath: "@/app/api/account/initial-password/route",
+    method: "POST",
+    url: "https://flocity.id/api/account/initial-password",
   },
 
   // --- Checkout (Phase 2) -----------------------------------------------

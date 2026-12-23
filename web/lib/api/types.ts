@@ -156,6 +156,8 @@ export type AuthUser = {
   email_verified: boolean;
   status: string;
   is_platform_staff: boolean;
+  /** Akun hasil undangan yang masih memakai kata sandi awal: wajib ke /sandi-baru. */
+  must_change_password: boolean;
 };
 
 /**
@@ -734,6 +736,8 @@ export type EntityForm = {
   can_edit: boolean;
   can_view_submissions: boolean;
   can_delete_submissions: boolean;
+  /** Hak OWNER (bukan izin): menarik seluruh kiriman jadi berkas CSV. */
+  can_export_submissions: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -865,4 +869,26 @@ export type SiteBrandingAsset = { url: string; width: number; height: number };
 export type SiteBranding = {
   logo: SiteBrandingAsset | null;
   favicon: SiteBrandingAsset | null;
+};
+
+/**
+ * Undangan pengelola yang menunggu jawaban pemanggil (`GET /api/invitations`).
+ * Sengaja sempit: undangan bukan keanggotaan, jadi isi entitas tidak ikut.
+ */
+export type PendingInvitation = {
+  id: string;
+  entity: { id: string; name: string; category: string | null };
+  role: string | null;
+  invited_by: string | null;
+  invited_at: string;
+};
+
+/** `GET /api/invitation-links/{token}`: tautan undangan dari email. */
+export type InvitationLink = {
+  entity: { id: string; name: string; category: string | null };
+  invited_by: string | null;
+  email: string;
+  /** true = akun dibuat dari undangan dan belum punya kata sandi sendiri. */
+  needs_password: boolean;
+  expires_at: string;
 };

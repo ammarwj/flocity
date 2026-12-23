@@ -52,7 +52,7 @@ export function LoginForm() {
       return;
     }
 
-    router.push(payload.redirectTo === "/admin" ? "/admin" : "/dashboard");
+    router.push(destinationAfterLogin(payload.redirectTo));
     router.refresh();
   }
 
@@ -113,4 +113,20 @@ export function LoginForm() {
       </Button>
     </form>
   );
+}
+
+/**
+ * Tujuan sesudah masuk. Daftar tertutup, bukan "path apa pun yang diawali
+ * `/`": `?next=` datang dari URL, dan pengalihan terbuka ke tujuan bebas
+ * adalah alat phishing. `/sandi-baru` dari server selalu menang (akun
+ * dengan kata sandi awal tidak boleh ke mana pun sebelum itu); `?next=`
+ * hanya diterima untuk kembali ke tautan undangan.
+ */
+function destinationAfterLogin(redirectTo: unknown): string {
+  if (redirectTo === "/sandi-baru") return "/sandi-baru";
+
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && /^\/undangan\/[A-Za-z0-9]{64}$/.test(next)) return next;
+
+  return redirectTo === "/admin" ? "/admin" : "/dashboard";
 }

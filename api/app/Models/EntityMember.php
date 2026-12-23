@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
 use App\Support\PermissionResolver;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * `ulid` ditambahkan migration 000071 (kontrak API §6 — endpoint member
  * mengembalikan dan menerima `memberUlid`, bukan PK auto-increment).
  */
+#[Hidden(['invitation_token_hash'])]
 class EntityMember extends Model
 {
     use HasFactory, HasUlid;
@@ -28,6 +30,7 @@ class EntityMember extends Model
     {
         return [
             'accepted_at' => 'datetime',
+            'invitation_expires_at' => 'datetime',
         ];
     }
 

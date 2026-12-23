@@ -52,8 +52,14 @@ export async function POST(request: Request) {
   // (`is_platform_staff`), bukan dari nama role di klien. Staf platform
   // tidak wajib punya entitas, jadi `/dashboard` ("Entitas Saya") bukan
   // rumah mereka.
+  // Akun hasil undangan yang masih memakai kata sandi awal tidak boleh ke
+  // mana pun sebelum membuat kata sandi sendiri (API pun menolaknya).
   return NextResponse.json({
     ok: true,
-    redirectTo: result.data.user.is_platform_staff ? "/admin" : "/dashboard",
+    redirectTo: result.data.user.must_change_password
+      ? "/sandi-baru"
+      : result.data.user.is_platform_staff
+        ? "/admin"
+        : "/dashboard",
   });
 }

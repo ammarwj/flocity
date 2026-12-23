@@ -29,6 +29,9 @@ class AuthUserResource extends JsonResource
             'email_verified' => $this->email_verified_at !== null,
             'status' => $this->status,
             'is_platform_staff' => $this->isPlatformStaff(),
+            // Akun hasil undangan yang masih memakai kata sandi awal. Web
+            // membawa pengguna ini ke "buat kata sandi baru" sebelum apa pun.
+            'must_change_password' => (bool) $this->must_change_password,
         ];
     }
 }

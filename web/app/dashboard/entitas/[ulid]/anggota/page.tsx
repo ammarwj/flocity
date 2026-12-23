@@ -60,7 +60,8 @@ async function EntityMembersContent({
           <div className="rounded-card bg-fc-surface p-6 shadow-fc-card xl:order-2">
             <h2 className="text-fc-h3-card font-semibold text-fc-ink">Undang pengelola</h2>
             <p className="mt-1 text-fc-body-sm text-fc-muted">
-              Pengguna harus sudah memiliki akun Flocity.
+              Kami kirim tautan undangan ke email ini. Belum punya akun Flocity? Akunnya
+              dibuatkan, dan ia tinggal membuat kata sandi dari tautan itu.
             </p>
             <div className="mt-4">
               <InviteMemberForm ulid={entity.id} />

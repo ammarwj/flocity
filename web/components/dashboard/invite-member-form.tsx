@@ -15,7 +15,7 @@ export function InviteMemberForm({ ulid }: { ulid: string }) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
   useEffect(() => {
-    if (state.success) toast.success("Undangan dikirim");
+    if (state.success) toast.success("Undangan dikirim ke email pengelola");
   }, [state.success]);
 
   return (
@@ -32,6 +32,19 @@ export function InviteMemberForm({ ulid }: { ulid: string }) {
           aria-invalid={Boolean(state.errors.email)}
         />
         <FieldError messages={state.errors.email} />
+      </div>
+      <div className="flex-1 basis-60">
+        <Label htmlFor="invite-name">Nama (opsional)</Label>
+        <Input
+          id="invite-name"
+          name="name"
+          type="text"
+          maxLength={120}
+          className="mt-2"
+          placeholder="Untuk akun yang belum terdaftar"
+          aria-invalid={Boolean(state.errors.name)}
+        />
+        <FieldError messages={state.errors.name} />
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Mengundang..." : "Undang"}

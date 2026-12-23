@@ -10,12 +10,11 @@ use Illuminate\Foundation\Http\FormRequest;
  * akun"). Otorisasi `entity.members.manage` dicek controller via
  * `EntityMemberPolicy::invite()`.
  *
- * Penerima diidentifikasi lewat EMAIL (user harus sudah punya akun Flo
- * City) — PRD tidak menjelaskan alur undang-via-email-belum-terdaftar,
- * dan tidak ada tabel invitation terpisah di docs/erd.md (gap yang
- * tidak dinyatakan di sana), jadi Phase 1 membatasi pada user yang
- * sudah terdaftar. Dicatat sebagai keputusan di laporan tugas, bukan
- * tebakan diam-diam.
+ * Penerima diidentifikasi lewat EMAIL. Sejak 2026-12-23 (keputusan user)
+ * email itu TIDAK harus sudah terdaftar: `EntityInvitationService`
+ * membuatkan akunnya dan mengirim tautan "buat kata sandi". `name`
+ * opsional, dipakai hanya untuk akun yang baru dibuat (kosong = bagian
+ * email sebelum `@`).
  *
  * `role` dibatasi ke `operator` — role `owner` TIDAK bisa diberikan
  * lewat endpoint ini (EntityPolicy::transferOwnership() terpisah,
@@ -35,7 +34,8 @@ class StoreEntityMemberRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'exists:users,email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'name' => ['nullable', 'string', 'max:120'],
         ];
     }
 
@@ -46,7 +46,7 @@ class StoreEntityMemberRequest extends FormRequest
     {
         return [
             'email.required' => 'Email pengelola wajib diisi.',
-            'email.exists' => 'Tidak ada akun Flocity dengan email ini. Pengelola harus mendaftar lebih dulu.',
+            'email.email' => 'Format email tidak valid.',
         ];
     }
 }

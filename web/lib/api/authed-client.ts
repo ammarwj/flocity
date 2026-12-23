@@ -65,6 +65,18 @@ export async function apiFetchAuthed<T>(
   // meneruskan ke `/masuk`. Lihat app/api/auth/session-expired/route.ts.
   if (res.status === 401) redirect("/api/auth/session-expired");
 
+  // Akun hasil undangan yang masih memakai kata sandi awal: API menolak
+  // semua rute ber-login kecuali "buat kata sandi" (`EnsurePasswordChanged`).
+  // Satu tempat untuk seluruh halaman, bukan pemeriksaan per halaman.
+  if (res.status === 403) {
+    const locked = await res
+      .clone()
+      .json()
+      .then((body: { code?: string }) => body.code === "password_change_required")
+      .catch(() => false);
+    if (locked) redirect("/sandi-baru");
+  }
+
   if (!res.ok) {
     let message = `Permintaan ke API gagal (${res.status}).`;
     let errors: Record<string, string[]> | undefined;

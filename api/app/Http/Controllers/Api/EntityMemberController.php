@@ -11,8 +11,7 @@ use App\Http\Resources\EntityMemberResource;
 use App\Models\AuditLog;
 use App\Models\Entity;
 use App\Models\EntityMember;
-use App\Models\EntityRole;
-use App\Models\User;
+use App\Services\EntityInvitationService;
 use App\Services\PermissionOverrideService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\UnauthorizedException;
@@ -52,39 +51,20 @@ class EntityMemberController extends Controller
 
     /**
      * POST /api/entities/{ulid}/members — undang pengelola (role
-     * `operator` tetap, lihat docblock `StoreEntityMemberRequest`).
-     * `accepted_at` NULL — undangan bukan keanggotaan
-     * (`PermissionResolver::entityMember()`: "Keanggotaan yang belum
-     * diterima tidak punya wewenang apa pun").
+     * `operator` tetap). Email belum terdaftar dibuatkan akun, dan
+     * tautan undangan dikirim ke email itu; lihat `EntityInvitationService`.
+     * `accepted_at` tetap NULL sampai undangan diterima.
      */
-    public function store(StoreEntityMemberRequest $request, Entity $entity)
+    public function store(StoreEntityMemberRequest $request, Entity $entity, EntityInvitationService $invitations)
     {
         $this->authorize('invite', [EntityMember::class, $entity]);
 
-        $target = User::where('email', $request->string('email')->toString())->firstOrFail();
-
-        if ($entity->entityMembers()->where('user_id', $target->id)->exists()) {
-            abort(422, 'Pengguna ini sudah menjadi pengelola entitas ini.');
-        }
-
-        $operatorRole = EntityRole::where('slug', 'operator')->firstOrFail();
-
-        $member = EntityMember::create([
-            'entity_id' => $entity->id,
-            'user_id' => $target->id,
-            'entity_role_id' => $operatorRole->id,
-            'invited_by' => $request->user()->id,
-            'accepted_at' => null,
-        ]);
-
-        AuditLog::record(
-            actorId: $request->user()->id,
-            actorType: 'user',
-            action: 'entity.member.invited',
-            subjectType: 'entity_member',
-            subjectId: $member->id,
-            changes: ['entity_id' => $entity->id, 'user_id' => $target->id],
-            ipHash: $this->ipHash($request),
+        $member = $invitations->invite(
+            $entity,
+            $request->user(),
+            $request->string('email')->toString(),
+            $request->input('name'),
+            $this->ipHash($request),
         );
 
         return (new EntityMemberResource($member->load(['user', 'entityRole'])))

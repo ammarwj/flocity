@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Account\AccountController;
+use App\Http\Controllers\Api\Account\InvitationController;
 use App\Http\Controllers\Api\AdController;
 use App\Http\Controllers\Api\Admin\AdvertisementController as AdminAdvertisementController;
 use App\Http\Controllers\Api\Admin\AdvertiserController as AdminAdvertiserController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\EntityVerificationController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\FooterLinkController;
 use App\Http\Controllers\Api\FormSubmissionController;
+use App\Http\Controllers\Api\InvitationLinkController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PlanController;
@@ -94,6 +96,30 @@ Route::prefix('auth')->group(function (): void {
 Route::prefix('account')->middleware('auth:api')->group(function (): void {
     Route::put('/profile', [AccountController::class, 'updateProfile'])->middleware('throttle:account-profile');
     Route::put('/password', [AccountController::class, 'changePassword'])->middleware(['not.impersonating', 'throttle:account-password']);
+    Route::post('/initial-password', [AccountController::class, 'setInitialPassword'])->middleware(['not.impersonating', 'throttle:account-password']);
+});
+
+/*
+ * Undangan pengelola dari sisi orang yang diundang. Tanpa id entitas di
+ * URL: setiap query bermula dari pemilik token (lihat docblock
+ * InvitationController). Terima dan tolak adalah persetujuan pribadi,
+ * jadi ditolak saat super admin sedang "masuk sebagai" pengguna.
+ */
+/*
+ * Tautan undangan dari email. `show` dan `complete` publik (pemegang
+ * tautan belum punya kata sandi); `accept` untuk akun lama yang sudah
+ * masuk. Limiter per IP: tanpa akun, satu-satunya kunci yang ada.
+ */
+Route::prefix('invitation-links')->middleware('throttle:invitation-links')->group(function (): void {
+    Route::get('/{token}', [InvitationLinkController::class, 'show']);
+    Route::post('/{token}/complete', [InvitationLinkController::class, 'complete']);
+    Route::post('/{token}/accept', [InvitationLinkController::class, 'accept'])->middleware(['auth:api', 'not.impersonating']);
+});
+
+Route::prefix('invitations')->middleware(['auth:api', 'throttle:account-invitations'])->group(function (): void {
+    Route::get('/', [InvitationController::class, 'index']);
+    Route::post('/{invitation}/accept', [InvitationController::class, 'accept'])->middleware('not.impersonating');
+    Route::delete('/{invitation}', [InvitationController::class, 'decline'])->middleware('not.impersonating');
 });
 
 /**
@@ -124,7 +150,8 @@ Route::middleware('auth:api')->group(function (): void {
     Route::put('/entities/{entity}/links', [EntityLinkController::class, 'update']);
 
     Route::get('/entities/{entity}/members', [EntityMemberController::class, 'index']);
-    Route::post('/entities/{entity}/members', [EntityMemberController::class, 'store']);
+    // Undangan mengirim email dan bisa membuat akun: dibatasi per akun.
+    Route::post('/entities/{entity}/members', [EntityMemberController::class, 'store'])->middleware('throttle:entity-invite');
     Route::delete('/entities/{entity}/members', [EntityMemberController::class, 'destroy']);
     Route::put('/entities/{entity}/members/{memberUlid}/permissions', [EntityMemberController::class, 'setPermission']);
     Route::delete('/entities/{entity}/members/{memberUlid}/permissions', [EntityMemberController::class, 'clearPermission']);

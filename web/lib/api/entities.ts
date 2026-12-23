@@ -124,10 +124,19 @@ export async function listEntityMembers(ulidOrSlug: string): Promise<EntityMembe
   return res.data;
 }
 
-export async function inviteEntityMember(ulidOrSlug: string, email: string): Promise<EntityMember> {
+/**
+ * Undang pengelola lewat email. Email yang belum terdaftar dibuatkan akun
+ * oleh API, dan tautan "buat kata sandi" dikirim ke email itu. `name`
+ * hanya dipakai untuk akun yang baru dibuat.
+ */
+export async function inviteEntityMember(
+  ulidOrSlug: string,
+  email: string,
+  name?: string
+): Promise<EntityMember> {
   const res = await apiFetchAuthed<ApiResource<EntityMember>>(
     `/api/entities/${ulidOrSlug}/members`,
-    { method: "POST", body: { email } }
+    { method: "POST", body: { email, ...(name ? { name } : {}) } }
   );
   return res.data;
 }

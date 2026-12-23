@@ -21,9 +21,10 @@ export async function inviteMemberAction(
   formData: FormData
 ): Promise<InviteMemberState> {
   const email = String(formData.get("email") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
 
   try {
-    await inviteEntityMember(ulid, email);
+    await inviteEntityMember(ulid, email, name || undefined);
     revalidatePath(`/dashboard/entitas/${ulid}/anggota`);
     return { errors: {}, message: null, success: true };
   } catch (error) {

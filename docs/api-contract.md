@@ -216,6 +216,13 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | GET/PUT | `/api/entities/{ulid}/links` | **A** kontak & media sosial |
 | GET/POST/DELETE | `/api/entities/{ulid}/members` | **A** butuh `entity.members.manage` |
 | PUT/DELETE | `/api/entities/{ulid}/members/{memberUlid}/permissions` | **A** owner saja (PRD §3.4) |
+| GET | `/api/invitations` | **A** undangan tertunda milik pemilik token saja; isi entitas tidak ikut |
+| POST | `/api/invitations/{memberUlid}/accept` | **A** pemilik undangan saja (milik orang lain 404); ditolak saat masuk-sebagai |
+| DELETE | `/api/invitations/{memberUlid}` | **A** tolak undangan tertunda; keanggotaan yang sudah diterima 404 |
+| GET | `/api/invitation-links/{token}` | **P** tautan dari email: entitas, pengundang, email, `needs_password`. Salah/kedaluwarsa/terpakai: 404 sama |
+| POST | `/api/invitation-links/{token}/complete` | **P** akun hasil undangan buat kata sandi + terima + token login. Akun lama: 409 |
+| POST | `/api/invitation-links/{token}/accept` | **A** akun lama menerima lewat tautan; tautan email lain 404 |
+| POST | `/api/account/initial-password` | **A** hanya akun `must_change_password`; akun biasa 409 |
 | POST | `/api/entities/{ulid}/checkout` | **A** butuh `entity.subscription.manage` — Phase 2 Tahap 4. Entitas orang lain → **403**, bukan 404. Staf platform ber-`entities.manage` **juga 403**: `SubscriptionPolicy` sengaja tanpa `before()`, membelanjakan uang entitas bukan wewenang moderasi |
 
 **`POST /api/entities/{ulid}/checkout`** — body: `{"plan": "<ulid paket>", "billing_period": "monthly"|"yearly"}`. Paket dirujuk **ulid**, dan `exists` menyaring `is_active` (paket yang admin matikan tidak bisa dibeli walau klien masih menyimpan ulid-nya dari halaman harga lama → 422).

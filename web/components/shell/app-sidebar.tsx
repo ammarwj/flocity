@@ -339,7 +339,7 @@ export function AppSidebar({
       >
         <nav
           aria-label={variant === "admin" ? "Menu admin" : "Menu dashboard"}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-2"
+          className="scrollbar-deep min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-2"
         >
           {variant === "admin" ? (
             groups.map(renderGroup)

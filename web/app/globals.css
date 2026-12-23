@@ -224,6 +224,103 @@
   :root:has([data-impersonation-bar]) {
     --fc-top-bar: 40px;
   }
+
+  /* Scrollbar. Bawaan browser (thumb abu tebal di track abu) adalah satu-
+     satunya benda abu netral di halaman yang seluruhnya biru-dingin, dan di
+     bingkai aplikasi ia memotong sisi kanan lembar terang dari bingkai
+     biru laut. Thumb di sini berupa pil tipis berwarna dari token, di atas
+     track yang menyatu dengan latar di belakangnya.
+
+     Chrome dan Safari memakai pseudo-element `::-webkit-scrollbar` (bisa
+     diberi radius dan jarak). `scrollbar-color` hanya untuk browser yang
+     tidak mengenalnya (Firefox): Chrome yang menerima `scrollbar-color`
+     mengabaikan seluruh pseudo-element itu. */
+  :root {
+    --fc-sb-thumb: color-mix(in srgb, var(--color-fc-primary) 22%, var(--color-fc-bg));
+    --fc-sb-thumb-hover: color-mix(in srgb, var(--color-fc-primary) 42%, var(--color-fc-bg));
+    --fc-sb-deep-thumb: rgba(169, 198, 238, 0.28);
+    --fc-sb-deep-thumb-hover: rgba(169, 198, 238, 0.5);
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* Border transparan + `background-clip` membuat pil 6px yang mengambang
+     di tengah jalur 12px; saat disentuh kursor ia menebal jadi 8px supaya
+     jelas sedang dipegang. */
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--fc-sb-thumb);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--fc-sb-thumb-hover);
+    border-width: 2px;
+  }
+
+  /* Scrollbar halaman. Track-nya transparan sehingga yang terlihat di
+     baliknya adalah kanvas (latar <html>): terang di halaman publik, biru
+     laut di bingkai aplikasi, jadi lembar terang dikelilingi bingkai di
+     keempat sisi, bukan menempel ke jalur abu.
+
+     Warna bingkai SENGAJA dipasang di latar <html>, bukan di pseudo-element
+     scrollbar. Chrome tidak pernah menggambar ulang scrollbar root sesudah
+     ia dibuat: aturan `html:has(...)::-webkit-scrollbar-track` terbaca
+     benar di getComputedStyle tetapi tetap tergambar warna lama sampai
+     reload penuh, dan setiap pindah halaman dari publik ke dashboard (dan
+     sebaliknya) adalah navigasi client. Latar <html> digambar ulang biasa.
+     Karena itu thumb-nya juga satu warna untuk kedua latar: biru tembus
+     pandang yang terbaca di atas `fc-bg` maupun `fc-deep`. */
+  html {
+    background-color: var(--color-fc-bg);
+    --fc-sb-root-thumb: rgba(91, 132, 196, 0.5);
+    --fc-sb-root-thumb-hover: rgba(91, 132, 196, 0.85);
+  }
+  html:has([data-app-shell]) {
+    background-color: var(--color-fc-deep);
+  }
+  html::-webkit-scrollbar-thumb {
+    background-color: var(--fc-sb-root-thumb);
+  }
+  html::-webkit-scrollbar-thumb:hover,
+  html::-webkit-scrollbar-thumb:active {
+    background-color: var(--fc-sb-root-thumb-hover);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--fc-sb-thumb) transparent;
+    }
+    html {
+      scrollbar-color: var(--fc-sb-root-thumb) transparent;
+    }
+  }
+}
+
+/* Wadah gulir yang berdiri di atas biru laut (menu sidebar). Thumb terang
+   tembus pandang; versi biasa akan terlihat seperti tambalan di bingkai. */
+@utility scrollbar-deep {
+  scrollbar-color: var(--fc-sb-deep-thumb) transparent;
+
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-color: auto;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--fc-sb-deep-thumb);
+  }
+  &::-webkit-scrollbar-thumb:hover,
+  &::-webkit-scrollbar-thumb:active {
+    background-color: var(--fc-sb-deep-thumb-hover);
+  }
 }
 
 /* Lompatan ke anchor di halaman yang sama (mis. "N fitur lainnya" →

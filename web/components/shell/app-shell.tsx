@@ -29,7 +29,12 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100dvh-var(--fc-top-bar))] flex-1 bg-fc-deep max-lg:flex-col">
+    // `data-app-shell` dibaca globals.css: latar <html> ikut biru laut, dan
+    // itulah yang terlihat di balik track scrollbar halaman yang transparan.
+    <div
+      data-app-shell
+      className="flex min-h-[calc(100dvh-var(--fc-top-bar))] flex-1 bg-fc-deep max-lg:flex-col"
+    >
       <Suspense fallback={<div className="h-[72px] shrink-0 lg:h-dvh lg:w-[76px]" />}>
         <SidebarWithPreference variant={variant} account={account} />
       </Suspense>

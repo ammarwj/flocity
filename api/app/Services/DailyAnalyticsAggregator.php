@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DisplayTime;
 use App\Support\ProfileEventPartitions;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * `profile_events` — idempotent: menjalankan dua kali untuk tanggal yang
  * sama menghasilkan angka yang sama, bukan berlipat.
  *
- * Batas "hari" mengikuti `analytics.timezone` (default `app.timezone`).
+ * Batas "hari" mengikuti `analytics.timezone` (default `app.display_timezone`).
  *
  * Satu hari TIDAK dihitung ulang kalau awalnya sudah lebih tua dari
  * partisi tertua yang masih ada: sebagian kejadiannya sudah di-drop,
@@ -27,7 +28,7 @@ class DailyAnalyticsAggregator
 {
     public static function timezone(): string
     {
-        return (string) (config('analytics.timezone') ?: config('app.timezone'));
+        return (string) (config('analytics.timezone') ?: DisplayTime::timezone());
     }
 
     /** Hari (di zona analitik) tempat $moment jatuh. */

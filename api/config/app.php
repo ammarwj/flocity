@@ -72,6 +72,14 @@ return [
     'timezone' => 'UTC',
 
     /*
+     * Zona waktu yang DIBACA orang: tanggal di PDF, email, dan CSV, serta
+     * batas "hari" statistik. Penyimpanan tetap UTC. Dibaca hanya lewat
+     * `App\Support\DisplayTime`. Pasangannya di web: `DISPLAY_TIME_ZONE`
+     * (`web/lib/utils.ts`).
+     */
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

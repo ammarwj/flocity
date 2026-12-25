@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
+use App\Models\Concerns\StoresDatesInUtc;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class DiscountCode extends Model
 {
-    use HasUlid;
+    use HasUlid, StoresDatesInUtc;
 
     public const TYPES = ['percent', 'amount'];
 

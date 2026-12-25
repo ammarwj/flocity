@@ -122,7 +122,7 @@ class FlocityMailTemplateTest extends TestCase
         $entity = Entity::factory()->create();
         $plan = Plan::factory()->create();
 
-        $html = (string) (new SubscriptionExpiringNotification($entity, $plan, now()->setDate(2027, 1, 15)))->toMail($user)->render();
+        $html = (string) (new SubscriptionExpiringNotification($entity, $plan, now()->setDateTime(2027, 1, 15, 5, 0)))->toMail($user)->render();
 
         $this->assertStringContainsString('15 Januari 2027', $html);
         $this->assertStringNotContainsString('January', $html);

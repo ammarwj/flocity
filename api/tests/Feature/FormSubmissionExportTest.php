@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\FormSubmission;
 use App\Models\Subscription;
+use App\Support\DisplayTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
@@ -138,7 +139,7 @@ class FormSubmissionExportTest extends TestCase
         $csv = $this->actingAs($owner, 'api')->get($this->url())->assertOk()->streamedContent();
         $rows = $this->parse($csv);
 
-        $this->assertSame(['Dikirim pada', 'Nama lengkap', 'Email', 'Pesan'], $rows[0]);
+        $this->assertSame(['Dikirim pada (WIB)', 'Nama lengkap', 'Email', 'Pesan'], $rows[0]);
         $this->assertCount(2, $rows);
         $this->assertSame(['Siti Aminah', 'siti@example.test', "Baris satu\nBaris dua"], array_slice($rows[1], 1));
 
@@ -187,10 +188,10 @@ class FormSubmissionExportTest extends TestCase
     public function test_date_range_filters_rows_and_the_audit_count_follows(): void
     {
         $owner = $this->memberOf($this->entity, 'owner');
-        $tz = config('analytics.timezone') ?: config('app.timezone');
-        $this->submit($this->form, ['name' => 'Lama'], Carbon::parse('2026-01-10 10:00', $tz));
-        $this->submit($this->form, ['name' => 'Tengah'], Carbon::parse('2026-02-15 23:59:30', $tz));
-        $this->submit($this->form, ['name' => 'Baru'], Carbon::parse('2026-03-20 08:00', $tz));
+        $tz = DisplayTime::timezone();
+        $this->submit($this->form, ['name' => 'Lama'], Carbon::parse('2026-01-10 10:00', $tz)->utc());
+        $this->submit($this->form, ['name' => 'Tengah'], Carbon::parse('2026-02-15 23:59:30', $tz)->utc());
+        $this->submit($this->form, ['name' => 'Baru'], Carbon::parse('2026-03-20 08:00', $tz)->utc());
 
         $csv = $this->actingAs($owner, 'api')->get($this->url(query: '?from=2026-02-01&to=2026-02-15'))->assertOk()->streamedContent();
         $rows = $this->parse($csv);

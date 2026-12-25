@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
+use App\Models\Concerns\StoresDatesInUtc;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,7 +29,7 @@ use Illuminate\Support\Carbon;
  */
 class Advertisement extends Model
 {
-    use HasFactory, HasUlid, SoftDeletes;
+    use HasFactory, HasUlid, SoftDeletes, StoresDatesInUtc;
 
     public const LABEL = 'Sponsor';
 

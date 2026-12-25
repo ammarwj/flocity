@@ -10,14 +10,11 @@ import {
   unpublishPublicServiceAction,
   verifyPublicServiceAction,
 } from "@/app/admin/layanan/actions";
+import { formatTanggal } from "@/lib/utils";
 
 function formatDate(value: string | null): string {
   if (!value) return "Belum pernah";
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return formatTanggal(value);
 }
 
 /**

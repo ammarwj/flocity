@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\EntityForm;
 use App\Models\FormSubmission;
 use App\Models\User;
+use App\Support\DisplayTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -45,18 +46,18 @@ class FormSubmissionExportService
      */
     public function export(EntityForm $form, User $actor, ?string $from, ?string $to, ?string $ip): StreamedResponse
     {
-        $tz = config('analytics.timezone') ?: config('app.timezone');
+        $tz = DisplayTime::timezone();
 
         $query = FormSubmission::query()
             ->where('form_id', $form->id)
             ->where('entity_id', $form->entity_id);
 
         if ($from) {
-            $query->where('submitted_at', '>=', Carbon::parse($from, $tz)->startOfDay());
+            $query->where('submitted_at', '>=', Carbon::parse($from, $tz)->startOfDay()->utc());
         }
 
         if ($to) {
-            $query->where('submitted_at', '<=', Carbon::parse($to, $tz)->endOfDay());
+            $query->where('submitted_at', '<=', Carbon::parse($to, $tz)->endOfDay()->utc());
         }
 
         $max = (int) config('forms.export_max_rows');
@@ -96,7 +97,7 @@ class FormSubmissionExportService
                 $writer = Writer::from('php://output', 'w');
                 $writer->addFormatter((new EscapeFormula)->escapeRecord(...));
 
-                $writer->insertOne(['Dikirim pada', ...array_values($columns)]);
+                $writer->insertOne(['Dikirim pada ('.now($tz)->format('T').')', ...array_values($columns)]);
 
                 foreach (array_chunk($ids, self::CHUNK) as $chunk) {
                     $rows = FormSubmission::whereIn('id', $chunk)

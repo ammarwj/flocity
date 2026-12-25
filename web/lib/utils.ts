@@ -29,18 +29,30 @@ export function formatTanggal(value: string | null | undefined): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: DISPLAY_TIME_ZONE,
+  }).format(new Date(value))
+}
+
+/** Bentuk ringkas `formatTanggal` untuk sel tabel: "10 Des 2026". */
+export function formatTanggalRingkas(value: string | null | undefined): string {
+  if (!value) return "-"
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: DISPLAY_TIME_ZONE,
   }).format(new Date(value))
 }
 
 /**
- * Zona waktu tampilan untuk waktu kejadian (kiriman formulir). Ditulis
+ * Zona waktu tampilan untuk SEMUA tanggal di web. Format tanggal tanpa
+ * `timeZone` ditolak `tests/display-time-zone.test.ts`. Ditulis
  * eksplisit karena server Next.js di VPS biasanya UTC, dan waktu kiriman
  * yang tampil 7 jam lebih awal dari jam warga mengirim lebih buruk dari
- * tidak ada jamnya. Nama zonanya ikut dicetak ("WIB"), jadi tidak ambigu.
- * Hanya dipanggil dari komponen server — formatter klien memakai zona
- * peramban dan akan menghasilkan teks berbeda saat hidrasi.
+ * tidak ada jamnya. Zona yang
+ * tetap juga membuat hasil server dan klien sama saat hidrasi.
  */
-const DISPLAY_TIME_ZONE = "Asia/Jakarta";
+export const DISPLAY_TIME_ZONE = "Asia/Jakarta";
 
 export function formatTanggalWaktu(value: string | null | undefined): string {
   if (!value) return "-"

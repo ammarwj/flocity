@@ -1,4 +1,5 @@
 import type { AdPlacement, AdStatus, AdminAdvertisement } from "@/lib/api/admin-types";
+import { DISPLAY_TIME_ZONE } from "@/lib/utils";
 
 /**
  * Format & pemetaan tampilan iklan admin. Tanpa `server-only` — dipakai
@@ -41,7 +42,7 @@ export function formatWib(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Jakarta",
+    timeZone: DISPLAY_TIME_ZONE,
     hourCycle: "h23",
   }).format(new Date(iso))} WIB`;
 }

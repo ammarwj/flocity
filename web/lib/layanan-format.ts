@@ -1,12 +1,9 @@
 import type { OperatingHours, PublicServiceRegion } from "@/lib/api/types";
+import { formatTanggal } from "@/lib/utils";
 
 /** "3 Desember 2026" — selalu dicetak, tidak pernah disembunyikan (docs/phase3-progress.md §0.10). */
 export function formatVerifiedDate(iso: string): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(iso));
+  return formatTanggal(iso);
 }
 
 /** Gabungan wilayah dari yang paling spesifik, menyaring yang kosong. */

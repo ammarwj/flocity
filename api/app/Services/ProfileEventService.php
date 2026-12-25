@@ -103,7 +103,7 @@ class ProfileEventService
      */
     private function dailySalt(): string
     {
-        $tz = config('analytics.timezone') ?: config('app.timezone');
+        $tz = DailyAnalyticsAggregator::timezone();
         $key = 'analytics:salt:'.Carbon::now($tz)->format('Y-m-d');
 
         Cache::add($key, bin2hex(random_bytes(32)), now()->addHours((int) config('analytics.salt_ttl_hours', 36)));

@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Support\Carbon;
 
 /**
  * SATU-SATUNYA tempat bentuk email Flocity dirakit. Setiap notifikasi
@@ -60,7 +59,7 @@ final class FlocityMail
     /** Tanggal panjang Indonesia ("20 Desember 2026"), tidak bergantung `APP_LOCALE`. */
     public static function date(\DateTimeInterface $date): string
     {
-        return Carbon::instance($date)->locale('id')->translatedFormat('j F Y');
+        return DisplayTime::format($date, 'j F Y');
     }
 
     /** Sapaan: nama depan kalau ada, "Halo," kalau tidak. */

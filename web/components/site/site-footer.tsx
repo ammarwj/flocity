@@ -13,6 +13,7 @@ import {
   type GroupedFooterLinks,
 } from "@/lib/footer-links";
 import type { FooterLink } from "@/lib/api/types";
+import { DISPLAY_TIME_ZONE } from "@/lib/utils";
 
 /**
  * Footer halaman publik. Server component murni.
@@ -249,5 +250,5 @@ async function OtherLinks() {
 async function CopyrightYear() {
   "use cache";
   cacheLife("days");
-  return <>{new Date().getFullYear()}</>;
+  return <>{new Intl.DateTimeFormat("id-ID", { year: "numeric", timeZone: DISPLAY_TIME_ZONE }).format(new Date())}</>;
 }

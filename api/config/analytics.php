@@ -25,7 +25,7 @@ return [
 
     /*
      * Zona waktu yang menentukan batas "hari" di `daily_analytics`.
-     * Kosong = mengikuti `app.timezone` (dibaca `DailyAnalyticsAggregator`).
+     * Kosong = mengikuti `app.display_timezone` (dibaca `DailyAnalyticsAggregator`).
      */
     'timezone' => env('ANALYTICS_TIMEZONE'),
 

@@ -9,6 +9,7 @@ import { getAdminPublicServiceReport } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { AdminPublicServiceReport } from "@/lib/api/admin-types";
 import { issueTypeLabel } from "@/lib/public-service-report-format";
+import { formatTanggalWaktuRingkas } from "@/lib/utils";
 
 export const instant = false;
 
@@ -32,13 +33,7 @@ async function loadReport(ulid: string): Promise<LoadResult> {
 
 function formatDateTime(value: string | null): string {
   if (!value) return "Belum pernah";
-  return new Date(value).toLocaleString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTanggalWaktuRingkas(value);
 }
 
 /**

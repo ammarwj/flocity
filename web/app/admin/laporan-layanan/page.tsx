@@ -17,6 +17,7 @@ import { listAdminPublicServiceReports } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminPublicServiceReport, PublicServiceReportStatus } from "@/lib/api/admin-types";
 import { issueTypeLabel } from "@/lib/public-service-report-format";
+import { formatTanggalRingkas } from "@/lib/utils";
 
 /**
  * Halaman di balik login, seluruh isinya memuat data pribadi pelapor —
@@ -31,14 +32,6 @@ function statusBadge(status: PublicServiceReportStatus) {
   if (status === "resolved") return <Badge variant="ok">Selesai</Badge>;
   if (status === "rejected") return <Badge variant="outline">Ditolak</Badge>;
   return <Badge variant="default">Menunggu</Badge>;
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 async function loadReports(
@@ -134,7 +127,7 @@ export default async function AdminPublicServiceReportsPage(
                   </TableCell>
                   <TableCell>{statusBadge(report.status)}</TableCell>
                   <TableCell className="text-fc-body-sm text-fc-muted">
-                    {formatDate(report.created_at)}
+                    {formatTanggalRingkas(report.created_at)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button

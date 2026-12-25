@@ -18,6 +18,7 @@ import { listAdminPublicServices, listAdminPublicServiceCategories } from "@/lib
 import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminPublicService } from "@/lib/api/admin-types";
 import type { PublicServiceCategory } from "@/lib/api/types";
+import { formatTanggalRingkas } from "@/lib/utils";
 
 /**
  * `instant = false`: halaman di balik login, seluruh isinya tergantung
@@ -61,11 +62,7 @@ function verificationCell(service: AdminPublicService) {
   }
   return (
     <span className="text-fc-body-sm text-fc-muted">
-      {new Date(service.last_verified_at).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })}
+      {formatTanggalRingkas(service.last_verified_at)}
     </span>
   );
 }

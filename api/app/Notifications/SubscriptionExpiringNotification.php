@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Entity;
 use App\Models\Plan;
+use App\Support\DisplayTime;
 use App\Support\FlocityMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class SubscriptionExpiringNotification extends Notification implements ShouldQue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $daysLeft = max(0, now()->startOfDay()->diffInDays($this->endsAt->copy()->startOfDay()));
+        $daysLeft = max(0, (int) DisplayTime::today()->diffInDays(DisplayTime::local($this->endsAt)->startOfDay()));
         $url = rtrim(config('app.frontend_url'), '/')."/dashboard/entitas/{$this->entity->ulid}/langganan";
 
         return FlocityMail::message([

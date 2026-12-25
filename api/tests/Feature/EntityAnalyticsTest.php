@@ -11,6 +11,7 @@ use App\Models\Plan;
 use App\Models\PlatformRole;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\DailyAnalyticsAggregator;
 use App\Support\ProfileEventPartitions;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
@@ -364,7 +365,7 @@ class EntityAnalyticsTest extends TestCase
     {
         $entity = $this->entity();
         $other = $this->entity();
-        $day = Carbon::now('UTC')->format('Y-m-d');
+        $day = Carbon::now(DailyAnalyticsAggregator::timezone())->format('Y-m-d');
 
         $this->event($entity, 'view', now(), 'hash-a');
         $this->event($entity, 'view', now(), 'hash-a');
@@ -392,7 +393,7 @@ class EntityAnalyticsTest extends TestCase
     public function test_aggregation_is_idempotent_and_follows_new_events(): void
     {
         $entity = $this->entity();
-        $day = Carbon::now('UTC')->format('Y-m-d');
+        $day = Carbon::now(DailyAnalyticsAggregator::timezone())->format('Y-m-d');
         $this->event($entity, 'view', now(), 'h1');
 
         $this->artisan('analytics:aggregate-daily', ['--date' => $day])->assertExitCode(0);
@@ -665,7 +666,7 @@ class EntityAnalyticsTest extends TestCase
     public function test_history_window_is_gated_by_plan_limit_inside_200_outside_403_with_feature(): void
     {
         [$owner, $entity] = $this->ownerWithEntity(historyDays: 30);
-        $today = Carbon::now('UTC');
+        $today = Carbon::now(DailyAnalyticsAggregator::timezone());
 
         $inside = $this->stats($owner, $entity, '?from='.$today->copy()->subDays(29)->format('Y-m-d').'&to='.$today->format('Y-m-d'));
         $outside = $this->stats($owner, $entity, '?from='.$today->copy()->subDays(30)->format('Y-m-d').'&to='.$today->format('Y-m-d'));
@@ -688,7 +689,7 @@ class EntityAnalyticsTest extends TestCase
         $this->member($short, $this->ownerRole(), $user);
         $this->member($long, $this->ownerRole(), $user);
 
-        $from = Carbon::now('UTC')->subDays(100)->format('Y-m-d');
+        $from = Carbon::now(DailyAnalyticsAggregator::timezone())->subDays(100)->format('Y-m-d');
 
         $this->stats($user, $short, "?from={$from}")->assertForbidden();
         $this->stats($user, $long, "?from={$from}")->assertOk();
@@ -697,7 +698,7 @@ class EntityAnalyticsTest extends TestCase
     public function test_history_window_follows_the_plan_value_not_a_constant(): void
     {
         [$owner, $entity] = $this->ownerWithEntity(historyDays: 30);
-        $from = Carbon::now('UTC')->subDays(60)->format('Y-m-d');
+        $from = Carbon::now(DailyAnalyticsAggregator::timezone())->subDays(60)->format('Y-m-d');
 
         $this->stats($owner, $entity, "?from={$from}")->assertForbidden();
 
@@ -764,7 +765,7 @@ class EntityAnalyticsTest extends TestCase
     public function test_series_is_zero_filled_and_reads_daily_analytics_not_raw_events(): void
     {
         [$owner, $entity] = $this->ownerWithEntity();
-        $today = Carbon::now('UTC')->format('Y-m-d');
+        $today = Carbon::now(DailyAnalyticsAggregator::timezone())->format('Y-m-d');
 
         // Kejadian ada, tapi belum diagregasi: dashboard TIDAK membacanya.
         $this->event($entity, 'view', now(), 'h');
@@ -783,7 +784,7 @@ class EntityAnalyticsTest extends TestCase
     public function test_period_validation_returns_422_with_field_names(): void
     {
         [$owner, $entity] = $this->ownerWithEntity();
-        $tomorrow = Carbon::now('UTC')->addDay()->format('Y-m-d');
+        $tomorrow = Carbon::now(DailyAnalyticsAggregator::timezone())->addDay()->format('Y-m-d');
 
         $this->stats($owner, $entity, '?from=kemarin')->assertStatus(422)->assertJsonValidationErrors('from');
         $this->stats($owner, $entity, "?to={$tomorrow}")->assertStatus(422)->assertJsonValidationErrors('to');

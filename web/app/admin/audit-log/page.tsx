@@ -13,6 +13,7 @@ import { listAuditLogs } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import { auditActionLabel, auditSubjectLabel } from "@/lib/audit-labels";
 import type { AdminCollection, AuditLogEntry } from "@/lib/api/admin-types";
+import { formatTanggalWaktu } from "@/lib/utils";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -115,7 +116,7 @@ export default async function AdminAuditLogPage(
               {result.data.map((entry, index) => (
                 <TableRow key={`${entry.created_at}-${index}`}>
                   <TableCell className="whitespace-nowrap text-fc-body-sm text-fc-muted">
-                    {new Date(entry.created_at).toLocaleString("id-ID")}
+                    {formatTanggalWaktu(entry.created_at)}
                   </TableCell>
                   <TableCell>
                     {entry.actor ? (

@@ -12,6 +12,7 @@ use App\Models\Advertiser;
 use App\Models\AuditLog;
 use App\Services\AdvertisementImageService;
 use App\Services\AdvertisementPublishingService;
+use App\Support\DisplayTime;
 use App\Support\QueryParam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -203,8 +204,8 @@ class AdvertisementController extends Controller
     {
         $this->authorize('stats', $advertisement);
 
-        $to = $request->validated('to') ?? now()->toDateString();
-        $from = $request->validated('from') ?? now()->subDays(29)->toDateString();
+        $to = $request->validated('to') ?? DisplayTime::today()->toDateString();
+        $from = $request->validated('from') ?? DisplayTime::today()->subDays(29)->toDateString();
 
         if (strtotime($to) - strtotime($from) > 366 * 86400) {
             $from = date('Y-m-d', strtotime($to) - 366 * 86400);

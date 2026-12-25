@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Advertisement;
+use App\Support\DisplayTime;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,7 +30,7 @@ class AdvertisementStatsService
         DB::statement(
             "INSERT INTO advertisement_stats (advertisement_id, date, {$column}) VALUES (?, ?, 1) ".
             "ON CONFLICT (advertisement_id, date) DO UPDATE SET {$column} = advertisement_stats.{$column} + 1",
-            [$ad->id, now()->toDateString()],
+            [$ad->id, DisplayTime::today()->toDateString()],
         );
     }
 }

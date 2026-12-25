@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Entity;
 use App\Models\Invoice;
+use App\Support\DisplayTime;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -118,15 +119,17 @@ class InvoiceController extends Controller
             ? $invoice->payments()->where('status', 'paid')->latest('paid_at')->value('payment_type')
             : null;
 
+        $date = fn ($moment, string $format): ?string => $moment ? DisplayTime::format($moment, $format) : null;
+
         $bytes = Pdf::setOption(['defaultFont' => 'DejaVu Sans'])
             ->loadView('pdf.invoice', [
                 'invoice' => $invoice,
                 'statusLabel' => $statusLabels[$invoice->status] ?? $invoice->status,
                 'billingPeriodLabel' => $invoice->billing_period_snapshot === 'yearly' ? 'tahunan' : 'bulanan',
                 'paymentMethodLabel' => $paidType ? ($paymentTypeLabels[$paidType] ?? 'Pembayaran online') : null,
-                'paidAtShort' => $invoice->paid_at?->locale('id')->translatedFormat('d M Y'),
-                'periodStartShort' => $invoice->period_start?->locale('id')->translatedFormat('d M Y'),
-                'periodEndShort' => $invoice->period_end?->locale('id')->translatedFormat('d M Y'),
+                'paidAtShort' => $date($invoice->paid_at, 'd M Y'),
+                'periodStartShort' => $date($invoice->period_start, 'd M Y'),
+                'periodEndShort' => $date($invoice->period_end, 'd M Y'),
                 'amountFormatted' => 'Rp'.number_format((float) $invoice->amount, 0, ',', '.'),
                 'listPriceFormatted' => ($invoice->credit_amount > 0 || $invoice->discount_amount > 0) && $invoice->list_price_snapshot !== null
                     ? 'Rp'.number_format((float) $invoice->list_price_snapshot, 0, ',', '.')
@@ -139,9 +142,9 @@ class InvoiceController extends Controller
                 'creditFormatted' => $invoice->credit_amount > 0
                     ? '-Rp'.number_format((float) $invoice->credit_amount, 0, ',', '.')
                     : null,
-                'issuedAtFormatted' => $invoice->issued_at?->locale('id')->translatedFormat('d F Y'),
-                'dueAtFormatted' => $invoice->due_at?->locale('id')->translatedFormat('d F Y'),
-                'paidAtFormatted' => $invoice->paid_at?->locale('id')->translatedFormat('d F Y'),
+                'issuedAtFormatted' => $date($invoice->issued_at, 'd F Y'),
+                'dueAtFormatted' => $date($invoice->due_at, 'd F Y'),
+                'paidAtFormatted' => $date($invoice->paid_at, 'd F Y'),
             ])
             // `compress => 0`: stream PDF tidak di-deflate, supaya teks
             // (nominal, status) tetap bisa dicari langsung di raw bytes

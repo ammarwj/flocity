@@ -16,6 +16,7 @@ import { AdvertiserFormDialog, DeleteAdvertiserButton } from "@/components/admin
 import { listAdvertisers } from "@/lib/api/admin-ads";
 import { ApiError } from "@/lib/api/client";
 import type { AdminAdvertiser, AdminCollection } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -38,8 +39,8 @@ export default async function AdminAdvertisersPage(props: PageProps<"/admin/ikla
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Pengiklan</h1>
-        <div className="mt-8">
+        <PageHeader title="Pengiklan" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola pengiklan." />
         </div>
       </div>
@@ -48,28 +49,25 @@ export default async function AdminAdvertisersPage(props: PageProps<"/admin/ikla
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Pengiklan</h1>
-          <p className="mt-2 max-w-[640px] text-fc-body text-fc-muted">
-            Pihak yang beriklan. Pengiklan yang pernah punya iklan tidak bisa dihapus; nonaktifkan
-            saja.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" render={<Link href="/admin/iklan" />}>
-            Kembali ke Iklan
-          </Button>
-          <AdvertiserFormDialog mode="create" />
-        </div>
-      </div>
+      <PageHeader
+        title="Pengiklan"
+        description="Pihak yang beriklan. Pengiklan yang pernah punya iklan tidak bisa dihapus; nonaktifkan saja."
+        actions={
+          <>
+            <Button variant="outline" render={<Link href="/admin/iklan" />}>
+              Kembali ke Iklan
+            </Button>
+            <AdvertiserFormDialog mode="create" />
+          </>
+        }
+      />
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Belum ada pengiklan. Tambah pengiklan pertama.</p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-7 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

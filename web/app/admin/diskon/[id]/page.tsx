@@ -45,7 +45,7 @@ export default async function AdminDiscountCodeDetailPage(props: PageProps<"/adm
     return (
       <div className="fc-page">
         <PageHeader title="Kode diskon" />
-        <div className="mt-8">
+        <div className="mt-7">
           <AccessDenied message="Anda belum diberi izin mengelola kode diskon." />
         </div>
       </div>
@@ -107,7 +107,7 @@ export default async function AdminDiscountCodeDetailPage(props: PageProps<"/adm
         </div>
       </dl>
 
-      <section aria-labelledby="pemakaian" className="mt-8">
+      <section aria-labelledby="pemakaian" className="mt-7">
         <h2 id="pemakaian" className="text-fc-h3-card font-semibold text-fc-ink">
           Pemakaian
         </h2>

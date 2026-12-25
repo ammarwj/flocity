@@ -258,11 +258,19 @@ export function ArticleManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-fc-body-sm text-fc-muted">
-        Artikel yang Anda terbitkan tampil di profil publik dan dapat ditemukan lewat mesin
-        pencari. Artikel belum masuk ke kotak pencarian Flocity sendiri. Direktori ini mencari
-        entitas, bukan isi artikel.
-      </p>
+      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
+        <p className="max-w-[70ch] text-fc-body-sm text-fc-muted">
+          Artikel yang Anda terbitkan tampil di profil publik dan dapat ditemukan lewat mesin
+          pencari. Artikel belum masuk ke kotak pencarian Flocity sendiri. Direktori ini mencari
+          entitas, bukan isi artikel.
+        </p>
+        {canCreate && (
+          <Button type="button" variant="outline" onClick={openCreate} className="self-start md:shrink-0">
+            <PlusIcon />
+            Tulis artikel
+          </Button>
+        )}
+      </div>
 
       {forbidden && (
         <div className="rounded-float bg-fc-danger-bg px-4 py-3">
@@ -280,13 +288,6 @@ export function ArticleManager({
             Lihat paket
           </Button>
         </div>
-      )}
-
-      {canCreate && (
-        <Button type="button" variant="outline" onClick={openCreate} className="self-start">
-          <PlusIcon />
-          Tulis artikel
-        </Button>
       )}
 
       {articles.length === 0 ? (

@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/api/client";
 import type { AdminCategory, AdminCollection } from "@/lib/api/admin-types";
 import { findIcon } from "@/lib/icons";
 import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -55,10 +56,8 @@ export default async function AdminCategoriesPage() {
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Kategori
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Kategori" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola kategori." />
         </div>
       </div>
@@ -67,26 +66,20 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Kategori
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            Kategori dipakai direktori publik, filter pencarian, dan registrasi entitas.
-          </p>
-        </div>
-        <CategoryFormDialog mode="create" categories={result.data} />
-      </div>
+      <PageHeader
+        title="Kategori"
+        description="Kategori dipakai direktori publik, filter pencarian, dan registrasi entitas."
+        actions={<CategoryFormDialog mode="create" categories={result.data} />}
+      />
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             Belum ada kategori. Tambah kategori pertama.
           </p>
         </div>
       ) : (
-        <Table className="mt-8">
+        <Table className="mt-7">
           <TableHeader>
             <TableRow>
               <TableHead>Nama</TableHead>

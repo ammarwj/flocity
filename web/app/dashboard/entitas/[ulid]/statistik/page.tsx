@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { FilterSegments } from "@/components/shell/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import Link from "next/link";
-import { cn } from "@/lib/cn";
 import { VisitsChart } from "@/components/dashboard/visits-chart";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getEntityAnalytics } from "@/lib/api/analytics";
 import { ApiError } from "@/lib/api/client";
@@ -134,24 +134,15 @@ async function EntityAnalyticsContent({
               <span className="font-medium text-fc-ink">{formatDate(data.period.to)}</span>
             </p>
             {options.length > 1 && (
-              <nav aria-label="Panjang periode" className="flex flex-wrap gap-2">
-                {options.map((option) => (
-                  <Link
-                    key={option}
-                    href={`/dashboard/entitas/${entity.id}/statistik?days=${option}`}
-                    aria-current={data.period.days === option ? "page" : undefined}
-                    className={cn(
-                      buttonVariants({
-                        variant: data.period.days === option ? "default" : "outline",
-                        size: "sm",
-                      }),
-                      "min-h-11"
-                    )}
-                  >
-                    {option} hari
-                  </Link>
-                ))}
-              </nav>
+              <FilterSegments
+                label="Panjang periode"
+                value={String(data.period.days)}
+                options={options.map((option) => ({
+                  value: String(option),
+                  label: `${option} hari`,
+                  href: `/dashboard/entitas/${entity.id}/statistik?days=${option}`,
+                }))}
+              />
             )}
           </div>
           <p className="mt-3 max-w-[640px] text-fc-body-sm text-fc-muted">

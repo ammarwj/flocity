@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminPublicServiceReport, PublicServiceReportStatus } from "@/lib/api/admin-types";
 import { issueTypeLabel } from "@/lib/public-service-report-format";
 import { formatTanggalRingkas } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * Halaman di balik login, seluruh isinya memuat data pribadi pelapor —
@@ -34,13 +35,16 @@ function statusBadge(status: PublicServiceReportStatus) {
   return <Badge variant="default">Menunggu</Badge>;
 }
 
+/** `all` hanya ada di URL web; API menerimanya sebagai "tanpa filter status". */
+const REPORT_STATUSES = ["pending", "resolved", "rejected", "all"] as const;
+
 async function loadReports(
-  status: string | undefined,
+  status: (typeof REPORT_STATUSES)[number],
   page: number
 ): Promise<AdminCollection<AdminPublicServiceReport> | "forbidden"> {
   try {
     return await listAdminPublicServiceReports({
-      status: status === "pending" || status === "resolved" || status === "rejected" ? status : undefined,
+      status: status === "all" ? undefined : status,
       page,
     });
   } catch (error) {
@@ -61,17 +65,15 @@ export default async function AdminPublicServiceReportsPage(
 ) {
   const searchParams = await props.searchParams;
   const page = typeof searchParams.page === "string" ? Number(searchParams.page) : 1;
-  const status = typeof searchParams.status === "string" ? searchParams.status : "pending";
+  const status = REPORT_STATUSES.find((item) => item === searchParams.status) ?? "pending";
 
   const result = await loadReports(status, page);
 
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan warga
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Laporan warga" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat laporan layanan publik." />
         </div>
       </div>
@@ -80,29 +82,25 @@ export default async function AdminPublicServiceReportsPage(
 
   return (
     <div className="fc-page">
-      <div>
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan warga
-        </h1>
-        <p className="mt-2 text-fc-body text-fc-muted">
-          Laporan warga atas data yang salah. Menindak laporan tidak mengubah data layanan. Perbaikan datanya sendiri dilakukan di halaman layanan.
-        </p>
-      </div>
+      <PageHeader
+        title="Laporan warga"
+        description="Laporan warga atas data yang salah. Menindak laporan tidak mengubah data layanan. Perbaikan datanya sendiri dilakukan di halaman layanan."
+      />
 
-      <div className="mt-6">
-        <PublicServiceReportFilters />
+      <div className="mt-7">
+        <PublicServiceReportFilters status={status} />
       </div>
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-5 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
-            {status
+            {status !== "all"
               ? "Tidak ada laporan dengan status ini."
               : "Belum ada laporan masuk."}
           </p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>
@@ -150,7 +148,7 @@ export default async function AdminPublicServiceReportsPage(
             buildHref={(targetPage) => {
               const params = new URLSearchParams();
               params.set("page", String(targetPage));
-              if (status) params.set("status", status);
+              if (status !== "pending") params.set("status", status);
               return `/admin/laporan-layanan?${params}`;
             }}
           />

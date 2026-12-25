@@ -13,23 +13,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AccessDenied } from "@/components/admin/access-denied";
+import { AdvertisementFilters } from "@/components/admin/advertisement-filters";
 import { listAdvertisements } from "@/lib/api/admin-ads";
 import { ApiError } from "@/lib/api/client";
-import { adState, formatWib, PLACEMENT_LABEL, PLACEMENT_OPTIONS } from "@/lib/ads-format";
-import { cn } from "@/lib/utils";
+import { adState, formatWib, PLACEMENT_LABEL } from "@/lib/ads-format";
 import type { AdminAdvertisement, AdminCollection } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 /** Halaman di balik login: isinya tergantung siapa yang masuk (lihat `/admin/layanan`). */
 export const instant = false;
 
 export const metadata: Metadata = { title: "Iklan" };
-
-const STATUS_FILTERS = [
-  { value: "", label: "Semua status" },
-  { value: "draft", label: "Draf" },
-  { value: "active", label: "Disetujui tayang" },
-  { value: "paused", label: "Dijeda" },
-] as const;
 
 async function loadAds(
   status: string | undefined,
@@ -44,31 +38,6 @@ async function loadAds(
   }
 }
 
-function filterHref(status: string | undefined, placement: string | undefined): string {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (placement) params.set("placement", placement);
-  const s = params.toString();
-  return `/admin/iklan${s ? `?${s}` : ""}`;
-}
-
-function FilterLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "inline-flex min-h-11 items-center rounded-pill border px-4 text-fc-body-sm font-medium transition-colors",
-        active
-          ? "border-fc-primary bg-fc-primary text-white"
-          : "border-fc-line bg-fc-surface text-fc-ink-soft hover:text-fc-primary"
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
 export default async function AdminAdvertisementsPage(props: PageProps<"/admin/iklan">) {
   const searchParams = await props.searchParams;
   const page = typeof searchParams.page === "string" ? Number(searchParams.page) : 1;
@@ -80,8 +49,8 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Iklan</h1>
-        <div className="mt-8">
+        <PageHeader title="Iklan" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola iklan." />
         </div>
       </div>
@@ -92,47 +61,28 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Iklan</h1>
-          <p className="mt-2 max-w-[640px] text-fc-body text-fc-muted">
-            Iklan dikelola manual: tidak ada tagihan di sistem ini. Setiap iklan tampil dengan label
-            di halaman publik, di slot terpisah dari hasil pencarian.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" render={<Link href="/admin/iklan/pengiklan" />}>
-            Kelola pengiklan
-          </Button>
-          <Button variant="accent" render={<Link href="/admin/iklan/baru" />}>
-            <PlusIcon />
-            Tambah iklan
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Iklan"
+        description="Iklan dikelola manual: tidak ada tagihan di sistem ini. Setiap iklan tampil dengan label di halaman publik, di slot terpisah dari hasil pencarian."
+        actions={
+          <>
+            <Button variant="outline" render={<Link href="/admin/iklan/pengiklan" />}>
+              Kelola pengiklan
+            </Button>
+            <Button variant="accent" render={<Link href="/admin/iklan/baru" />}>
+              <PlusIcon />
+              Tambah iklan
+            </Button>
+          </>
+        }
+      />
 
-      <div className="mt-6 flex flex-col gap-1">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter status">
-          {STATUS_FILTERS.map((item) => (
-            <FilterLink key={item.value} href={filterHref(item.value || undefined, placement)} active={(status ?? "") === item.value}>
-              {item.label}
-            </FilterLink>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter tempat tayang">
-          <FilterLink href={filterHref(status, undefined)} active={!placement}>
-            Semua tempat
-          </FilterLink>
-          {PLACEMENT_OPTIONS.map((item) => (
-            <FilterLink key={item.value} href={filterHref(status, item.value)} active={placement === item.value}>
-              {item.label}
-            </FilterLink>
-          ))}
-        </div>
+      <div className="mt-7">
+        <AdvertisementFilters status={status ?? ""} placement={placement ?? ""} />
       </div>
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-5 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             {filtered
               ? "Tidak ada iklan yang cocok dengan filter ini."
@@ -140,7 +90,7 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
           </p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

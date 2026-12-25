@@ -16,6 +16,7 @@ import { listAdminPlans, listAdminFeatures } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import { formatRupiah } from "@/lib/utils";
 import type { AdminFeature, AdminPlan } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -77,10 +78,8 @@ export default async function AdminPlansPage() {
   if (result.status === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Paket
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Paket" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola paket." />
         </div>
       </div>
@@ -92,25 +91,18 @@ export default async function AdminPlansPage() {
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Paket
-          </h1>
-          <p className="mt-2 max-w-[540px] text-fc-body text-fc-muted">
-            Harga, batas, dan status paket berlaku langsung bagi pelanggan. Tanpa
-            rilis ulang web atau API.
-          </p>
-        </div>
-        <PlanFormDialog mode="create" />
-      </div>
+      <PageHeader
+        title="Paket"
+        description="Harga, batas, dan status paket berlaku langsung bagi pelanggan. Tanpa rilis ulang web atau API."
+        actions={<PlanFormDialog mode="create" />}
+      />
 
       {plans.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Belum ada paket. Tambah paket pertama.</p>
         </div>
       ) : (
-        <Table className="mt-8">
+        <Table className="mt-7">
           <TableHeader>
             <TableRow>
               <TableHead>Paket</TableHead>
@@ -172,7 +164,7 @@ export default async function AdminPlansPage() {
         </p>
       )}
 
-      <div className="mt-12 flex flex-wrap items-start justify-between gap-4">
+      <div className="mt-12 flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
         <div>
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Katalog fitur</h2>
           <p className="mt-1 max-w-[540px] text-fc-body-sm text-fc-muted">
@@ -181,7 +173,9 @@ export default async function AdminPlansPage() {
             manapun.
           </p>
         </div>
-        <FeatureFormDialog mode="create" />
+        <div className="md:shrink-0">
+          <FeatureFormDialog mode="create" />
+        </div>
       </div>
 
       {features.length === 0 ? (

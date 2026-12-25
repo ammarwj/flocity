@@ -15,6 +15,7 @@ import { listAdminEntities } from "@/lib/api/admin";
 import { getCategories } from "@/lib/api/categories";
 import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminEntity } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -68,10 +69,8 @@ export default async function AdminEntitiesPage(
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Entitas
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Entitas" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat daftar entitas." />
         </div>
       </div>
@@ -80,19 +79,17 @@ export default async function AdminEntitiesPage(
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Entitas
-      </h1>
-      <p className="mt-2 text-fc-body text-fc-muted">
-        Kelola status publikasi seluruh entitas terdaftar.
-      </p>
+      <PageHeader
+        title="Entitas"
+        description="Kelola status publikasi seluruh entitas terdaftar."
+      />
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Tidak ada entitas yang cocok.</p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-7 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

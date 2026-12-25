@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api/client";
 import type { AdminPublicServiceReport } from "@/lib/api/admin-types";
 import { issueTypeLabel } from "@/lib/public-service-report-format";
 import { formatTanggalWaktuRingkas } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -54,10 +55,8 @@ export default async function AdminPublicServiceReportPage(
   if (result.kind === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Laporan warga
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Laporan warga" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat laporan layanan publik." />
         </div>
       </div>
@@ -69,26 +68,22 @@ export default async function AdminPublicServiceReportPage(
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Laporan: {issueTypeLabel(report.issue_type)}
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            Dilaporkan {formatDateTime(report.created_at)}
-          </p>
-        </div>
-        {report.public_service && (
-          <Button
-            variant="outline"
-            render={<Link href={`/admin/layanan/${report.public_service.ulid}`} />}
-          >
-            Buka halaman layanan
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title={`Laporan: ${issueTypeLabel(report.issue_type)}`}
+        description={`Dilaporkan ${formatDateTime(report.created_at)}`}
+        actions={
+          report.public_service && (
+            <Button
+              variant="outline"
+              render={<Link href={`/admin/layanan/${report.public_service.ulid}`} />}
+            >
+              Buka halaman layanan
+            </Button>
+          )
+        }
+      />
 
-      <div className="mt-8 flex flex-col gap-5">
+      <div className="mt-7 flex flex-col gap-5">
         <section className="rounded-card border border-fc-line bg-fc-surface p-6 shadow-fc-card">
           <h2 className="text-fc-h3 font-semibold text-fc-ink">Layanan terkait</h2>
           <p className="mt-2 text-fc-body text-fc-ink-soft">

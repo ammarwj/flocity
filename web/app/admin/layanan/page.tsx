@@ -19,6 +19,7 @@ import { ApiError } from "@/lib/api/client";
 import type { AdminCollection, AdminPublicService } from "@/lib/api/admin-types";
 import type { PublicServiceCategory } from "@/lib/api/types";
 import { formatTanggalRingkas } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * `instant = false`: halaman di balik login, seluruh isinya tergantung
@@ -91,10 +92,8 @@ export default async function AdminPublicServicesPage(
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Layanan publik
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Layanan publik" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola layanan publik." />
         </div>
       </div>
@@ -103,33 +102,28 @@ export default async function AdminPublicServicesPage(
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Layanan publik
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            Disusun urut layanan yang paling lama belum diverifikasi. Ini bukan jadwal otomatis,
-            hanya urutan baca. Tanggal tua tetap tampil ke publik apa adanya.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" render={<Link href="/admin/layanan/kategori" />}>
-            Kelola kategori
-          </Button>
-          <Button variant="accent" render={<Link href="/admin/layanan/baru" />}>
-            <PlusIcon />
-            Tambah layanan
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Layanan publik"
+        description="Disusun urut layanan yang paling lama belum diverifikasi. Ini bukan jadwal otomatis, hanya urutan baca. Tanggal tua tetap tampil ke publik apa adanya."
+        actions={
+          <>
+            <Button variant="outline" render={<Link href="/admin/layanan/kategori" />}>
+              Kelola kategori
+            </Button>
+            <Button variant="accent" render={<Link href="/admin/layanan/baru" />}>
+              <PlusIcon />
+              Tambah layanan
+            </Button>
+          </>
+        }
+      />
 
-      <div className="mt-6">
-        <PublicServiceFilters categories={categories} />
+      <div className="mt-7">
+        <PublicServiceFilters published={published ?? ""} category={category ?? ""} categories={categories} />
       </div>
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-5 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             {published || category
               ? "Tidak ada layanan yang cocok dengan filter ini."
@@ -137,7 +131,7 @@ export default async function AdminPublicServicesPage(
           </p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

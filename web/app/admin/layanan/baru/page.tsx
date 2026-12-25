@@ -6,6 +6,7 @@ import { listAdminPublicServiceCategories } from "@/lib/api/admin";
 import { getProvinces } from "@/lib/api/regions";
 import { ApiError } from "@/lib/api/client";
 import type { PublicServiceCategory } from "@/lib/api/types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -32,10 +33,8 @@ export default async function NewPublicServicePage() {
   if (categories === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Tambah layanan publik
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Tambah layanan publik" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak menambah layanan publik." />
         </div>
       </div>
@@ -44,15 +43,13 @@ export default async function NewPublicServicePage() {
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Tambah layanan publik
-      </h1>
-      <p className="mt-2 text-fc-body text-fc-muted">
-        Tersimpan sebagai draft. Verifikasi dan terbitkan dari halaman ubah sesudah disimpan.
-      </p>
+      <PageHeader
+        title="Tambah layanan publik"
+        description="Tersimpan sebagai draft. Verifikasi dan terbitkan dari halaman ubah sesudah disimpan."
+      />
 
       {categories.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             Belum ada kategori layanan publik.{" "}
             <Link href="/admin/layanan/kategori" className="text-fc-primary underline">
@@ -62,7 +59,7 @@ export default async function NewPublicServicePage() {
           </p>
         </div>
       ) : (
-        <div className="mt-8">
+        <div className="mt-7">
           <PublicServiceForm mode="create" categories={categories} provinces={provinces} />
         </div>
       )}

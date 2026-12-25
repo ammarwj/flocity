@@ -13,6 +13,7 @@ import { listPendingInvitations } from "@/lib/api/invitations";
 import { formatTanggal } from "@/lib/utils";
 import { tintOrDefault } from "@/lib/tint-contrast";
 import type { EntityDashboard } from "@/lib/api/types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const metadata: Metadata = {
   title: "Entitas Saya",
@@ -34,20 +35,16 @@ export const metadata: Metadata = {
 export default function DashboardPage() {
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Entitas saya
-          </h1>
-          <p className="mt-2 max-w-[540px] text-fc-body text-fc-muted">
-            Pilih entitas untuk mengubah profil, lokasi, kontak, dan isinya.
-          </p>
-        </div>
-        <Button variant="accent" render={<Link href="/dashboard/entitas/baru" />}>
-          <PlusIcon />
-          Tambah entitas
-        </Button>
-      </div>
+      <PageHeader
+        title="Entitas saya"
+        description="Pilih entitas untuk mengubah profil, lokasi, kontak, dan isinya."
+        actions={
+          <Button variant="accent" render={<Link href="/dashboard/entitas/baru" />}>
+            <PlusIcon />
+            Tambah entitas
+          </Button>
+        }
+      />
 
       <Suspense fallback={null}>
         <EmailNotice />
@@ -109,7 +106,7 @@ async function PendingInvitations() {
   );
 }
 
-const GRID = "mt-8 grid gap-[18px] grid-cols-[repeat(auto-fill,minmax(300px,1fr))] max-[400px]:grid-cols-1";
+const GRID = "mt-7 grid gap-[18px] grid-cols-[repeat(auto-fill,minmax(300px,1fr))] max-[400px]:grid-cols-1";
 
 function EntityListFallback() {
   return (
@@ -126,7 +123,7 @@ async function EntityList() {
 
   if (entities.length === 0) {
     return (
-      <div className="mt-8 rounded-panel bg-fc-bg-hero px-10 py-12 max-[900px]:px-6 max-[900px]:py-8">
+      <div className="mt-7 rounded-panel bg-fc-bg-hero px-10 py-12 max-[900px]:px-6 max-[900px]:py-8">
         <h2 className="text-fc-h3-card font-semibold text-fc-ink">Belum ada entitas</h2>
         <p className="mt-2 max-w-[48ch] text-fc-body text-fc-ink-soft">
           Mulai dengan nama dan kategori. Profilnya tersimpan sebagai draf sampai Anda

@@ -69,7 +69,7 @@ export default async function AdminFooterLinksPage() {
     return (
       <div className="fc-page">
         <PageHeader title="Tautan footer" />
-        <div className="mt-8">
+        <div className="mt-7">
           <AccessDenied message="Anda belum diberi izin mengelola tautan footer. Minta super admin memberikan izin “Mengelola media sosial, kontak, dan tautan di footer situs” ke akun Anda." />
         </div>
       </div>
@@ -86,7 +86,7 @@ export default async function AdminFooterLinksPage() {
         actions={<FooterLinkFormDialog mode="create" />}
       />
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-3">
+      <div className="mt-7 grid gap-6 xl:grid-cols-3">
         {SECTIONS.map((section) => {
           const rows = result.filter((link) => section.match(link.type));
           return (

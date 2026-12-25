@@ -3,6 +3,7 @@ import { AccessDenied } from "@/components/admin/access-denied";
 import { PaymentSettingsForm } from "@/components/admin/payment-settings-form";
 import { getAdminPaymentSettings, type AdminPaymentSettings } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
+import { PageHeader } from "@/components/shell/page-header";
 
 /** Di balik login, tidak ada yang bisa di-prerender (lihat `app/admin/kategori/page.tsx`). */
 export const instant = false;
@@ -28,14 +29,12 @@ export default async function AdminPaymentSettingsPage() {
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Pengaturan pembayaran
-      </h1>
-      <p className="mt-2 max-w-[70ch] text-fc-body text-fc-muted">
-        Ke mana pembeli diarahkan sesudah menyelesaikan pembayaran di Midtrans.
-      </p>
+      <PageHeader
+        title="Pengaturan pembayaran"
+        description="Ke mana pembeli diarahkan sesudah menyelesaikan pembayaran di Midtrans."
+      />
 
-      <div className="mt-8 max-w-[760px]">
+      <div className="mt-7 max-w-[760px]">
         {result === "forbidden" ? (
           <AccessDenied message="Hanya super admin yang dapat mengubah pengaturan pembayaran." />
         ) : (

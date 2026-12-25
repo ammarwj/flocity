@@ -6,6 +6,7 @@ import { DeleteFaqButton } from "@/components/admin/delete-faq-button";
 import { listAdminFaqs } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { AdminFaq } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 /** Di balik login — tidak ada yang bisa di-prerender (lihat `app/admin/kategori/page.tsx`). */
 export const instant = false;
@@ -41,10 +42,8 @@ export default async function AdminFaqPage() {
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          FAQ
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="FAQ" />
+        <div className="mt-7">
           <AccessDenied message="Anda belum diberi izin mengelola FAQ. Minta super admin memberikan izin “Mengelola FAQ beranda” ke akun Anda." />
         </div>
       </div>
@@ -55,27 +54,20 @@ export default async function AdminFaqPage() {
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            FAQ
-          </h1>
-          <p className="mt-2 max-w-[70ch] text-fc-body text-fc-muted">
-            Pertanyaan yang tampil di bagian bawah beranda. {publishedCount} dari {result.length}{" "}
-            sedang tampil.
-          </p>
-        </div>
-        <FaqFormDialog mode="create" />
-      </div>
+      <PageHeader
+        title="FAQ"
+        description={`Pertanyaan yang tampil di bagian bawah beranda. ${publishedCount} dari ${result.length} sedang tampil.`}
+        actions={<FaqFormDialog mode="create" />}
+      />
 
       {result.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             Belum ada pertanyaan. Selama kosong, bagian FAQ tidak tampil di beranda.
           </p>
         </div>
       ) : (
-        <ol className="mt-8 overflow-hidden rounded-card bg-fc-surface shadow-fc-card">
+        <ol className="mt-7 overflow-hidden rounded-card bg-fc-surface shadow-fc-card">
           {result.map((faq) => (
             <li
               key={faq.ulid}

@@ -81,10 +81,8 @@ export default async function AdminUsersPage(
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Pengguna
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Pengguna" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat daftar pengguna." />
         </div>
       </div>
@@ -110,11 +108,11 @@ export default async function AdminUsersPage(
       />
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Tidak ada pengguna yang cocok.</p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-7 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

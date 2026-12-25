@@ -12,6 +12,7 @@ import { getEntity, getEntityLinks, getEntityLocation } from "@/lib/api/entities
 import { siteUrl } from "@/lib/site-url";
 import { formatTanggal } from "@/lib/utils";
 import type { EntityDashboard, EntityLinkAuthed, EntityLocationAuthed } from "@/lib/api/types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export async function generateMetadata(
   props: PageProps<"/dashboard/entitas/[ulid]">
@@ -69,29 +70,24 @@ async function EntityOverviewContent({
 
   return (
     <div className="fc-page">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            {entity.name}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {entity.category && (
-              <span className="text-fc-body text-fc-muted">{entity.category.name}</span>
-            )}
+      {/*
+        Gated PROAKTIF: tombol publikasi hanya dirender kalau
+        `can_publish` true: disembunyikan, bukan disable (skill
+        design-system, "kontrol yang hanya bisa menjawab 422/403
+        disembunyikan, bukan dikelabukan").
+      */}
+      <PageHeader
+        title={entity.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {entity.category?.name}
             <VerificationBadge status={entity.verification_status} />
-          </div>
-        </div>
-
-        {/*
-          Gated PROAKTIF: tombol publikasi hanya dirender kalau
-          `can_publish` true — disembunyikan, bukan disable (skill
-          design-system, "kontrol yang hanya bisa menjawab 422/403
-          disembunyikan, bukan dikelabukan").
-        */}
-        {entity.can_publish && (
-          <PublishToggle ulid={entity.id} isPublished={entity.is_published} />
-        )}
-      </header>
+          </span>
+        }
+        actions={
+          entity.can_publish && <PublishToggle ulid={entity.id} isPublished={entity.is_published} />
+        }
+      />
 
       {/*
         Dua kolom, bukan grid kartu seragam: kiri adalah pekerjaan

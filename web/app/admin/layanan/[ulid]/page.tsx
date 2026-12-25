@@ -9,6 +9,7 @@ import { getProvinces } from "@/lib/api/regions";
 import { ApiError } from "@/lib/api/client";
 import type { AdminPublicService } from "@/lib/api/admin-types";
 import type { PublicServiceCategory, Province } from "@/lib/api/types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -70,10 +71,8 @@ export default async function EditPublicServicePage(
   if (result.kind === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Ubah layanan publik
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Ubah layanan publik" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengubah layanan publik." />
         </div>
       </div>
@@ -84,23 +83,21 @@ export default async function EditPublicServicePage(
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            {service.name}
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">/{service.slug}</p>
-        </div>
-        {/*
-          `can_manage === false`: tombol Hapus DISEMBUNYIKAN, bukan
-          nonaktif — admin `publish`-only (lihat `PublicServiceForm`
-          `ReadOnlyPublicService`) tidak punya jalur yang berhasil di
-          sini, policy `destroy()` tetap `manage`-saja.
-        */}
-        {service.can_manage && <DeletePublicServiceButton ulid={service.ulid} name={service.name} />}
-      </div>
+      {/*
+        `can_manage === false`: tombol Hapus DISEMBUNYIKAN, bukan
+        nonaktif. Admin `publish`-only (lihat `PublicServiceForm`
+        `ReadOnlyPublicService`) tidak punya jalur yang berhasil di
+        sini, policy `destroy()` tetap `manage`-saja.
+      */}
+      <PageHeader
+        title={service.name}
+        description={`/${service.slug}`}
+        actions={
+          service.can_manage && <DeletePublicServiceButton ulid={service.ulid} name={service.name} />
+        }
+      />
 
-      <div className="mt-8">
+      <div className="mt-7">
         <PublicServicePublishActions
           ulid={service.ulid}
           isPublished={service.is_published}
@@ -111,7 +108,7 @@ export default async function EditPublicServicePage(
         />
       </div>
 
-      <div className="mt-8">
+      <div className="mt-7">
         <PublicServiceForm
           mode="edit"
           service={service}

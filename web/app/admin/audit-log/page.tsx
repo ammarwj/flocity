@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api/client";
 import { auditActionLabel, auditSubjectLabel } from "@/lib/audit-labels";
 import type { AdminCollection, AuditLogEntry } from "@/lib/api/admin-types";
 import { formatTanggalWaktu } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
 
 /**
  * `instant = false`: halaman ini membaca data per-permintaan di balik
@@ -65,10 +66,8 @@ export default async function AdminAuditLogPage(
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Audit log
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Audit log" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat audit log." />
         </div>
       </div>
@@ -79,13 +78,10 @@ export default async function AdminAuditLogPage(
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Audit log
-      </h1>
-      <p className="mt-2 text-fc-body text-fc-muted">
-        Riwayat tindakan penting di platform: verifikasi, perubahan role,
-        status entitas, dan izin.
-      </p>
+      <PageHeader
+        title="Audit log"
+        description="Riwayat tindakan penting di platform: verifikasi, perubahan role, status entitas, dan izin."
+      />
 
       {missingActorCount > 0 && (
         <p
@@ -97,11 +93,11 @@ export default async function AdminAuditLogPage(
       )}
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Belum ada aktivitas tercatat.</p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-7 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

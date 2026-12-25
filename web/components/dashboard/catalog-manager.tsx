@@ -380,7 +380,7 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
         <div className="max-w-[540px]">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Produk & layanan</h2>
           <p className="mt-1 text-fc-body-sm text-fc-muted">
@@ -390,7 +390,7 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
           </p>
         </div>
         {canWrite && items.length > 0 && (
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" onClick={openCreate} className="self-start md:shrink-0">
             <PlusIcon />
             Tambah item
           </Button>

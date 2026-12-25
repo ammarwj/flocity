@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
-import { ChevronRightIcon, SearchIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon, XIcon } from "lucide-react";
+import { FilterBar, FilterClear, FilterSearch, FilterSegments } from "@/components/shell/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { AccessDenied } from "@/components/admin/access-denied";
 import { RegionRenameDialog } from "@/components/admin/region-rename-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import {
   Table,
@@ -19,7 +17,6 @@ import {
 import { listAdminRegions } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { AdminRegion, AdminRegionCollection, RegionLevel } from "@/lib/api/admin-types";
-import { cn } from "@/lib/cn";
 
 /**
  * `instant = false`: halaman di balik login, alasan yang sama dengan
@@ -139,7 +136,7 @@ export default async function AdminRegionsPage(props: PageProps<"/admin/wilayah"
     return (
       <div className="fc-page">
         {header}
-        <div className="mt-8">
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola data wilayah." />
         </div>
       </div>
@@ -150,7 +147,7 @@ export default async function AdminRegionsPage(props: PageProps<"/admin/wilayah"
     return (
       <div className="fc-page">
         {header}
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">Wilayah induk dengan kode itu tidak ditemukan.</p>
           <Link
             href="/admin/wilayah"
@@ -174,52 +171,25 @@ export default async function AdminRegionsPage(props: PageProps<"/admin/wilayah"
     <div className="fc-page">
       {header}
 
-      <nav aria-label="Jenjang wilayah" className="mt-7 overflow-x-auto">
-        <ul className="inline-flex gap-1 rounded-pill bg-fc-surface p-1 shadow-fc-card">
-          {LEVELS.map((item) => {
-            const active = item.slug === level.slug;
-            return (
-              <li key={item.slug}>
-                <Link
-                  href={href({ level: item, filters })}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-11 items-center whitespace-nowrap rounded-pill px-5 text-fc-body-sm font-semibold transition-colors",
-                    active ? "bg-fc-primary text-white" : "text-fc-ink-soft hover:bg-fc-bg-hero"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        <Form action="/admin/wilayah" role="search" className="flex min-w-0 flex-1 basis-[22rem] gap-2.5">
-          <input type="hidden" name="jenjang" value={level.slug} />
-          {activeFilters.map((filter) => (
-            <input key={filter.key} type="hidden" name={filter.key} value={filters[filter.key]} />
-          ))}
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-fc-muted"
-            />
-            <Input
-              type="search"
-              name="q"
-              defaultValue={state.q}
-              placeholder={`Nama atau kode ${level.plural}`}
-              aria-label={`Cari ${level.plural} lewat nama atau kode`}
-              className="h-11 pl-10"
-            />
-          </div>
-          <Button type="submit" variant="outline">
-            Cari
-          </Button>
-        </Form>
+      <div className="mt-7">
+        <FilterBar>
+          <FilterSegments
+            label="Jenjang wilayah"
+            value={level.slug}
+            options={LEVELS.map((item) => ({ value: item.slug, label: item.label, href: href({ level: item, filters }) }))}
+          />
+          <FilterSearch
+            action="/admin/wilayah"
+            query={state.q ?? ""}
+            hidden={{
+              jenjang: level.slug,
+              ...Object.fromEntries(activeFilters.map((filter) => [filter.key, filters[filter.key]])),
+            }}
+            label={`Cari ${level.plural} lewat nama atau kode`}
+            placeholder={`Nama atau kode ${level.plural}`}
+          />
+          {state.q && <FilterClear href={href({ level, filters })}>Hapus pencarian</FilterClear>}
+        </FilterBar>
       </div>
 
       {activeFilters.length > 0 && (

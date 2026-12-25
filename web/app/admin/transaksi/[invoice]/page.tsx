@@ -11,6 +11,7 @@ import { auditActionLabel } from "@/lib/audit-labels";
 import { cn } from "@/lib/cn";
 import { fraudStatusLabel, paymentTypeLabel } from "@/lib/payment-labels";
 import { formatRupiah, formatTanggal, formatTanggalWaktu, formatTanggalWaktuRingkas } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
 
 /** Di balik login, tidak ada yang bisa di-prerender (lihat `app/admin/audit-log/page.tsx`). */
 export const instant = false;
@@ -46,10 +47,8 @@ export default async function AdminTransactionDetailPage(props: PageProps<"/admi
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Detail transaksi
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Detail transaksi" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat transaksi pembayaran." />
         </div>
       </div>
@@ -60,22 +59,19 @@ export default async function AdminTransactionDetailPage(props: PageProps<"/admi
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] break-all text-fc-ink max-[900px]:text-[22px] max-[900px]:tracking-[-0.4px]">
-            {invoice.number}
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            {invoice.entity?.name ?? "Entitas tidak ditemukan"}, paket {invoice.plan_name}{" "}
-            {invoice.billing_period === "yearly" ? "tahunan" : "bulanan"}
-          </p>
-        </div>
-        <Button variant="outline" render={<Link href="/admin/transaksi" />}>
-          Kembali ke Transaksi
-        </Button>
-      </div>
+      <PageHeader
+        title={invoice.number}
+        description={`${invoice.entity?.name ?? "Entitas tidak ditemukan"}, paket ${invoice.plan_name} ${
+          invoice.billing_period === "yearly" ? "tahunan" : "bulanan"
+        }`}
+        actions={
+          <Button variant="outline" render={<Link href="/admin/transaksi" />}>
+            Kembali ke Transaksi
+          </Button>
+        }
+      />
 
-      <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-labelledby="riwayat" className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
             <h2 id="riwayat" className="text-fc-h3-card font-semibold text-fc-ink">

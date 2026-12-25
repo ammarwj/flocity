@@ -46,7 +46,7 @@ export default async function AdminDiscountCodesPage(props: PageProps<"/admin/di
     return (
       <div className="fc-page">
         <PageHeader title="Kode diskon" description="Potongan harga yang bisa dipakai pemilik entitas saat membeli paket." />
-        <div className="mt-8">
+        <div className="mt-7">
           <AccessDenied message="Anda belum diberi izin mengelola kode diskon. Minta super admin memberikan izin “Membuat dan mengubah kode diskon” ke akun Anda." />
         </div>
       </div>
@@ -62,7 +62,7 @@ export default async function AdminDiscountCodesPage(props: PageProps<"/admin/di
       />
 
       {result.data.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             Belum ada kode diskon. Kode yang dibuat di sini bisa diketik pemilik entitas di halaman checkout.
           </p>

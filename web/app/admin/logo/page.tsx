@@ -35,7 +35,7 @@ export default async function AdminSiteBrandingPage() {
         description="Identitas Flocity di setiap halaman publik dan di tab browser. Gambar diubah ke WebP di server, maksimal 10MB per berkas."
       />
 
-      <div className="mt-8">
+      <div className="mt-7">
         {result === "forbidden" ? (
           <AccessDenied message="Hanya super admin yang dapat mengubah logo dan favicon." />
         ) : (

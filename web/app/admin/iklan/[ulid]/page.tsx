@@ -15,6 +15,7 @@ import type {
   AdminAdvertisementStats,
   AdminAdvertiser,
 } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -62,8 +63,8 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
   if (result.kind === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Ubah iklan</h1>
-        <div className="mt-8">
+        <PageHeader title="Ubah iklan" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengubah iklan." />
         </div>
       </div>
@@ -74,19 +75,17 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
 
   return (
     <div className="fc-page">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">{ad.title}</h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            {ad.advertiser?.name} · {PLACEMENT_LABEL[ad.placement]}
-          </p>
-        </div>
-        <Button variant="outline" render={<Link href="/admin/iklan" />}>
-          Kembali ke Iklan
-        </Button>
-      </div>
+      <PageHeader
+        title={ad.title}
+        description={[ad.advertiser?.name, PLACEMENT_LABEL[ad.placement]].filter(Boolean).join(", ")}
+        actions={
+          <Button variant="outline" render={<Link href="/admin/iklan" />}>
+            Kembali ke Iklan
+          </Button>
+        }
+      />
 
-      <div className="mt-8 flex flex-col gap-6">
+      <div className="mt-7 flex flex-col gap-6">
         <AdvertisementActions ad={ad} />
 
         {ad.can_manage ? (

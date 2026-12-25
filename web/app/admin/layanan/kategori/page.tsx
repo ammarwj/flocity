@@ -16,6 +16,7 @@ import { DeletePublicServiceCategoryButton } from "@/components/admin/delete-pub
 import { listAdminPublicServiceCategories } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import type { PublicServiceCategory } from "@/lib/api/types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -42,10 +43,8 @@ export default async function AdminPublicServiceCategoriesPage() {
   if (result === "forbidden") {
     return (
       <div className="fc-page">
-        <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-          Kategori layanan publik
-        </h1>
-        <div className="mt-8">
+        <PageHeader title="Kategori layanan publik" />
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak mengelola kategori layanan publik." />
         </div>
       </div>
@@ -62,26 +61,22 @@ export default async function AdminPublicServiceCategoriesPage() {
         Layanan publik
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-            Kategori layanan publik
-          </h1>
-          <p className="mt-2 text-fc-body text-fc-muted">
-            Kategori darurat ditandai di sini. Admin tidak menulisnya di kode mana pun.
-          </p>
-        </div>
-        <PublicServiceCategoryFormDialog mode="create" />
+      <div className="mt-3">
+        <PageHeader
+          title="Kategori layanan publik"
+          description="Kategori darurat ditandai di sini. Admin tidak menulisnya di kode mana pun."
+          actions={<PublicServiceCategoryFormDialog mode="create" />}
+        />
       </div>
 
       {result.length === 0 ? (
-        <div className="mt-8 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-7 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             Belum ada kategori layanan publik. Tambah kategori pertama.
           </p>
         </div>
       ) : (
-        <Table className="mt-8">
+        <Table className="mt-7">
           <TableHeader>
             <TableRow>
               <TableHead>Nama</TableHead>

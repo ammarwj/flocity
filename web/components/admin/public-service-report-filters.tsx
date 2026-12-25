@@ -1,51 +1,27 @@
-"use client";
+import { FilterBar, filterHref, FilterSegments } from "@/components/shell/filter-bar";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+const PATH = "/admin/laporan-layanan";
 
 /**
- * Filter status di `/admin/laporan-layanan` — pola sama dengan
- * `PublicServiceFilters`. Default "Menunggu" bukan "Semua status": itu
- * yang perlu dibaca admin paling dulu, sama alasan `/admin/layanan`
- * default urut layanan belum-diverifikasi paling atas.
+ * Filter status di `/admin/laporan-layanan`. Bawaannya "Menunggu", bukan
+ * "Semua": itu yang perlu dibaca admin paling dulu. Karena URL tanpa
+ * `status` berarti Menunggu, "Semua" butuh nilainya sendiri (`all`).
  */
-export function PublicServiceReportFilters() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const status = searchParams.get("status") ?? "pending";
+const STATUSES = [
+  { value: "pending", label: "Menunggu", param: undefined },
+  { value: "resolved", label: "Selesai", param: "resolved" },
+  { value: "rejected", label: "Ditolak", param: "rejected" },
+  { value: "all", label: "Semua", param: "all" },
+];
 
-  function navigate(nextStatus: string) {
-    const params = new URLSearchParams();
-    if (nextStatus) params.set("status", nextStatus);
-    router.push(`/admin/laporan-layanan${params.toString() ? `?${params}` : ""}`);
-  }
-
+export function PublicServiceReportFilters({ status }: { status: string }) {
   return (
-    <Select
-      value={status}
-      onValueChange={(v) => navigate(v ?? "")}
-      items={[
-        { value: "pending", label: "Menunggu" },
-        { value: "resolved", label: "Selesai" },
-        { value: "rejected", label: "Ditolak" },
-        { value: "", label: "Semua status" },
-      ]}
-    >
-      <SelectTrigger aria-label="Filter status laporan" className="w-full sm:w-56">
-        <SelectValue placeholder="Semua status" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="pending">Menunggu</SelectItem>
-        <SelectItem value="resolved">Selesai</SelectItem>
-        <SelectItem value="rejected">Ditolak</SelectItem>
-        <SelectItem value="">Semua status</SelectItem>
-      </SelectContent>
-    </Select>
+    <FilterBar>
+      <FilterSegments
+        label="Filter status laporan"
+        value={status}
+        options={STATUSES.map(({ value, label, param }) => ({ value, label, href: filterHref(PATH, { status: param }) }))}
+      />
+    </FilterBar>
   );
 }

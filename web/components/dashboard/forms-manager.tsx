@@ -111,10 +111,18 @@ export function FormsManager({ entity, forms }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-fc-body-sm text-fc-muted">
-        Formulir tampil di profil publik dan bisa diisi tanpa akun. Isian warga hanya terbaca oleh
-        pengelola yang berizin di entitas ini.
-      </p>
+      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
+        <p className="max-w-[70ch] text-fc-body-sm text-fc-muted">
+          Formulir tampil di profil publik dan bisa diisi tanpa akun. Isian warga hanya terbaca oleh
+          pengelola yang berizin di entitas ini.
+        </p>
+        {canCreate && (
+          <Button type="button" variant="outline" onClick={openCreate} className="self-start md:shrink-0">
+            <PlusIcon />
+            Buat formulir
+          </Button>
+        )}
+      </div>
 
       {!planHasForms && (
         <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
@@ -148,13 +156,6 @@ export function FormsManager({ entity, forms }: Props) {
             formulir.
           </p>
         </div>
-      )}
-
-      {canCreate && (
-        <Button type="button" variant="outline" onClick={openCreate} className="self-start">
-          <PlusIcon />
-          Buat formulir
-        </Button>
       )}
 
       {forms.length === 0 ? (

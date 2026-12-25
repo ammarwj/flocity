@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 import { NewEntityForm } from "@/components/dashboard/new-entity-form";
 import { getCategories } from "@/lib/api/categories";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const metadata: Metadata = {
   title: "Tambah entitas",
@@ -21,15 +22,14 @@ export default async function NewEntityPage() {
         Entitas saya
       </Link>
 
-      <h1 className="mt-3 text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">
-        Tambah entitas
-      </h1>
-      <p className="mt-2 max-w-[540px] text-fc-body text-fc-muted">
-        Usaha, sekolah, puskesmas, komunitas, atau kantor layanan. Tiga isian, lalu Anda bisa
-        melengkapinya kapan saja.
-      </p>
+      <div className="mt-3">
+        <PageHeader
+          title="Tambah entitas"
+          description="Usaha, sekolah, puskesmas, komunitas, atau kantor layanan. Tiga isian, lalu Anda bisa melengkapinya kapan saja."
+        />
+      </div>
 
-      <div className="mt-8">
+      <div className="mt-7">
         <NewEntityForm categories={categories} />
       </div>
     </div>

@@ -66,7 +66,7 @@ export default async function AdminTransactionsPage(props: PageProps<"/admin/tra
     return (
       <div className="fc-page">
         {header}
-        <div className="mt-8">
+        <div className="mt-7">
           <AccessDenied message="Anda tidak berhak melihat transaksi pembayaran." />
         </div>
       </div>
@@ -80,11 +80,11 @@ export default async function AdminTransactionsPage(props: PageProps<"/admin/tra
       {header}
 
       <div className="mt-7">
-        <TransactionFilters />
+        <TransactionFilters status={filters.status ?? ""} q={filters.q ?? ""} />
       </div>
 
       {result.data.length === 0 ? (
-        <div className="mt-6 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
+        <div className="mt-5 rounded-card border border-dashed border-fc-line bg-fc-surface p-10 text-center">
           <p className="text-fc-body text-fc-muted">
             {filtered
               ? "Tidak ada transaksi yang cocok. Periksa lagi order id atau transaction id-nya, atau pilih Semua status."
@@ -92,7 +92,7 @@ export default async function AdminTransactionsPage(props: PageProps<"/admin/tra
           </p>
         </div>
       ) : (
-        <div className="mt-6 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>

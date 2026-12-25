@@ -6,6 +6,7 @@ import { AdvertisementForm } from "@/components/admin/advertisement-form";
 import { listAdvertisers } from "@/lib/api/admin-ads";
 import { ApiError } from "@/lib/api/client";
 import type { AdminAdvertiser } from "@/lib/api/admin-types";
+import { PageHeader } from "@/components/shell/page-header";
 
 export const instant = false;
 
@@ -29,12 +30,12 @@ export default async function NewAdvertisementPage() {
 
   return (
     <div className="fc-page">
-      <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink max-[900px]:text-[28px]">Tambah iklan</h1>
-      <p className="mt-2 text-fc-body text-fc-muted">
-        Iklan baru berstatus draft. Unggah banner di halaman berikutnya, lalu tayangkan.
-      </p>
+      <PageHeader
+        title="Tambah iklan"
+        description="Iklan baru berstatus draft. Unggah banner di halaman berikutnya, lalu tayangkan."
+      />
 
-      <div className="mt-8">
+      <div className="mt-7">
         {advertisers === "forbidden" ? (
           <AccessDenied message="Anda tidak berhak menambah iklan." />
         ) : advertisers.length === 0 ? (

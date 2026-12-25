@@ -209,6 +209,8 @@ Route::get('/entities/{slug}/public', [DirectoryController::class, 'show']);
  * path, bukan lewat urutan pendaftaran: urutan yang benar tidak
  * terlihat salah saat seseorang memindahkan satu baris nanti.
  */
+Route::get('/sitemap/articles', [PublicArticleController::class, 'sitemap'])
+    ->middleware('throttle:public-articles');
 Route::get('/entities/{slug}/public/articles', [PublicArticleController::class, 'index'])
     ->middleware('throttle:public-articles');
 Route::get('/entities/{slug}/public/articles/{articleSlug}', [PublicArticleController::class, 'show'])

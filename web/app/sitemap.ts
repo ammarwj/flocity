@@ -26,16 +26,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   cacheTag("sitemap");
 
   const baseUrl = getWebBaseUrl();
-  const [entities, services] = await Promise.all([
+  const [entities, services, articles] = await Promise.all([
     getAllPublishedEntities(),
     getAllPublicServices(),
+    getAllPublicArticlesForSitemap(),
   ]);
-
-  // Artikel — Phase 4 Tahap 3. N+1 disengaja (satu entitas, satu endpoint
-  // artikel, nol endpoint gabungan — lihat docblock
-  // `getAllPublicArticlesForSitemap`); dijalankan SETELAH `entities`
-  // tersedia karena butuh daftar slug+kategori entitas yang sama.
-  const articles = await getAllPublicArticlesForSitemap(entities);
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "daily", priority: 1 },
@@ -66,8 +61,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${baseUrl}/${article.categorySlug}/${article.entitySlug}/artikel/${article.articleSlug}`,
-    lastModified: article.publishedAt,
+    url: `${baseUrl}/${article.category_slug}/${article.entity_slug}/artikel/${article.slug}`,
+    lastModified: article.published_at,
     changeFrequency: "monthly",
     priority: 0.5,
   }));

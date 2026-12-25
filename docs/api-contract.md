@@ -398,6 +398,7 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `POST …/articles/{articleUlid}/image` | `throttle:entity-upload` |
 | P | `GET /api/entities/{slug}/public/articles` | hanya `published`, berhalaman, `throttle:public-articles` |
 | P | `GET /api/entities/{slug}/public/articles/{articleSlug}` | **404** kalau `draft` |
+| P | `GET /api/sitemap/articles` | bagian URL + `published_at` artikel yang boleh dibaca anonim, untuk `sitemap.xml`; halaman per 100 entitas; nol judul/isi/pencarian (§0.0e); `throttle:public-articles` |
 
 > Route publik artikel bersarang di bawah **`/public`**, bukan `/entities/{slug}/articles`. Alasannya tercatat di `routes/api.php`: `GET /entities/{ulid}/articles` milik dashboard, dan Laravel akan mencocokkan bentuk itu lebih dulu. Dua bentuk yang terlihat mirip akan bertabrakan diam-diam.
 

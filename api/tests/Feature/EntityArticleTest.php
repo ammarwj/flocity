@@ -343,6 +343,50 @@ class EntityArticleTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    // --- Sitemap ---------------------------------------------------------------
+
+    public function test_sitemap_lists_exactly_the_articles_an_anonymous_visitor_can_open(): void
+    {
+        [, $big] = $this->ownerWithEntity(maxArticles: 5);
+        [, $small] = $this->ownerWithEntity(maxArticles: 1);
+        [, $hidden] = $this->ownerWithEntity(status: 'draft');
+
+        $live = fn (Entity $e, int $daysAgo) => $this->createArticleDirect($e, ['status' => 'published', 'published_at' => now()->subDays($daysAgo)]);
+        $all = [
+            [$big, $live($big, 1)], [$big, $live($big, 2)], [$big, $this->createArticleDirect($big)],
+            [$small, $live($small, 1)], [$small, $live($small, 2)],
+            [$hidden, $live($hidden, 1)],
+        ];
+
+        $response = $this->getJson('/api/sitemap/articles')->assertOk();
+        $listed = collect($response->json('data'))->map(fn ($row) => $row['entity_slug'].'/'.$row['slug'])->sort()->values()->all();
+
+        // Pembandingnya endpoint detail, bukan daftar yang diketik.
+        $openable = collect($all)
+            ->filter(fn ($pair) => $this->getJson("/api/entities/{$pair[0]->slug}/public/articles/{$pair[1]->slug}")->status() === 200)
+            ->map(fn ($pair) => $pair[0]->slug.'/'.$pair[1]->slug)->sort()->values()->all();
+
+        $this->assertCount(3, $openable, 'Dua dari paket besar, satu dari paket kecil; draft dan entitas draft tidak.');
+        $this->assertSame($openable, $listed);
+
+        foreach ($response->json('data') as $row) {
+            $this->assertSame(['category_slug', 'entity_slug', 'slug', 'published_at'], array_keys($row));
+        }
+    }
+
+    public function test_sitemap_pages_count_entities_so_requests_do_not_grow_one_per_entity(): void
+    {
+        [, $first] = $this->ownerWithEntity();
+        [, $second] = $this->ownerWithEntity();
+        $this->ownerWithEntity(); // tanpa artikel: tidak memakan halaman
+        foreach ([$first, $first, $second] as $entity) {
+            $this->createArticleDirect($entity, ['status' => 'published', 'published_at' => now()]);
+        }
+
+        $this->getJson('/api/sitemap/articles')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('meta.last_page', 1);
+        $this->getJson('/api/sitemap/articles?page=2')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     // --- Draft vs published, anonim -------------------------------------------
 
     public function test_draft_article_is_404_to_anonymous_but_published_is_200(): void

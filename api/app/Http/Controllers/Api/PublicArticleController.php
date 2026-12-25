@@ -9,9 +9,11 @@ use App\Models\Entity;
 use App\Models\EntityArticle;
 use App\Models\EntitySlug;
 use App\Support\PlanVisibleSlice;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 /**
  * Artikel — PUBLIK, tanpa token (Phase 4 Tahap 3,
@@ -29,6 +31,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 class PublicArticleController extends Controller
 {
+    public const SITEMAP_ENTITIES_PER_PAGE = 100;
+
     /**
      * Resolusi entitas publik dari slug, DENGAN fallback slug
      * arsip + redirect 301 — pola persis `DirectoryController::show()`
@@ -56,6 +60,57 @@ class PublicArticleController extends Controller
     }
 
     /**
+     * PENJAWAB TUNGGAL "artikel mana dari entitas ini yang boleh dibaca
+     * anonim": terbit, dan di dalam batas paket. Daftar, detail, dan
+     * sitemap memanggil ini, jadi sitemap tidak bisa memuat tautan yang
+     * detailnya 404.
+     */
+    private function visibleArticles(Entity $entity): Collection
+    {
+        return PlanVisibleSlice::take(
+            $entity->entityArticles()->published(),
+            $entity,
+            'articles_max',
+            ['published_at' => 'desc', 'id' => 'desc'],
+        );
+    }
+
+    /**
+     * GET /api/sitemap/articles — alamat artikel semua entitas untuk
+     * `web/app/sitemap.ts`. Halamannya dihitung per ENTITAS, bukan per
+     * artikel: satu permintaan per entitas melewati limiter begitu
+     * entitas publik lebih dari 60, dan itu menggagalkan `bun run build`.
+     *
+     * Bukan pencarian artikel (§0.0e): tidak ada `?q=`, filter, judul,
+     * maupun isi. Hanya bagian-bagian URL dan tanggal terbit.
+     */
+    public function sitemap(): JsonResponse
+    {
+        $entities = Entity::published()
+            ->whereHas('entityArticles', fn ($query) => $query->published())
+            ->with(['primaryCategory', 'subscription.plan'])
+            ->orderBy('id')
+            ->paginate(self::SITEMAP_ENTITIES_PER_PAGE);
+
+        $rows = $entities->getCollection()->flatMap(
+            fn (Entity $entity) => $this->visibleArticles($entity)->map(fn (EntityArticle $article) => [
+                'category_slug' => $entity->primaryCategory->slug,
+                'entity_slug' => $entity->slug,
+                'slug' => $article->slug,
+                'published_at' => $article->published_at,
+            ])
+        );
+
+        return response()->json([
+            'data' => $rows->values(),
+            'meta' => [
+                'current_page' => $entities->currentPage(),
+                'last_page' => $entities->lastPage(),
+            ],
+        ]);
+    }
+
+    /**
      * GET /api/entities/{slug}/public/articles — hanya `published`,
      * berhalaman. Dipotong `PlanVisibleSlice` (§0.2, featureKey
      * `articles_max`) SEBELUM dipaginasi — "downgrade menyembunyikan"
@@ -71,12 +126,7 @@ class PublicArticleController extends Controller
             return $entity;
         }
 
-        $visible = PlanVisibleSlice::take(
-            $entity->entityArticles()->published(),
-            $entity,
-            'articles_max',
-            ['published_at' => 'desc', 'id' => 'desc'],
-        );
+        $visible = $this->visibleArticles($entity);
 
         $perPage = 10;
         $page = max(1, (int) $request->integer('page', 1));
@@ -134,12 +184,7 @@ class PublicArticleController extends Controller
             return $entity;
         }
 
-        $visible = PlanVisibleSlice::take(
-            $entity->entityArticles()->published(),
-            $entity,
-            'articles_max',
-            ['published_at' => 'desc', 'id' => 'desc'],
-        );
+        $visible = $this->visibleArticles($entity);
 
         // `where('slug', …)` lewat database, bukan `firstWhere()` di
         // PHP: `entity_articles.slug` adalah `CITEXT`, jadi pencocokan

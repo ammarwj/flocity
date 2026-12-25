@@ -3,7 +3,6 @@ import { forwardedForHeader } from "@/lib/client-ip";
 import type {
   ApiCollection,
   ApiResource,
-  DirectoryEntity,
   PublicArticleDetail,
   PublicArticleSummary,
 } from "@/lib/api/types";
@@ -64,40 +63,32 @@ export async function getPublicArticle(
   return res.data;
 }
 
-/**
- * Seluruh artikel terbit, lintas SELURUH entitas terpublikasi, untuk
- * `app/sitemap.ts`. N+1 yang disengaja: tiap entitas punya endpoint
- * artikelnya sendiri, tidak ada endpoint gabungan (dan tidak boleh ada —
- * §0.0e, artikel TIDAK masuk pencarian/agregasi internal). Biaya ini
- * dicatat sebagai utang yang SAMA kelasnya dengan temuan `proxy.ts`
- * 2x panggilan per request di Phase 3 — dibiarkan sampai jumlah entitas
- * membuatnya terasa, bukan dioptimasi lebih dulu tanpa data.
- * `maxPagesPerEntity` membatasi biaya per entitas, sama alasan
- * `maxPages` di `getAllPublishedEntities()`.
- */
-export async function getAllPublicArticlesForSitemap(
-  entities: Pick<DirectoryEntity, "slug" | "category">[],
-  maxPagesPerEntity = 5
-): Promise<Array<{ categorySlug: string; entitySlug: string; articleSlug: string; publishedAt: string }>> {
-  const result: Array<{ categorySlug: string; entitySlug: string; articleSlug: string; publishedAt: string }> = [];
+interface SitemapArticle {
+  category_slug: string;
+  entity_slug: string;
+  slug: string;
+  published_at: string;
+}
 
-  for (const entity of entities) {
-    let page = 1;
-    for (;;) {
-      const batch = await getPublicArticles(entity.slug, page);
-      for (const article of batch.data) {
-        result.push({
-          categorySlug: entity.category.slug,
-          entitySlug: entity.slug,
-          articleSlug: article.slug,
-          publishedAt: article.published_at,
-        });
-      }
-      const lastPage = Math.min(batch.meta.last_page, maxPagesPerEntity);
-      if (page >= lastPage) break;
-      page += 1;
-    }
-  }
+/**
+ * GET /api/sitemap/articles — alamat semua artikel yang boleh dibaca
+ * anonim, untuk `app/sitemap.ts`. Satu permintaan per 100 entitas, BUKAN
+ * per entitas: bentuk lama melewati limiter `public-articles` (60/menit)
+ * begitu entitas publik lebih dari 60 dan menggagalkan `bun run build`.
+ */
+export async function getAllPublicArticlesForSitemap(): Promise<SitemapArticle[]> {
+  const result: SitemapArticle[] = [];
+  let page = 1;
+  let lastPage = 1;
+
+  do {
+    const batch = await apiGet<{ data: SitemapArticle[]; meta: { last_page: number } }>(
+      `/api/sitemap/articles?page=${page}`
+    );
+    result.push(...batch.data);
+    lastPage = batch.meta.last_page;
+    page += 1;
+  } while (page <= lastPage);
 
   return result;
 }

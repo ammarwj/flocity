@@ -308,6 +308,16 @@
   }
 }
 
+/* Selama dropdown atau dialog terbuka, Base UI mengunci gulir dengan memberi
+   <body> tinggi pasti 100dvh. Body kita kolom flex, jadi anaknya (bingkai
+   aplikasi, halaman publik) ikut menyusut setinggi layar dan elemen sticky
+   di dalamnya, termasuk sidebar, terdorong keluar layar. Sengaja di luar
+   @layer supaya menang atas utility `flex-1`. */
+html[data-base-ui-scroll-locked] > body > * {
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
 /* Wadah gulir yang berdiri di atas biru laut (menu sidebar). Thumb terang
    tembus pandang; versi biasa akan terlihat seperti tambalan di bingkai. */
 @utility scrollbar-deep {

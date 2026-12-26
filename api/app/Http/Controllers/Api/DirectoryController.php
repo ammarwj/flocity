@@ -89,7 +89,7 @@ class DirectoryController extends Controller
     {
         $entity = Entity::published()
             ->where('slug', $slug)
-            ->with(['primaryCategory', 'categories', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail'])
+            ->with(['primaryCategory', 'categories', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail', 'entityPromo.mediaFile'])
             ->first();
 
         if ($entity) {

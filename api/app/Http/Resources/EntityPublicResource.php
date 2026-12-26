@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Entity;
+use App\Models\MediaFile;
 use App\Services\EntityFormService;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
@@ -110,6 +111,7 @@ class EntityPublicResource extends JsonResource
             'cta' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'custom_cta')
                 ? $this->entityDetail?->custom_cta
                 : null),
+            'promo' => $this->whenLoaded('entityPromo', fn () => $this->publicPromo()),
             /*
              * Katalog produk & layanan (Phase 4 Tahap 2). Field BARU —
              * aman bagi web ter-deploy yang belum membacanya. Dipotong
@@ -162,12 +164,40 @@ class EntityPublicResource extends JsonResource
      */
     private function publicImage(string $collection): ?array
     {
-        $file = $this->entityMedia
+        return $this->imageOf($this->entityMedia
             ->where('collection', $collection)
             ->sortByDesc('id')
             ->first()
-            ?->mediaFile;
+            ?->mediaFile);
+    }
 
+    /**
+     * Banner promo: `null` kalau belum ada, di luar tanggalnya, atau paketnya
+     * tidak mencakup `promo_features` (isinya tetap tersimpan).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function publicPromo(): ?array
+    {
+        $promo = $this->entityPromo;
+
+        if ($promo?->phase() !== 'running' || ! FeatureResolver::enabled($this->resource, 'promo_features')) {
+            return null;
+        }
+
+        return [
+            'title' => $promo->title,
+            'url' => $promo->url,
+            'image' => $this->imageOf($promo->mediaFile),
+            'ends_on' => $promo->ends_on->toDateString(),
+        ];
+    }
+
+    /**
+     * @return array{url: string, width: int|null, height: int|null}|null
+     */
+    private function imageOf(?MediaFile $file): ?array
+    {
         if ($file === null) {
             return null;
         }

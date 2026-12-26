@@ -104,6 +104,12 @@ export type EntityLocationPublic = {
 export type ProfileLayout = "list" | "grid";
 
 /** GET /api/entities/{slug}/public — 404 kalau belum terpublikasi. */
+/** `ends_on` tanggal saja ("2026-12-31"), dan hari itu masih berlaku. */
+export type PublicPromo = { title: string; url: string | null; image: PublicImage | null; ends_on: string };
+
+/** Banner promo di dashboard; `phase` dijawab server. */
+export type EntityPromo = PublicPromo & { starts_on: string; phase: "scheduled" | "running" | "ended" };
+
 export type CustomCta = { label: string; url: string };
 
 export type PublicEntity = {
@@ -148,6 +154,8 @@ export type PublicEntity = {
   cover?: PublicImage | null;
   /** Tombol khusus; `null` juga kalau paket tidak mencakupnya. */
   cta?: CustomCta | null;
+  /** Banner promo; `null` di luar tanggalnya atau kalau paket tidak mencakupnya. */
+  promo?: PublicPromo | null;
   published_at: string;
 };
 
@@ -306,6 +314,9 @@ export type EntityDashboard = {
   custom_cta?: CustomCta | null;
   /** Izin DAN paket mencakup tombol khusus. */
   can_set_custom_cta?: boolean;
+  /** Banner promo tersimpan; ada walau sudah berakhir atau disembunyikan paket. */
+  promo?: EntityPromo | null;
+  can_set_promo?: boolean;
   created_at: string;
   updated_at: string;
 };

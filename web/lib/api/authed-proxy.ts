@@ -39,15 +39,19 @@ export async function forwardAuthed(
     );
   }
 
+  // `FormData` diteruskan apa adanya: `fetch` menulis boundary-nya sendiri.
+  const { body } = options;
+  const json = body !== undefined && !(body instanceof FormData);
+
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     cache: "no-store",
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
-      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(json ? { "Content-Type": "application/json" } : {}),
     },
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    ...(body !== undefined ? { body: json ? JSON.stringify(body) : (body as FormData) } : {}),
   });
 
   let payload: Record<string, unknown> = {};

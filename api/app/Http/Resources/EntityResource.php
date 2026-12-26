@@ -217,6 +217,12 @@ class EntityResource extends JsonResource
             'can_set_custom_cta' => $user->hasEntityPermission($this->resource, 'entity.profile.manage')
                 && FeatureResolver::enabled($this->resource, 'custom_cta'),
 
+            'promo' => $this->when(
+                $isMember && $this->relationLoaded('entityPromo'),
+                fn () => $this->entityPromo ? new EntityPromoResource($this->entityPromo) : null,
+            ),
+            'can_set_promo' => $user->hasEntityPermission($this->resource, 'entity.profile.manage')
+                && FeatureResolver::enabled($this->resource, 'promo_features'),
             // Tersimpan, termasuk yang sedang disembunyikan paket: hanya anggota.
             'extra_categories' => $this->when(
                 $isMember && $this->relationLoaded('categories'),

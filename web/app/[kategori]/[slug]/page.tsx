@@ -8,6 +8,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PromoBanner } from "@/components/entity/promo-banner";
 import { CatalogList } from "@/components/entity/catalog-list";
 import { ArticleList } from "@/components/entity/article-list";
 import { FormList } from "@/components/entity/form-list";
@@ -268,6 +269,12 @@ export default async function EntityProfilePage(
             </div>
           </div>
         </div>
+
+        {entity.promo && (
+          <div className="mx-auto max-w-[1280px] px-16 pb-12 max-[900px]:px-6 max-[900px]:pb-10">
+            <PromoBanner promo={entity.promo} />
+          </div>
+        )}
 
         {/*
           Dua kolom di desktop: konten di kiri, "Lokasi & kontak" menempel di

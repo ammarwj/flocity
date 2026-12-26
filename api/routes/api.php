@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
 use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
+use App\Http\Controllers\Api\EntityPromoController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
 use App\Http\Controllers\Api\FaqController;
@@ -358,6 +359,12 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::put('/cta', [EntityCustomCtaController::class, 'update'])
         ->middleware('throttle:entity-write');
     Route::delete('/cta', [EntityCustomCtaController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+
+    // Banner promo (fitur paket `promo_features`). POST karena multipart.
+    Route::post('/promo', [EntityPromoController::class, 'save'])
+        ->middleware('throttle:entity-upload');
+    Route::delete('/promo', [EntityPromoController::class, 'destroy'])
         ->middleware('throttle:entity-write');
 
     /*

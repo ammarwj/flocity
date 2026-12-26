@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Entity;
 
+use App\Http\Requests\Concerns\AddsUrlScheme;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -10,29 +11,16 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateCustomCtaRequest extends FormRequest
 {
+    use AddsUrlScheme;
+
     public function authorize(): bool
     {
         return true;
     }
 
-    /** "tokosaya.com/pesan" diterima: orang jarang mengetik `https://`. */
     protected function prepareForValidation(): void
     {
-        $url = $this->input('url');
-
-        if (! is_string($url)) {
-            return;
-        }
-
-        $url = trim($url);
-
-        // Tidak ada `:` sebelum `/` pertama berarti tidak ada skema. Skema lain
-        // (`javascript:`, `data:`) dibiarkan apa adanya supaya DITOLAK di bawah.
-        if ($url !== '' && preg_match('/^[^\/:?#]+\.[^\/:?#]+([\/?#]|$)/', $url) === 1) {
-            $url = 'https://'.$url;
-        }
-
-        $this->merge(['url' => $url]);
+        $this->addUrlScheme('url');
     }
 
     /**

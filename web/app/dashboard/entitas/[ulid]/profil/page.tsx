@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
 import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
 import { CustomCtaForm } from "@/components/dashboard/custom-cta-form";
+import { PromoForm } from "@/components/dashboard/promo-form";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
 
@@ -36,7 +37,7 @@ async function EntityProfileContent({
     <div className="fc-page">
       <PageHeader
         title="Profil"
-        description="Nama, kategori, deskripsi, logo, dan cover yang dilihat warga di profil publik."
+        description="Yang dilihat warga di bagian atas profil publik."
       />
       {/*
         Logo & cover di sini, bukan di Galeri: keduanya bagian kepala
@@ -69,6 +70,7 @@ async function EntityProfileContent({
           )}
         </section>
         {entity.can_edit && <CustomCtaForm entity={entity} />}
+        {entity.can_edit && <PromoForm entity={entity} />}
         </div>
 
         <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5 xl:sticky xl:top-6">

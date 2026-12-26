@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,7 +9,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
-import { GripVerticalIcon, PencilIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { GripVerticalIcon, ImagePlusIcon, PencilIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,11 +21,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
+import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
+import { formatRupiah } from "@/lib/utils";
 import type { DashboardGalleryItem, EntityDashboard, MediaItem } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_CAPTION_LENGTH = 500;
+/** Tampil SEBELUM memilih berkas, bukan sesudah ditolak. */
+const FILE_HINT = "JPG, PNG, WebP, atau GIF. Maksimal 10MB per foto.";
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+/** Paket termurah yang memuat lebih banyak foto, dari `GET /api/plans`. */
+export type GalleryUpgrade = { name: string; photos: number; priceMonthly: number };
 
 type ApiErrorPayload = {
   ok: false;
@@ -47,7 +57,13 @@ type ApiErrorPayload = {
  *
  * Cover dan logo pindah ke halaman Profil (`BrandMediaManager`).
  */
-export function GalleryManager({ entity }: { entity: EntityDashboard }) {
+export function GalleryManager({
+  entity,
+  upgrade,
+}: {
+  entity: EntityDashboard;
+  upgrade: GalleryUpgrade | null;
+}) {
   const router = useRouter();
   const [items, setItems] = useState<DashboardGalleryItem[]>(entity.gallery ?? []);
   // Sinkron ulang saat server mengirim galeri baru (sesudah router.refresh()).
@@ -57,6 +73,7 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
     setItems(entity.gallery ?? []);
   }
   const [pending, setPending] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [reorderPending, setReorderPending] = useState(false);
   const [captionTarget, setCaptionTarget] = useState<MediaItem | null>(null);
   const [captionValue, setCaptionValue] = useState("");
@@ -78,39 +95,75 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
 
   const shouldReduceMotion = useReducedMotion();
   const atLimit = limitHit || entity.gallery_used >= entity.gallery_limit;
+  const canUpload = entity.can_upload_photo && !atLimit;
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
+  /** `false` = berhenti: batas paket tercapai, jadi berkas berikutnya pasti ditolak. */
+  async function uploadOne(file: File): Promise<boolean> {
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      toast.error(`${file.name}: pakai JPG, PNG, WebP, atau GIF.`);
+      return true;
+    }
     if (file.size > MAX_UPLOAD_BYTES) {
-      toast.error("Ukuran berkas maksimal 10MB.");
-      return;
+      toast.error(`${file.name}: ukuran berkas maksimal 10MB.`);
+      return true;
     }
 
-    setPending(true);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("collection", "gallery");
 
-    const res = await fetch(`/api/entities/${entity.id}/media`, { method: "POST", body: formData });
-    const payload = (await res.json()) as { ok: true; data: MediaItem } | ApiErrorPayload;
-    setPending(false);
-
-    if (!payload.ok) {
-      // 403 + `feature` = batas PAKET (bukan izin) — pesan server sudah
-      // berbahasa pemilik warung ("Paket Anda mencakup N foto..."),
-      // dan `limitHit` menukar tombol jadi pesan + tautan ke /paket
-      // alih-alih membiarkan user menekan tombol yang sama lagi.
-      if (payload.feature) setLimitHit(true);
-      toast.error(payload.message ?? "Gagal mengunggah foto.");
-      return;
+    try {
+      const res = await fetch(`/api/entities/${entity.id}/media`, { method: "POST", body: formData });
+      const payload = (await res.json()) as { ok: true; data: MediaItem } | ApiErrorPayload;
+      if (!payload.ok) {
+        // 403 + `feature` = batas PAKET (bukan izin): pesan server sudah
+        // berbahasa pengguna, dan `limitHit` menukar tombol dengan ajakan
+        // paket alih-alih membiarkan tombol yang sama ditekan lagi.
+        if (payload.feature) setLimitHit(true);
+        toast.error(payload.message ?? "Gagal mengunggah foto.");
+        return !payload.feature;
+      }
+      setItems((prev) => [...prev, payload.data]);
+      toast.success("Foto ditambahkan");
+    } catch {
+      toast.error(`${file.name} gagal diunggah. Periksa internet Anda, lalu coba lagi.`);
     }
+    return true;
+  }
 
-    setItems((prev) => [...prev, payload.data]);
-    toast.success("Foto ditambahkan");
+  // Satu per satu: urutan tampil mengikuti urutan berkas yang dipilih.
+  async function uploadAll(files: File[]) {
+    if (files.length === 0 || pending) return;
+    setPending(true);
+    for (const file of files) {
+      if (!(await uploadOne(file))) break;
+    }
+    setPending(false);
     router.refresh();
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    void uploadAll(files);
+  }
+
+  // Hanya berkas dari perangkat; menyeret kartu foto milik dnd-kit.
+  function handleDragOver(event: DragEvent) {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (canUpload) setDragOver(true);
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(false);
+  }
+
+  function handleDrop(event: DragEvent) {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    setDragOver(false);
+    if (canUpload) void uploadAll(Array.from(event.dataTransfer.files));
   }
 
   async function handleDelete() {
@@ -194,64 +247,63 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
     setCaptionTarget(null);
   }
 
+  // Di atas foto hanya saat penuh; selain itu unggah yang terlihat dulu.
+  const upgradeNote = (upgrade || atLimit) && (
+    <div className="flex flex-col gap-3 rounded-float bg-fc-bg-hero px-5 py-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p className="text-fc-body font-semibold text-fc-ink">
+          {atLimit && entity.gallery_limit > 0 ? "Galeri Anda sudah penuh" : "Butuh lebih banyak foto?"}
+        </p>
+        <p className="mt-0.5 text-fc-body-sm text-fc-ink-soft">
+          {upgrade
+            ? `Paket ${upgrade.name} memuat sampai ${upgrade.photos} foto, ${formatRupiah(upgrade.priceMonthly)} per bulan.`
+            : "Hapus satu foto untuk menambah yang baru."}
+        </p>
+      </div>
+      {upgrade && (
+        <Button
+          variant="outline"
+          className="self-start md:self-auto"
+          render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}
+        >
+          Tingkatkan paket
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-6">
-        {/*
-          Batas 10MB ditampilkan SEBELUM user memilih berkas (CLAUDE.md:
-          "Tampilkan batasnya sebelum user memilih berkas, bukan sesudah ia
-          ditolak"), bukan di pesan error setelah ditolak.
-        */}
-        <p className="text-fc-body-sm text-fc-muted">
-          Format JPG, PNG, WebP, atau GIF. Maksimal 10MB per berkas, dikonversi otomatis ke WebP.
-          Seret kartu foto untuk mengubah urutan tampil di profil publik.
-        </p>
+      <div
+        className="flex flex-col gap-6"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {canUpload && (
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept={ACCEPTED_TYPES.join(",")}
+            onChange={handleFileChange}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Pilih foto galeri"
+          />
+        )}
 
-        <div className="flex items-center gap-3">
-          <p className="text-fc-body text-fc-ink-soft">
-            <span className="tabular-nums font-medium text-fc-ink">{entity.gallery_used}</span> dari{" "}
-            <span className="tabular-nums">{entity.gallery_limit}</span> foto terpakai
-          </p>
-        </div>
-
-        {/*
-          "Batas tercapai" ditampilkan sebagai PESAN, bukan tombol yang
-          disembunyikan diam-diam (CLAUDE.md "BUKAN sembunyikan tombol
-          diam-diam, beda dari 'tidak tersedia di paket ini'") — pemilik
-          warung perlu tahu KENAPA tidak bisa menambah, bukan menduga
-          tombolnya hilang karena bug.
-        */}
-        {atLimit ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
-            <p className="text-fc-body-sm text-fc-danger-cta">
-              Batas galeri paket Anda sudah tercapai. Hapus satu foto atau tingkatkan paket untuk
-              menambah lebih banyak.
-            </p>
-            <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-              Tingkatkan paket
-            </Button>
-          </div>
-        ) : entity.can_upload_photo ? (
-          <div>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={handleFileChange}
-              className="sr-only"
-              id="gallery-upload"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={() => inputRef.current?.click()}
-            >
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <GalleryUsage used={entity.gallery_used} limit={entity.gallery_limit} planName={entity.plan?.name} />
+          {canUpload && items.length > 0 && (
+            <Button type="button" className="self-start" disabled={pending} onClick={() => inputRef.current?.click()}>
               <UploadIcon />
               {pending ? "Mengunggah..." : "Tambah foto"}
             </Button>
-          </div>
-        ) : null}
+          )}
+        </div>
+
+        {atLimit && upgradeNote}
 
         {items.some((item) => item.is_public === false) && (
           <p className="rounded-float bg-fc-bg-hero px-4 py-3 text-fc-body-sm text-fc-ink-soft">
@@ -261,9 +313,27 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
         )}
 
         {items.length === 0 ? (
-          <p className="text-fc-body text-fc-muted">
-            Belum ada foto. Foto pertama tampil paling besar di profil publik.
-          </p>
+          canUpload ? (
+            <div
+              className={cn(
+                "flex flex-col items-center rounded-card border-2 border-dashed px-6 py-12 text-center transition-colors",
+                dragOver ? "border-fc-primary bg-fc-bg-hero" : "border-fc-step bg-fc-bg"
+              )}
+            >
+              <span className="grid size-12 place-items-center rounded-icon bg-fc-tint-default text-fc-primary" aria-hidden>
+                <ImagePlusIcon className="size-6" />
+              </span>
+              <p className="mt-4 text-fc-h3-card font-semibold text-fc-ink">Tambahkan foto pertama</p>
+              <p className="mt-1 text-fc-body text-fc-ink-soft">Seret foto ke sini, atau pilih dari perangkat Anda.</p>
+              <Button type="button" className="mt-5" disabled={pending} onClick={() => inputRef.current?.click()}>
+                <UploadIcon />
+                {pending ? "Mengunggah..." : "Pilih foto"}
+              </Button>
+              <p className="mt-4 text-fc-body-sm text-fc-muted">{FILE_HINT}</p>
+            </div>
+          ) : (
+            entity.gallery_limit > 0 && <p className="text-fc-body text-fc-muted">Belum ada foto.</p>
+          )
         ) : (
           <DragDropProvider
             onDragEnd={(event) => {
@@ -276,8 +346,10 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
             }}
           >
             <div
-              className="grid gap-4"
-              style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
+              className={cn(
+                "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 rounded-float",
+                dragOver && "outline-2 outline-offset-8 outline-dashed outline-fc-primary"
+              )}
             >
               {items.map((item, index) => (
                 <GalleryCard
@@ -291,8 +363,14 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
                 />
               ))}
             </div>
+            <p className="text-fc-body-sm text-fc-muted">
+              {items.length > 1 && "Seret kartu untuk mengubah urutan. "}
+              {canUpload && FILE_HINT}
+            </p>
           </DragDropProvider>
         )}
+
+        {!atLimit && upgradeNote}
       </div>
 
       <Dialog open={captionTarget !== null} onOpenChange={(open) => !open && setCaptionTarget(null)}>
@@ -336,6 +414,30 @@ export function GalleryManager({ entity }: { entity: EntityDashboard }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function GalleryUsage({ used, limit, planName }: { used: number; limit: number; planName?: string }) {
+  if (limit === 0) {
+    return (
+      <p className="text-fc-body text-fc-ink-soft">
+        Galeri foto belum tersedia di paket{planName ? ` ${planName}` : ""} Anda.
+      </p>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-[320px]">
+      <p className="text-fc-body text-fc-ink-soft">
+        <span className="font-semibold text-fc-ink tabular-nums">
+          {used} dari {limit}
+        </span>{" "}
+        foto terpakai{planName && ` di paket ${planName}`}
+      </p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-pill bg-fc-tint-default" aria-hidden>
+        <div className="h-full rounded-pill bg-fc-primary" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+      </div>
     </div>
   );
 }
@@ -389,7 +491,7 @@ function GalleryCard({
           ref={handleRef as never}
           type="button"
           aria-label="Seret untuk mengurutkan foto ini"
-          className="absolute left-2 top-2 flex size-9 items-center justify-center rounded-pill bg-fc-surface/90 text-fc-ink-soft shadow-fc-card focus-visible:outline-2 focus-visible:outline-fc-primary"
+          className="absolute left-2 top-2 flex size-11 items-center justify-center rounded-pill bg-fc-surface/90 text-fc-ink-soft shadow-fc-card focus-visible:outline-2 focus-visible:outline-fc-primary"
         >
           <GripVerticalIcon className="size-4" />
         </button>
@@ -400,7 +502,7 @@ function GalleryCard({
             variant="outline"
             size="icon"
             aria-label="Ubah keterangan foto ini"
-            className="size-9 bg-fc-surface/90"
+            className="bg-fc-surface/90"
             onClick={onEditCaption}
           >
             <PencilIcon className="size-4" />
@@ -410,7 +512,6 @@ function GalleryCard({
             variant="danger"
             size="icon"
             aria-label="Hapus foto ini"
-            className="size-9"
             onClick={onDelete}
           >
             <Trash2Icon className="size-4" />
@@ -418,6 +519,9 @@ function GalleryCard({
         </div>
       </div>
 
+      {index === 0 && item.is_public !== false && (
+        <Badge className="absolute top-32 left-2">Tampil paling besar</Badge>
+      )}
       {item.is_public === false && (
         <p className="px-3 pt-2 text-fc-body-sm font-semibold text-fc-ink-soft">Tidak tampil di profil</p>
       )}

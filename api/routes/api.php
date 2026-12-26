@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\EntityAnalyticsController;
 use App\Http\Controllers\Api\EntityArticleController;
 use App\Http\Controllers\Api\EntityCatalogController;
 use App\Http\Controllers\Api\EntityController;
+use App\Http\Controllers\Api\EntityCustomCtaController;
 use App\Http\Controllers\Api\EntityFormController;
 use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
@@ -352,6 +353,12 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
         ->middleware('throttle:entity-write');
     Route::post('/catalog/{itemUlid}/image', [EntityCatalogController::class, 'image'])
         ->middleware('throttle:entity-upload');
+
+    // Tombol khusus di kepala profil (fitur paket `custom_cta`).
+    Route::put('/cta', [EntityCustomCtaController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/cta', [EntityCustomCtaController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
 
     /*
      * Phase 4 Tahap 3 — artikel & publikasi (docs/phase4-progress.md).

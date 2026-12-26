@@ -102,6 +102,8 @@ export type EntityLocationPublic = {
 export type ProfileLayout = "list" | "grid";
 
 /** GET /api/entities/{slug}/public — 404 kalau belum terpublikasi. */
+export type CustomCta = { label: string; url: string };
+
 export type PublicEntity = {
   id: string;
   name: string;
@@ -140,6 +142,8 @@ export type PublicEntity = {
   gallery?: PublicGalleryItem[];
   logo?: PublicImage | null;
   cover?: PublicImage | null;
+  /** Tombol khusus; `null` juga kalau paket tidak mencakupnya. */
+  cta?: CustomCta | null;
   published_at: string;
 };
 
@@ -290,6 +294,10 @@ export type EntityDashboard = {
   gallery?: DashboardGalleryItem[];
   can_manage_media?: boolean;
   can_upload_cover?: boolean;
+  /** Tombol khusus tersimpan; ada walau paket sedang menyembunyikannya. */
+  custom_cta?: CustomCta | null;
+  /** Izin DAN paket mencakup tombol khusus. */
+  can_set_custom_cta?: boolean;
   created_at: string;
   updated_at: string;
 };

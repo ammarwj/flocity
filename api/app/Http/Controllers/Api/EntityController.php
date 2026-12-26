@@ -109,7 +109,7 @@ class EntityController extends Controller
 
         // `entityMedia.mediaFile`: galeri/logo/cover tersimpan untuk anggota
         // (lihat `EntityResource`). Hanya di `show` — bukan di daftar.
-        return new EntityResource($entity->load(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile']));
+        return new EntityResource($entity->load(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile', 'entityDetail']));
     }
 
     /**

@@ -208,6 +208,13 @@ class EntityResource extends JsonResource
             // `EntityMediaController::store()`.
             'can_upload_cover' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
                 && FeatureResolver::enabled($this->resource, 'custom_cover'),
+            // Isi tersimpan, termasuk yang sedang disembunyikan paket: hanya anggota.
+            'custom_cta' => $this->when(
+                $isMember && $this->relationLoaded('entityDetail'),
+                fn () => $this->entityDetail?->custom_cta,
+            ),
+            'can_set_custom_cta' => $user->hasEntityPermission($this->resource, 'entity.profile.manage')
+                && FeatureResolver::enabled($this->resource, 'custom_cta'),
 
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

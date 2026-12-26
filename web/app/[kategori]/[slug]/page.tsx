@@ -197,6 +197,17 @@ export default async function EntityProfilePage(
                     {entity.short_description}
                   </p>
                 )}
+                {/* Ponsel: tombol khusus di sini, bukan di `ContactDock` yang
+                    sudah berisi sampai tiga tombol. */}
+                {entity.cta && (
+                  <Button
+                    size="lg"
+                    className="mt-5 w-full min-[900px]:hidden"
+                    render={<a href={entity.cta.url} target="_blank" rel="noopener noreferrer nofollow ugc" />}
+                  >
+                    {entity.cta.label}
+                  </Button>
+                )}
               </div>
 
               {/*
@@ -204,12 +215,17 @@ export default async function EntityProfilePage(
                 yang menempel di bawah layar — dua baris tombol identik dalam
                 satu layar ponsel hanya memakan tempat.
               */}
-              {(actions.length > 0 || websiteHref) && (
+              {(actions.length > 0 || websiteHref || entity.cta) && (
                 <div className="flex flex-wrap gap-2.5 max-[900px]:hidden">
+                  {entity.cta && (
+                    <Button render={<a href={entity.cta.url} target="_blank" rel="noopener noreferrer nofollow ugc" />}>
+                      {entity.cta.label}
+                    </Button>
+                  )}
                   {actions.map((action, index) => (
                     <Button
                       key={action.label}
-                      variant={index === 0 ? "default" : "outline"}
+                      variant={index === 0 && !entity.cta ? "default" : "outline"}
                       render={
                         <a
                           href={action.href}

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
 import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
+import { CustomCtaForm } from "@/components/dashboard/custom-cta-form";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
 
@@ -48,6 +49,7 @@ async function EntityProfileContent({
         ditumpuk dalam kolom 760px dan separuh kanan layar kosong.
       */}
       <div className="mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+        <div className="flex flex-col gap-5">
         <section
           aria-labelledby="profile-info-heading"
           className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5"
@@ -66,6 +68,8 @@ async function EntityProfileContent({
             </p>
           )}
         </section>
+        {entity.can_edit && <CustomCtaForm entity={entity} />}
+        </div>
 
         <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5 xl:sticky xl:top-6">
           <BrandMediaManager entity={entity} />

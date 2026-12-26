@@ -101,6 +101,11 @@ class EntityPublicResource extends JsonResource
             'cover' => $this->whenLoaded('entityMedia', fn () => FeatureResolver::enabled($this->resource, 'custom_cover')
                 ? $this->publicImage('cover')
                 : null),
+            // Tombol khusus: `null` kalau belum diisi ATAU paketnya tidak mencakup
+            // `custom_cta` (isinya tetap tersimpan, sama seperti cover).
+            'cta' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'custom_cta')
+                ? $this->entityDetail?->custom_cta
+                : null),
             /*
              * Katalog produk & layanan (Phase 4 Tahap 2). Field BARU —
              * aman bagi web ter-deploy yang belum membacanya. Dipotong

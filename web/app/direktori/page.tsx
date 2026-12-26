@@ -135,7 +135,7 @@ async function Results({
       </p>
       <GrowingGrid>
         {result.data.map((entity) => (
-          <EntityCard key={entity.id} entity={entity} />
+          <EntityCard key={entity.id} entity={entity} activeCategory={category} />
         ))}
       </GrowingGrid>
       <LoadMore

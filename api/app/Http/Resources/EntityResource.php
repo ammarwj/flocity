@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Entity;
 use App\Models\User;
+use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
 use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
@@ -216,9 +217,31 @@ class EntityResource extends JsonResource
             'can_set_custom_cta' => $user->hasEntityPermission($this->resource, 'entity.profile.manage')
                 && FeatureResolver::enabled($this->resource, 'custom_cta'),
 
+            // Tersimpan, termasuk yang sedang disembunyikan paket: hanya anggota.
+            'extra_categories' => $this->when(
+                $isMember && $this->relationLoaded('categories'),
+                fn () => $this->extraCategories(),
+            ),
+            'extra_categories_limit' => $isMember ? ExtraCategories::allowance($entity) : 0,
+
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * @return list<array{slug: string, name: string, is_public: bool}>
+     */
+    private function extraCategories(): array
+    {
+        $publicIds = ExtraCategories::visible($this->resource)->pluck('id')->all();
+
+        return ExtraCategories::stored($this->resource)
+            ->map(fn ($category) => [
+                'slug' => $category->slug,
+                'name' => $category->name,
+                'is_public' => in_array($category->id, $publicIds, true),
+            ])->all();
     }
 
     /**

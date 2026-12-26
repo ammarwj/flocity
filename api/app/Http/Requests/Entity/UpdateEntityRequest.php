@@ -31,6 +31,8 @@ class UpdateEntityRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             'category' => ['sometimes', 'string', Rule::exists('categories', 'slug')->where('is_active', true)],
+            'extra_categories' => ['sometimes', 'array', 'max:50'],
+            'extra_categories.*' => ['string', 'distinct', Rule::exists('categories', 'slug')->where('is_active', true)],
             'short_description' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
@@ -43,6 +45,7 @@ class UpdateEntityRequest extends FormRequest
         return [
             'name.string' => 'Nama entitas tidak valid.',
             'category.exists' => 'Kategori tidak dikenal atau sudah tidak aktif.',
+            'extra_categories.*.exists' => 'Kategori tidak dikenal atau sudah tidak aktif.',
             'short_description.max' => 'Deskripsi singkat maksimal 500 karakter.',
         ];
     }

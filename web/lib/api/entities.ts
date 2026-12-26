@@ -45,7 +45,13 @@ export async function createEntity(input: {
 
 export async function updateEntity(
   ulidOrSlug: string,
-  input: { name?: string; category?: string; short_description?: string | null }
+  input: {
+    name?: string;
+    category?: string;
+    /** Mengganti seluruh kategori tambahan. */
+    extra_categories?: string[];
+    short_description?: string | null;
+  }
 ): Promise<EntityDashboard> {
   const res = await apiFetchAuthed<ApiResource<EntityDashboard>>(`/api/entities/${ulidOrSlug}`, {
     method: "PUT",

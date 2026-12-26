@@ -75,6 +75,8 @@ export type DirectoryEntity = {
   name: string;
   slug: string;
   category: CategorySummary;
+  /** Kategori tambahan yang dicakup paket. Opsional: API lama belum mengirimnya. */
+  extra_categories?: { slug: string; name: string }[];
   short_description: string | null;
   is_published: boolean;
   verification_status: VerificationStatus;
@@ -109,6 +111,8 @@ export type PublicEntity = {
   name: string;
   slug: string;
   category: CategorySummary;
+  /** Kategori tambahan yang dicakup paket. Opsional: API lama belum mengirimnya. */
+  extra_categories?: { slug: string; name: string }[];
   short_description: string | null;
   is_published: boolean;
   verification_status: VerificationStatus;
@@ -294,6 +298,10 @@ export type EntityDashboard = {
   gallery?: DashboardGalleryItem[];
   can_manage_media?: boolean;
   can_upload_cover?: boolean;
+  /** Kategori tambahan tersimpan; `is_public` dijawab server menurut paket. */
+  extra_categories?: { slug: string; name: string; is_public: boolean }[];
+  /** Jatah kategori tambahan, di luar kategori utama. */
+  extra_categories_limit?: number;
   /** Tombol khusus tersimpan; ada walau paket sedang menyembunyikannya. */
   custom_cta?: CustomCta | null;
   /** Izin DAN paket mencakup tombol khusus. */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\FeatureLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Entity\StoreEntityRequest;
 use App\Http\Requests\Entity\UpdateEntityRequest;
@@ -12,6 +13,7 @@ use App\Models\Entity;
 use App\Models\EntityMember;
 use App\Models\EntityRole;
 use App\Services\EntitySlugService;
+use App\Support\ExtraCategories;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,7 +111,7 @@ class EntityController extends Controller
 
         // `entityMedia.mediaFile`: galeri/logo/cover tersimpan untuk anggota
         // (lihat `EntityResource`). Hanya di `show` — bukan di daftar.
-        return new EntityResource($entity->load(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile', 'entityDetail']));
+        return new EntityResource($entity->load(['primaryCategory', 'categories', 'entityVerification', 'entityMedia.mediaFile', 'entityDetail']));
     }
 
     /**
@@ -146,6 +148,21 @@ class EntityController extends Controller
             }
 
             $entity->save();
+
+            if ($request->has('extra_categories') && ! ExtraCategories::replace($entity, $request->input('extra_categories'))) {
+                $limit = ExtraCategories::allowance($entity) + 1;
+
+                throw new FeatureLimitException(
+                    $limit > 1
+                        ? "Paket Anda mencakup {$limit} kategori, termasuk kategori utama."
+                        : 'Paket Anda hanya mencakup satu kategori. Tingkatkan paket untuk menambah.',
+                    ExtraCategories::FEATURE,
+                    $limit,
+                );
+            }
+
+            // Kategori utama yang baru tidak boleh tercatat dua kali.
+            $entity->categories()->detach($entity->primary_category_id);
         });
 
         return new EntityResource($entity->fresh(['primaryCategory', 'entityVerification']));

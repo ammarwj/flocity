@@ -19,10 +19,16 @@ export async function updateProfileAction(
   const category = String(formData.get("category") ?? "");
   const shortDescription = String(formData.get("short_description") ?? "").trim();
 
+  // Penanda dari formulir: pilihan kosong tidak mengirim satu nilai pun.
+  const extraCategories = formData.has("has_extra_categories")
+    ? formData.getAll("extra_categories").map(String)
+    : undefined;
+
   try {
     await updateEntity(ulid, {
       name,
       category,
+      extra_categories: extraCategories,
       short_description: shortDescription || null,
     });
     revalidatePath(`/dashboard/entitas/${ulid}`);

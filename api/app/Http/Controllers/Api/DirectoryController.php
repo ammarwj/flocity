@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\EntityPublicResource;
 use App\Models\Entity;
 use App\Models\EntitySlug;
+use App\Support\ExtraCategories;
 use App\Support\QueryParam;
 use Illuminate\Http\Request;
 
@@ -41,16 +42,14 @@ class DirectoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Entity::published()->with(['primaryCategory', 'entityVerification', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile']);
+        $query = Entity::published()->with(['primaryCategory', 'categories', 'entityVerification', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile']);
 
         if ($q = QueryParam::string($request, 'q')) {
             $query->matching($q);
         }
 
         if ($category = QueryParam::string($request, 'category')) {
-            $query->whereHas('primaryCategory', function ($q) use ($category): void {
-                $q->where('slug', $category);
-            });
+            ExtraCategories::scopeInCategory($query, $category);
         }
 
         $province = QueryParam::string($request, 'province');
@@ -90,7 +89,7 @@ class DirectoryController extends Controller
     {
         $entity = Entity::published()
             ->where('slug', $slug)
-            ->with(['primaryCategory', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail'])
+            ->with(['primaryCategory', 'categories', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail'])
             ->first();
 
         if ($entity) {

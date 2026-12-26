@@ -129,6 +129,7 @@ export default async function EntityProfilePage(
       : undefined,
   };
 
+  const extraCategories = entity.extra_categories ?? [];
   const gallery = entity.gallery ?? [];
   const articles = articlesPreview.data.slice(0, ARTICLE_PREVIEW_COUNT);
   const hasMainContent =
@@ -195,6 +196,20 @@ export default async function EntityProfilePage(
                 {entity.short_description && (
                   <p className="mt-3 max-w-[600px] text-fc-lead text-fc-ink-soft">
                     {entity.short_description}
+                  </p>
+                )}
+                {extraCategories.length > 0 && (
+                  <p className="mt-2 flex flex-wrap items-center gap-x-4 text-fc-body-sm text-fc-muted">
+                    Juga di
+                    {extraCategories.map((category) => (
+                      <Link
+                        key={category.slug}
+                        href={`/direktori?category=${category.slug}`}
+                        className="inline-flex min-h-11 items-center font-medium text-fc-primary hover:underline"
+                      >
+                        {category.name}
+                      </Link>
+                    ))}
                   </p>
                 )}
                 {/* Ponsel: tombol khusus di sini, bukan di `ContactDock` yang

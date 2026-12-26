@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Entity;
 use App\Services\EntityFormService;
+use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
 use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
@@ -40,6 +41,9 @@ class EntityPublicResource extends JsonResource
                 'name' => $this->primaryCategory?->name,
                 'tint' => $this->primaryCategory?->tint,
             ]),
+            // Kategori tambahan yang dicakup paket; `category` tetap yang utama.
+            'extra_categories' => $this->whenLoaded('categories', fn () => ExtraCategories::visible($this->resource)
+                ->map(fn ($category) => ['slug' => $category->slug, 'name' => $category->name])),
             'short_description' => $this->short_description,
             'is_published' => $this->status === 'published',
             'verification_status' => $this->entityVerification?->status ?? 'unverified',

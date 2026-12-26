@@ -20,7 +20,15 @@ import { tintOrDefault } from "@/lib/tint-contrast";
  * Konsekuensi yang bagus: tidak perlu lagi menghitung warna teks yang
  * kontras di atas tint yang dipilih admin.
  */
-export function EntityCard({ entity }: { entity: DirectoryEntity }) {
+export function EntityCard({
+  entity,
+  activeCategory,
+}: {
+  entity: DirectoryEntity;
+  /** Kategori yang sedang disaring: kalau cocok lewat kategori tambahan, kartunya menyebutkannya. */
+  activeCategory?: string;
+}) {
+  const matchedExtra = entity.extra_categories?.find((category) => category.slug === activeCategory);
   const cover = entity.cover?.url;
   const logo = entity.logo?.url;
 
@@ -54,6 +62,7 @@ export function EntityCard({ entity }: { entity: DirectoryEntity }) {
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           <Badge>{entity.category.name}</Badge>
+          {matchedExtra && <Badge>{matchedExtra.name}</Badge>}
           {entity.verification_status === "verified" && (
             <Badge variant="ok">Terverifikasi</Badge>
           )}

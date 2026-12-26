@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Models\Entity;
 use App\Models\Plan;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * PENJAWAB TUNGGAL untuk "paket efektif entitas ini, dan apa batasnya".
@@ -89,6 +91,30 @@ class FeatureResolver
         // mengembalikan koleksi kosong, jadi `limit()`/`enabled()` jatuh
         // ke nilai amannya (0/false), bukan melempar exception.
         return new Plan(['is_default' => true]);
+    }
+
+    /**
+     * `limit()` sebagai subquery, untuk menyaring daftar berhalaman tanpa
+     * bertanya per baris. Aturan paket efektifnya WAJIB sama dengan `plan()`;
+     * `EntityExtraCategoriesTest` membandingkan keduanya.
+     *
+     * @param  string  $entityIdColumn  kolom query luar, ditulis di kode (bukan masukan pengguna)
+     */
+    public static function limitSubquery(string $featureKey, string $entityIdColumn): Builder
+    {
+        $graceDays = (int) config('subscription.grace_days', 3);
+
+        return DB::table('plan_features as limit_pivot')
+            ->join('features as limit_feature', 'limit_feature.id', '=', 'limit_pivot.feature_id')
+            ->select('limit_pivot.value')
+            ->where('limit_feature.key', $featureKey)
+            ->whereRaw(
+                "limit_pivot.plan_id = coalesce(
+                    (select plan_id from subscriptions where entity_id = {$entityIdColumn} and ends_at >= ?),
+                    (select id from plans where is_default limit 1)
+                )",
+                [now()->subDays($graceDays)],
+            );
     }
 
     private static function withinActiveWindow(CarbonInterface $endsAt): bool

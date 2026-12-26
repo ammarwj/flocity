@@ -388,6 +388,8 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `GET/POST /api/entities/{ulid}/catalog` | `entity.catalog.manage` + `catalog`/`catalog_max_items` |
 | A | `PUT/DELETE /api/entities/{ulid}/catalog/{itemUlid}` | sama |
 | A | `PUT /api/entities/{ulid}/catalog/reorder` | sama. **Didaftarkan SEBELUM `{itemUlid}`** — kalau tidak, `reorder` dicocokkan sebagai ulid item |
+| A | `PUT /api/entities/{ulid}` field `extra_categories` | Daftar slug, mengganti seluruh kategori tambahan (kategori utama tetap `category` dan tetap menentukan URL). Paket `multi_category` menghitung **total termasuk utama**; menambah di luar batas 403 `feature`, mengurangi boleh di paket apa pun. Dashboard: `extra_categories` (`{slug, name, is_public}`) dan `extra_categories_limit`. Publik: `extra_categories` (`{slug, name}`), hanya yang dicakup paket |
+| P | `GET /api/directory?category=` | mencakup kategori utama **dan** kategori tambahan yang dicakup paket |
 | A | `PUT /api/entities/{ulid}/cta` | `entity.profile.manage` + paket `custom_cta` (403 `feature`). Badan `{label (maks 30), url (http/https)}`; url tanpa skema diberi `https://`. Tampil sebagai `cta` di profil publik, `null` kalau paket tidak mencakup |
 | A | `DELETE /api/entities/{ulid}/cta` | `entity.profile.manage`, paket apa pun |
 | A | `PUT /api/entities/{ulid}/catalog/layout` | `entity.catalog.manage`. Badan `{layout: "list"\|"grid"}`; juga sebelum `{itemUlid}` |

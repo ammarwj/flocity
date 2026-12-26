@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PlusIcon } from "lucide-react";
+import { ImageIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listEntities } from "@/lib/api/entities";
@@ -122,15 +122,7 @@ async function EntityList() {
   const { data: entities } = await listEntities();
 
   if (entities.length === 0) {
-    return (
-      <div className="mt-7 rounded-panel bg-fc-bg-hero px-10 py-12 max-[900px]:px-6 max-[900px]:py-8">
-        <h2 className="text-fc-h3-card font-semibold text-fc-ink">Belum ada entitas</h2>
-        <p className="mt-2 max-w-[48ch] text-fc-body text-fc-ink-soft">
-          Mulai dengan nama dan kategori. Profilnya tersimpan sebagai draf sampai Anda
-          memublikasikannya, jadi tidak ada yang terburu-buru.
-        </p>
-      </div>
-    );
+    return <EmptyEntities />;
   }
 
   return (
@@ -141,6 +133,51 @@ async function EntityList() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Belum punya entitas. Sisi kanan memperlihatkan bentuk kartu yang akan
+ * muncul di halaman ini, jadi susunannya mengikuti `EntityTile`. Tombolnya
+ * biru karena aksen kuning halaman sudah dipakai "Tambah entitas".
+ */
+function EmptyEntities() {
+  return (
+    <section className="mt-7 grid overflow-hidden rounded-panel bg-fc-surface shadow-fc-card min-[900px]:grid-cols-2">
+      <div className="flex flex-col items-start justify-center px-12 py-14 max-[900px]:px-6 max-[900px]:py-8">
+        <h2 className="text-[28px] leading-[1.15] font-bold tracking-[-0.8px] text-fc-ink">
+          Buat entitas pertama Anda
+        </h2>
+        <p className="mt-3 max-w-[44ch] text-fc-body text-fc-ink-soft">
+          Cukup nama dan kategori untuk mulai. Profil tersimpan sebagai draf sampai Anda
+          memublikasikannya.
+        </p>
+        <Button size="lg" className="mt-7" render={<Link href="/dashboard/entitas/baru" />}>
+          Buat entitas
+        </Button>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="grid place-items-center bg-fc-bg-hero px-12 py-12 max-[900px]:px-6 max-[900px]:py-8"
+      >
+        <div className="w-full max-w-[340px] overflow-hidden rounded-card bg-fc-surface shadow-fc-float">
+          <div className="relative h-24 bg-fc-icon-tint-2">
+            <div className="absolute -bottom-7 left-5 grid size-14 place-items-center rounded-icon border-[3px] border-fc-surface bg-fc-tint-default text-fc-primary shadow-fc-btn-outline">
+              <ImageIcon className="size-5" />
+            </div>
+          </div>
+          <div className="px-5 pt-10 pb-5">
+            <p className="text-fc-h3-card font-semibold text-fc-ink">Nama entitas Anda</p>
+            <p className="mt-1 text-fc-body-sm text-fc-muted">Kategori</p>
+            <p className="mt-4 inline-flex items-center gap-2 text-fc-body-sm font-medium text-fc-ink-soft">
+              <span className="size-2 rounded-full bg-fc-ok-ink" />
+              Tampil di direktori
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -28,7 +28,7 @@ class AdvertisementImageService
     public function replace(Advertisement $ad, UploadedFile $file, User $actor): MediaFile
     {
         try {
-            $converted = $this->imageConversion->convertToWebp($file);
+            $converted = $this->imageConversion->convertForSlot($file, 'ad');
         } catch (ImageConversionException $e) {
             throw ValidationException::withMessages(['file' => [$e->getMessage()]]);
         }

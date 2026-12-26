@@ -11,6 +11,7 @@ use App\Models\Permission;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\ImageConversionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -144,6 +145,56 @@ class EntityMediaUploadTest extends TestCase
         // Verifikasi lewat isi berkas (magic byte), bukan ekstensi.
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $this->assertSame('image/webp', finfo_buffer($finfo, $storedBytes));
+    }
+
+    /**
+     * Pembanding: foto besar vs kecil di slot yang sama, dan foto besar yang
+     * SAMA di slot berbeda. Batasnya diubah lewat config supaya angka yang
+     * di-hardcode di kode tidak lolos.
+     */
+    public function test_large_images_are_scaled_down_per_slot_and_small_ones_are_not_enlarged(): void
+    {
+        Storage::fake('r2');
+        config(['media.max_edge.logo' => 300, 'media.max_edge.gallery' => 900]);
+
+        $entity = Entity::factory()->create();
+        $owner = $this->ownerFor($entity);
+        $this->givePlanWithGalleryLimit($entity);
+
+        $upload = function (string $collection, int $width, int $height) use ($entity, $owner): array {
+            $data = $this->withHeader('Authorization', 'Bearer '.$this->tokenFor($owner))
+                ->postJson("/api/entities/{$entity->ulid}/media", [
+                    'file' => UploadedFile::fake()->image('foto.png', $width, $height),
+                    'collection' => $collection,
+                ])
+                ->assertCreated()
+                ->json('data');
+
+            // Ukuran dari BYTE yang tersimpan, bukan hanya dari kolomnya.
+            $bytes = Storage::disk('r2')->get(MediaFile::latest('id')->first()->path);
+            [$storedWidth, $storedHeight] = getimagesizefromstring($bytes);
+            $this->assertSame([$data['width'], $data['height']], [$storedWidth, $storedHeight]);
+
+            return [$storedWidth, $storedHeight];
+        };
+
+        $this->assertSame([900, 600], $upload('gallery', 1800, 1200));
+        $this->assertSame([600, 900], $upload('gallery', 1200, 1800));
+        $this->assertSame([200, 100], $upload('gallery', 200, 100));
+        $this->assertSame([300, 200], $upload('logo', 1800, 1200));
+    }
+
+    public function test_unknown_slot_is_refused_instead_of_stored_at_full_size(): void
+    {
+        // Pembanding: setiap slot yang dipakai pemanggil punya batasnya.
+        foreach (['logo', 'cover', 'gallery', 'catalog', 'article', 'ad'] as $slot) {
+            $this->assertSame(10, app(ImageConversionService::class)
+                ->convertForSlot(UploadedFile::fake()->image('a.png', 10, 10), $slot)['width']);
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        app(ImageConversionService::class)->convertForSlot(UploadedFile::fake()->image('a.png', 10, 10), 'slot-baru');
     }
 
     public function test_file_larger_than_10mb_is_rejected_with_422(): void

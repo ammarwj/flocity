@@ -708,6 +708,7 @@ class EntityArticleTest extends TestCase
     public function test_cover_image_upload_converts_to_webp(): void
     {
         Storage::fake('r2');
+        config(['media.max_edge.article' => 300]);
         [$owner, $entity] = $this->ownerWithEntity();
         $article = $this->createArticleDirect($entity);
 
@@ -721,6 +722,7 @@ class EntityArticleTest extends TestCase
         $stored = Storage::disk('r2')->allFiles();
         $this->assertCount(1, $stored);
         $this->assertStringEndsWith('.webp', $stored[0]);
+        $this->assertSame(300, getimagesizefromstring(Storage::disk('r2')->get($stored[0]))[0]);
         $this->assertNotNull($article->fresh()->cover_media_id);
     }
 

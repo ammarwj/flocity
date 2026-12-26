@@ -223,7 +223,7 @@ class EntityArticleController extends Controller
         $file = $request->file('file');
 
         try {
-            $converted = $this->imageConversion->convertToWebp($file);
+            $converted = $this->imageConversion->convertForSlot($file, 'article');
         } catch (ImageConversionException $e) {
             throw ValidationException::withMessages([
                 'file' => [$e->getMessage()],

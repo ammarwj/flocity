@@ -338,6 +338,7 @@ class AdvertisementAdminTest extends TestCase
 
     public function test_banner_is_converted_to_webp_stored_in_r2_and_replaced_banner_object_is_deleted(): void
     {
+        config(['media.max_edge.ad' => 400]);
         $manager = $this->platformUser(['ads.manage']);
         $ad = $this->ad(['status' => 'draft', 'media_file_id' => null]);
 
@@ -347,6 +348,7 @@ class AdvertisementAdminTest extends TestCase
 
         $media = MediaFile::findOrFail($ad->fresh()->media_file_id);
         $this->assertSame('image/webp', $media->mime);
+        $this->assertSame([400, 150], [$media->width, $media->height]);
         $this->assertStringEndsWith('.webp', $media->path);
         $this->assertStringStartsWith('ads/'.$ad->ulid.'/', $media->path);
         Storage::disk('r2')->assertExists($media->path);

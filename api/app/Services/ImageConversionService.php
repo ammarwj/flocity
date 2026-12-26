@@ -7,6 +7,7 @@ use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Exceptions\ImageException;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -32,6 +33,24 @@ class ImageConversionService
     public function __construct()
     {
         $this->manager = ImageManager::usingDriver(GdDriver::class);
+    }
+
+    /**
+     * Konversi dengan batas ukuran milik tempat pakainya
+     * (`config/media.php`). Slot tak dikenal melempar: tanpa itu, slot
+     * baru yang lupa didaftarkan menyimpan foto 4000px tanpa ada yang tahu.
+     *
+     * @return array{bytes: string, width: int, height: int}
+     */
+    public function convertForSlot(UploadedFile $file, string $slot): array
+    {
+        $edge = config('media.max_edge.'.$slot);
+
+        if (! is_int($edge) || $edge < 1) {
+            throw new InvalidArgumentException("Batas ukuran gambar untuk slot [{$slot}] belum diatur di config/media.php.");
+        }
+
+        return $this->convertToWebp($file, $edge, $edge);
     }
 
     /**

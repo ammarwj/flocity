@@ -105,7 +105,7 @@ class EntityMediaController extends Controller
         $file = $request->file('file');
 
         try {
-            $converted = $this->imageConversion->convertToWebp($file);
+            $converted = $this->imageConversion->convertForSlot($file, $collection);
         } catch (ImageConversionException $e) {
             // Byte lolos validasi `mimes:` (ekstensi terdeteksi benar)
             // tapi ternyata tidak bisa didekode sebagai gambar raster

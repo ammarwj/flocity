@@ -363,6 +363,7 @@ class EntityCatalogTest extends TestCase
     public function test_valid_image_upload_converts_to_webp(): void
     {
         Storage::fake('r2');
+        config(['media.max_edge.catalog' => 300]);
         [$owner, $entity] = $this->ownerWithEntity();
         $item = $this->createItem($entity);
 
@@ -376,6 +377,7 @@ class EntityCatalogTest extends TestCase
         $stored = Storage::disk('r2')->allFiles();
         $this->assertCount(1, $stored);
         $this->assertStringEndsWith('.webp', $stored[0]);
+        $this->assertSame(300, getimagesizefromstring(Storage::disk('r2')->get($stored[0]))[0]);
     }
 
     /**

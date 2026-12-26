@@ -210,7 +210,7 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | POST | `/api/entities/{ulid}/publish` | **A** butuh `entity.publish` |
 | POST | `/api/entities/{ulid}/unpublish` | **A** |
 | GET | `/api/entities/{ulid}/qr` | **A** `?format=svg` (default). **Body biner, bukan JSON** — satu-satunya di Phase 1. PNG belum bisa: `imagick` tidak ada di Dockerfile |
-| POST | `/api/entities/{ulid}/media` | **A** upload → WebP, maks 10MB, ditegakkan server |
+| POST | `/api/entities/{ulid}/media` | **A** upload → WebP, maks 10MB, ditegakkan server. Diperkecil ke batas `config/media.php` (logo 512, cover 1920, galeri 1600 px), rasio tetap; `width`/`height` di response adalah ukuran tersimpan |
 | DELETE | `/api/entities/{ulid}/media/{mediaUlid}` | **A** |
 | GET/PUT | `/api/entities/{ulid}/location` | **A** wilayah berjenjang + alamat |
 | GET/PUT | `/api/entities/{ulid}/links` | **A** kontak & media sosial |

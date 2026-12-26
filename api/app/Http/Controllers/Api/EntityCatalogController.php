@@ -211,7 +211,7 @@ class EntityCatalogController extends Controller
         $file = $request->file('file');
 
         try {
-            $converted = $this->imageConversion->convertToWebp($file);
+            $converted = $this->imageConversion->convertForSlot($file, 'catalog');
         } catch (ImageConversionException $e) {
             throw ValidationException::withMessages([
                 'file' => [$e->getMessage()],

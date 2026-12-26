@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditProfileForm } from "@/components/dashboard/edit-profile-form";
 import { BrandMediaManager } from "@/components/dashboard/brand-media-manager";
 import { CustomCtaForm } from "@/components/dashboard/custom-cta-form";
+import { FullDescriptionForm } from "@/components/dashboard/full-description-form";
 import { PromoForm } from "@/components/dashboard/promo-form";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
@@ -69,6 +70,7 @@ async function EntityProfileContent({
             </p>
           )}
         </section>
+        {entity.can_edit && <FullDescriptionForm entity={entity} />}
         {entity.can_edit && <CustomCtaForm entity={entity} />}
         {entity.can_edit && <PromoForm entity={entity} />}
         </div>

@@ -189,6 +189,8 @@ export type PublicEntity = {
   gallery?: PublicGalleryItem[];
   logo?: PublicImage | null;
   cover?: PublicImage | null;
+  /** HTML yang sudah disanitasi server; `null` juga kalau paket tidak mencakupnya. */
+  full_description?: string | null;
   /** Tombol khusus; `null` juga kalau paket tidak mencakupnya. */
   cta?: CustomCta | null;
   /** Menu sub halaman; kosong juga kalau paket tidak mencakupnya. */
@@ -349,6 +351,10 @@ export type EntityDashboard = {
   extra_categories?: { slug: string; name: string; is_public: boolean }[];
   /** Jatah kategori tambahan, di luar kategori utama. */
   extra_categories_limit?: number;
+  /** HTML deskripsi lengkap tersimpan; ada walau paket sedang menyembunyikannya. */
+  full_description?: string | null;
+  /** Izin DAN paket mencakup deskripsi lengkap. */
+  can_set_full_description?: boolean;
   /** Tombol khusus tersimpan; ada walau paket sedang menyembunyikannya. */
   custom_cta?: CustomCta | null;
   /** Izin DAN paket mencakup tombol khusus. */

@@ -107,6 +107,11 @@ class EntityPublicResource extends JsonResource
             'cover' => $this->whenLoaded('entityMedia', fn () => FeatureResolver::enabled($this->resource, 'custom_cover')
                 ? $this->publicImage('cover')
                 : null),
+            // HTML yang sudah disanitasi saat disimpan; `null` kalau kosong atau
+            // paketnya tidak mencakup `full_description`.
+            'full_description' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'full_description')
+                ? $this->entityDetail?->description_long
+                : null),
             // Tombol khusus: `null` kalau belum diisi ATAU paketnya tidak mencakup
             // `custom_cta` (isinya tetap tersimpan, sama seperti cover).
             'cta' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'custom_cta')

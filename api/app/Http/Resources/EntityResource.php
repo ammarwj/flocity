@@ -211,6 +211,12 @@ class EntityResource extends JsonResource
             'can_upload_cover' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
                 && FeatureResolver::enabled($this->resource, 'custom_cover'),
             // Isi tersimpan, termasuk yang sedang disembunyikan paket: hanya anggota.
+            'full_description' => $this->when(
+                $isMember && $this->relationLoaded('entityDetail'),
+                fn () => $this->entityDetail?->description_long,
+            ),
+            'can_set_full_description' => $user->hasEntityPermission($this->resource, 'entity.profile.manage')
+                && FeatureResolver::enabled($this->resource, 'full_description'),
             'custom_cta' => $this->when(
                 $isMember && $this->relationLoaded('entityDetail'),
                 fn () => $this->entityDetail?->custom_cta,

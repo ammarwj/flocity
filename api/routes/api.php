@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\EntityArticleController;
 use App\Http\Controllers\Api\EntityCatalogController;
 use App\Http\Controllers\Api\EntityController;
 use App\Http\Controllers\Api\EntityCustomCtaController;
+use App\Http\Controllers\Api\EntityDescriptionController;
 use App\Http\Controllers\Api\EntityFormController;
 use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
@@ -361,6 +362,12 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
         ->middleware('throttle:entity-write');
     Route::post('/catalog/{itemUlid}/image', [EntityCatalogController::class, 'image'])
         ->middleware('throttle:entity-upload');
+
+    // Deskripsi lengkap di profil (fitur paket `full_description`).
+    Route::put('/description', [EntityDescriptionController::class, 'update'])
+        ->middleware('throttle:entity-write');
+    Route::delete('/description', [EntityDescriptionController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
 
     // Tombol khusus di kepala profil (fitur paket `custom_cta`).
     Route::put('/cta', [EntityCustomCtaController::class, 'update'])

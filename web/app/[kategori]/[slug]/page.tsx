@@ -14,6 +14,7 @@ import { CatalogList } from "@/components/entity/catalog-list";
 import { ArticleList } from "@/components/entity/article-list";
 import { EntityLogo } from "@/components/entity/entity-logo";
 import { FormList } from "@/components/entity/form-list";
+import { RichText } from "@/components/entity/rich-text";
 import { GalleryMosaic } from "@/components/entity/gallery-mosaic";
 import { ContactPanel } from "@/components/entity/contact-panel";
 import { ContactDock, ContactDockSpacer, dockActions } from "@/components/entity/contact-dock";
@@ -136,6 +137,7 @@ export default async function EntityProfilePage(
   const gallery = entity.gallery ?? [];
   const articles = articlesPreview.data.slice(0, ARTICLE_PREVIEW_COUNT);
   const hasMainContent =
+    Boolean(entity.full_description) ||
     gallery.some((item) => item.url) || entity.catalog.length > 0 || articles.length > 0;
   const actions = dockActions(entity.links, entity.location);
   const website = entity.links.find((link) => link.type === "website");
@@ -300,6 +302,14 @@ export default async function EntityProfilePage(
           </aside>
 
           <div className="flex min-w-0 flex-col gap-14 max-[900px]:gap-10 min-[900px]:col-start-1 min-[900px]:row-start-1">
+            {entity.full_description && (
+              <section aria-labelledby="tentang-heading">
+                <h2 id="tentang-heading" className="text-[28px] font-bold tracking-[-0.8px] text-fc-ink">
+                  Tentang
+                </h2>
+                <RichText html={entity.full_description} className="mt-4 max-w-[70ch]" />
+              </section>
+            )}
             <GalleryMosaic items={gallery} entityName={entity.name} />
             <CatalogList
               items={entity.catalog}

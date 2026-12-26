@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DirectoryFilters } from "@/components/directory/directory-filters";
 import { filterHref } from "@/components/shell/filter-bar";
+import { GrowingGrid } from "@/components/site/growing-grid";
 import { LoadMore } from "@/components/site/load-more";
 import { loadUpTo } from "@/lib/load-more";
 import { EmptyResults } from "@/components/site/empty-results";
@@ -147,14 +148,11 @@ async function Results({
       <p className="mb-5 text-fc-body-sm text-fc-muted">
         <span className="tabular-nums">{result.total}</span> entitas ditemukan
       </p>
-      <div
-        className="grid gap-[18px]"
-        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
-      >
+      <GrowingGrid>
         {result.data.map((entity) => (
           <EntityCard key={entity.id} entity={entity} />
         ))}
-      </div>
+      </GrowingGrid>
       <LoadMore
         shown={result.data.length}
         total={result.total}

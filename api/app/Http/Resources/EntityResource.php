@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
 use App\Support\PlanVisibleSlice;
+use App\Support\PrioritySupport;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -229,6 +230,7 @@ class EntityResource extends JsonResource
                 fn () => $this->extraCategories(),
             ),
             'extra_categories_limit' => $isMember ? ExtraCategories::allowance($entity) : 0,
+            'priority_support_url' => $isMember ? PrioritySupport::urlFor($this->resource) : null,
 
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

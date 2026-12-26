@@ -356,6 +356,8 @@ export type EntityDashboard = {
   /** Banner promo tersimpan; ada walau sudah berakhir atau disembunyikan paket. */
   promo?: EntityPromo | null;
   can_set_promo?: boolean;
+  /** WhatsApp tim dengan nama entitas terisi; `null` kalau paket tidak mencakup. */
+  priority_support_url?: string | null;
   created_at: string;
   updated_at: string;
 };

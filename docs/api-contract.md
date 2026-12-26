@@ -399,6 +399,7 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `DELETE /api/entities/{ulid}/pages/{pageUlid}` | `entity.profile.manage`, paket apa pun |
 | P | `GET /api/entities/{slug}/public/pages/{pageSlug}` | isi satu halaman; **404** kalau paket tidak mencakup. Menunya (`pages`: `{slug, title}`) ikut di profil publik dan direktori |
 | A | `POST /api/entities/{ulid}/promo` (multipart) | `entity.profile.manage` + paket `promo_features` (403 `feature`), `throttle:entity-upload`. Satu banner per entitas, membuat dan mengubah sama. `title` (maks 80), `url` opsional, `starts_on`/`ends_on` (`Y-m-d`, hari terakhir ikut berlaku, zona tampilan), `image` opsional, `remove_image`. Dashboard: `promo` (dengan `phase`: `scheduled`/`running`/`ended`) dan `can_set_promo`. Publik: `promo` (`{title, url, image, ends_on}`), `null` di luar tanggal atau paket tidak mencakup |
+| A | `GET /api/entities/{ulid}`: `priority_support_url` | tautan WhatsApp tim dengan nama entitas terisi (`config/support.php`). `null` untuk bukan anggota atau paket tanpa `priority_support` |
 | A | `DELETE /api/entities/{ulid}/promo` | `entity.profile.manage`, paket apa pun; gambarnya ikut dihapus |
 | A | `PUT /api/entities/{ulid}/catalog/layout` | `entity.catalog.manage`. Badan `{layout: "list"\|"grid"}`; juga sebelum `{itemUlid}` |
 | A | `POST /api/entities/{ulid}/catalog/{itemUlid}/image` | sama + `throttle:entity-upload` |

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { MessageCircleIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PublishToggle } from "@/components/dashboard/publish-toggle";
@@ -106,7 +107,10 @@ async function EntityOverviewContent({
           <ProfileReadiness items={readinessItems(entity, location, links)} />
         </div>
 
-        <PlanPanel entity={entity} />
+        <div className="flex flex-col gap-5">
+          <PlanPanel entity={entity} />
+          {entity.priority_support_url && <PrioritySupport url={entity.priority_support_url} />}
+        </div>
       </div>
     </div>
   );
@@ -257,6 +261,26 @@ function PlanPanel({ entity }: { entity: EntityDashboard }) {
         render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}
       >
         Ubah paket
+      </Button>
+    </section>
+  );
+}
+
+/** Hanya tampil di paket yang mencakupnya; tautannya disusun API. */
+function PrioritySupport({ url }: { url: string }) {
+  return (
+    <section className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-6">
+      <h2 className="text-fc-h3-card font-semibold text-fc-ink">Dukungan prioritas</h2>
+      <p className="mt-2 text-fc-body-sm text-fc-muted">
+        Butuh bantuan mengelola profil? Kirim pesan langsung ke tim Flocity lewat WhatsApp.
+      </p>
+      <Button
+        variant="outline"
+        className="mt-5 w-full"
+        render={<a href={url} target="_blank" rel="noopener noreferrer" />}
+      >
+        <MessageCircleIcon aria-hidden />
+        Hubungi dukungan prioritas
       </Button>
     </section>
   );

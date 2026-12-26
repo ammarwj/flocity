@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DirectoryFilters } from "@/components/directory/directory-filters";
+import { filterHref } from "@/components/shell/filter-bar";
+import { LoadMore } from "@/components/site/load-more";
+import { loadUpTo } from "@/lib/load-more";
 import { EmptyResults } from "@/components/site/empty-results";
 import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
@@ -103,7 +106,7 @@ function ResultsFallback() {
     <div
       aria-hidden="true"
       className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))" }}
+      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
     >
       {[0, 1, 2, 3].map((item) => (
         <div key={item} className="h-[260px] rounded-card bg-white shadow-fc-card" />
@@ -120,9 +123,10 @@ async function Results({
   const category = typeof params.category === "string" ? params.category : undefined;
   const province = typeof params.province === "string" ? params.province : undefined;
   const regency = typeof params.regency === "string" ? params.regency : undefined;
-  const pageParam = typeof params.page === "string" ? Number(params.page) : undefined;
 
-  const result = await getDirectory({ q, category, province, regency, page: pageParam });
+  const result = await loadUpTo(params.page, (paging) =>
+    getDirectory({ q, category, province, regency, ...paging })
+  );
 
   if (result.data.length === 0) {
     return (
@@ -141,16 +145,26 @@ async function Results({
   return (
     <>
       <p className="mb-5 text-fc-body-sm text-fc-muted">
-        <span className="tabular-nums">{result.meta.total}</span> entitas ditemukan
+        <span className="tabular-nums">{result.total}</span> entitas ditemukan
       </p>
       <div
         className="grid gap-[18px]"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))" }}
+        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
       >
         {result.data.map((entity) => (
           <EntityCard key={entity.id} entity={entity} />
         ))}
       </div>
+      <LoadMore
+        shown={result.data.length}
+        total={result.total}
+        noun="entitas"
+        href={
+          result.nextPage === null
+            ? null
+            : filterHref("/direktori", { q, category, province, regency, page: String(result.nextPage) })
+        }
+      />
     </>
   );
 }

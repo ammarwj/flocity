@@ -41,4 +41,21 @@ class PublicDirectoryAnonymousTest extends TestCase
         $this->assertNotContains($draft->slug, $slugs);
         $this->assertNotContains($unpublished->slug, $slugs);
     }
+
+    /** Batas atas berlaku, dan entitas berwaktu terbit sama tidak kembar atau terlewat antar halaman. */
+    public function test_per_page_is_capped_and_pages_never_overlap(): void
+    {
+        Entity::factory()->published()->count(105)->create(['published_at' => now()->startOfDay()]);
+
+        $slugs = fn (string $query) => collect($this->getJson("/api/directory{$query}")->assertOk()->json('data'))->pluck('slug');
+
+        $this->assertCount(20, $slugs(''));
+        $this->assertCount(60, $slugs('?per_page=60'));
+        $this->assertCount(100, $slugs('?per_page=9999'));
+        $this->assertCount(20, $slugs('?per_page[]=5'));
+        $this->assertCount(20, $slugs('?per_page=-1'));
+
+        $both = $slugs('?per_page=100')->merge($slugs('?per_page=100&page=2'));
+        $this->assertCount(105, $both->unique());
+    }
 }

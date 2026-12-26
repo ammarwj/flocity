@@ -164,7 +164,7 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 
 | Method | Path | Catatan |
 |---|---|---|
-| GET | `/api/directory` | **P** daftar entitas terpublikasi; `?q=`, `?category=`, `?province=`, `?regency=`, `?page=` |
+| GET | `/api/directory` | **P** daftar entitas terpublikasi; `?q=`, `?category=`, `?province=`, `?regency=`, `?page=`, `?per_page=` (1 sampai 100, bawaan 20; berlaku juga di `/api/public-services`) |
 | GET | `/api/entities/{slug}/public` | **P** profil publik; 404 kalau belum dipublikasikan |
 | GET | `/api/categories` | **P** pohon kategori aktif |
 | GET | `/api/plans` | **P** daftar paket **aktif** (`Plan::active()`), terurut `sort_order` — prasyarat halaman harga publik `/paket` (Phase 2 Tahap 8). Lihat bentuk response di bawah |

@@ -51,4 +51,17 @@ class QueryParam
 
         return $trimmed === '' ? $default : $trimmed;
     }
+
+    /**
+     * `?per_page=` untuk daftar publik: 1 sampai 100, selain itu 20. Batas
+     * atasnya menjaga satu request anonim tidak menarik seluruh tabel.
+     */
+    public static function perPage(Request $request, int $default = 20, int $max = 100): int
+    {
+        $value = filter_var(self::string($request, 'per_page'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        return $value === false ? $default : min($value, $max);
+    }
 }

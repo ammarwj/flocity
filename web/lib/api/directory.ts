@@ -9,6 +9,7 @@ export type DirectoryQuery = {
   province?: string;
   regency?: string;
   page?: number;
+  per_page?: number;
 };
 
 function buildQuery(query: DirectoryQuery): string {
@@ -18,6 +19,7 @@ function buildQuery(query: DirectoryQuery): string {
   if (query.province) params.set("province", query.province);
   if (query.regency) params.set("regency", query.regency);
   if (query.page && query.page > 1) params.set("page", String(query.page));
+  if (query.per_page) params.set("per_page", String(query.per_page));
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

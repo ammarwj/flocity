@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
+import { filterHref } from "@/components/shell/filter-bar";
+import { LoadMore } from "@/components/site/load-more";
+import { loadUpTo } from "@/lib/load-more";
 import { EmptyResults } from "@/components/site/empty-results";
 import { SiteFooter } from "@/components/site/site-footer";
 import { LayananFilters } from "@/components/layanan/layanan-filters";
@@ -91,7 +94,7 @@ function ResultsFallback() {
     <div
       aria-hidden="true"
       className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))" }}
+      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
     >
       {[0, 1, 2, 3].map((item) => (
         <div key={item} className="h-[260px] rounded-card bg-white shadow-fc-card" />
@@ -108,7 +111,6 @@ async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchPara
   const regency = typeof params.regency === "string" ? params.regency : undefined;
   const district = typeof params.district === "string" ? params.district : undefined;
   const village = typeof params.village === "string" ? params.village : undefined;
-  const pageParam = typeof params.page === "string" ? Number(params.page) : undefined;
 
   // IP pengunjung diteruskan supaya limiter `public-services-search` di API
   // menghitung per pengunjung, bukan per proses Next (audit `security` Phase 3
@@ -116,17 +118,9 @@ async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchPara
   // Aman di sini karena `Results` sudah dinamis — ia membaca `searchParams`;
   // `getAllPublicServices()` untuk sitemap sengaja TIDAK meneruskan apa pun
   // supaya tetap bisa di-prerender.
-  const result = await getPublicServices(
-    {
-      q,
-      category,
-      province,
-      regency,
-      district,
-      village,
-      page: pageParam,
-    },
-    await getClientIp()
+  const clientIp = await getClientIp();
+  const result = await loadUpTo(params.page, (paging) =>
+    getPublicServices({ q, category, province, regency, district, village, ...paging }, clientIp)
   );
 
   if (result.data.length === 0) {
@@ -146,16 +140,26 @@ async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchPara
   return (
     <>
       <p className="mb-5 text-fc-body-sm text-fc-muted">
-        <span className="tabular-nums">{result.meta.total}</span> layanan ditemukan
+        <span className="tabular-nums">{result.total}</span> layanan ditemukan
       </p>
       <div
         className="grid gap-[18px]"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))" }}
+        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
       >
         {result.data.map((service) => (
           <PublicServiceCard key={service.ulid} service={service} />
         ))}
       </div>
+      <LoadMore
+        shown={result.data.length}
+        total={result.total}
+        noun="layanan"
+        href={
+          result.nextPage === null
+            ? null
+            : filterHref("/layanan", { q, category, province, regency, district, village, page: String(result.nextPage) })
+        }
+      />
     </>
   );
 }

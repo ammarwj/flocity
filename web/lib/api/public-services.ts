@@ -12,6 +12,7 @@ export type PublicServiceListQuery = {
   district?: string;
   village?: string;
   page?: number;
+  per_page?: number;
 };
 
 function buildQuery(query: PublicServiceListQuery): string {
@@ -24,6 +25,7 @@ function buildQuery(query: PublicServiceListQuery): string {
   if (query.district) params.set("district", query.district);
   if (query.village) params.set("village", query.village);
   if (query.page && query.page > 1) params.set("page", String(query.page));
+  if (query.per_page) params.set("per_page", String(query.per_page));
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

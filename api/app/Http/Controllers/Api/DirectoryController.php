@@ -27,7 +27,7 @@ class DirectoryController extends Controller
 {
     /**
      * GET /api/directory — `?q=`, `?category=`, `?province=`,
-     * `?regency=`, `?page=` (kontrak §6). `q` lewat
+     * `?regency=`, `?page=`, `?per_page=` (kontrak §6). `q` lewat
      * `Entity::scopeMatching()` (FTS + trigram, kontrak §7); filter
      * kategori/wilayah dengan `where` biasa karena itu kesamaan, bukan
      * pencarian teks.
@@ -67,7 +67,7 @@ class DirectoryController extends Controller
             });
         }
 
-        $entities = $query->orderByDesc('published_at')->paginate(20);
+        $entities = $query->orderByDesc('published_at')->orderByDesc('id')->paginate(QueryParam::perPage($request));
 
         return EntityPublicResource::collection($entities)->response();
     }

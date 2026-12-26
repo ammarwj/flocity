@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PublicServiceResource;
 use App\Models\PublicServiceSlug;
 use App\Support\PublicServiceQuery;
+use App\Support\QueryParam;
 use Illuminate\Http\Request;
 
 /**
@@ -19,13 +20,15 @@ class PublicServiceController extends Controller
 {
     /**
      * GET /api/public-services — `?q=`, `?category=`, `?emergency=1`,
-     * `?province=`, `?regency=`, `?district=`, `?village=`.
+     * `?province=`, `?regency=`, `?district=`, `?village=`, `?page=`,
+     * `?per_page=`.
      */
     public function index(Request $request)
     {
         $services = PublicServiceQuery::build($request)
             ->orderBy('name')
-            ->paginate(20);
+            ->orderBy('id')
+            ->paginate(QueryParam::perPage($request));
 
         return PublicServiceResource::collection($services)->response();
     }

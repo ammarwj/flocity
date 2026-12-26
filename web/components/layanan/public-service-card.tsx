@@ -21,8 +21,20 @@ import type { PublicService } from "@/lib/api/types";
  * Kartunya BUKAN satu `<Link>` (tautan di dalam tautan tidak sah). Judul
  * yang menautkan ke detail, areanya direntangkan ke seluruh kartu lewat
  * `after:inset-0`; tautan kontak duduk di atasnya dengan `z-10`.
+ *
+ * `emergency` untuk `/layanan/darurat`: susunan sama, tetapi nomornya
+ * lebih besar dan "Telepon" merah serta lebih lebar dari "Situs web",
+ * karena halaman itu dibuka orang yang sedang panik. Wilayah WAJIB
+ * tampil: "Ambulans" ada di banyak kabupaten, dan nomor yang benar hanya
+ * bisa dipilih kalau wilayahnya terlihat.
  */
-export function PublicServiceCard({ service }: { service: PublicService }) {
+export function PublicServiceCard({
+  service,
+  emergency = false,
+}: {
+  service: PublicService;
+  emergency?: boolean;
+}) {
   const Icon = resolveIcon(service.category?.icon);
   const region = regionLabel(service.region);
   const altPhones = service.alt_phones ?? [];
@@ -33,7 +45,9 @@ export function PublicServiceCard({ service }: { service: PublicService }) {
       <div className="flex items-center gap-3">
         <div
           aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-fc-tint-default text-fc-primary"
+          className={`flex size-12 shrink-0 items-center justify-center rounded-icon ${
+            emergency ? "bg-fc-danger-bg text-fc-danger" : "bg-fc-tint-default text-fc-primary"
+          }`}
         >
           {/* eslint-disable-next-line react-hooks/static-components -- registry ikon dari data (lib/icons.ts), bukan komponen baru per render */}
           <Icon className="size-6" />
@@ -56,7 +70,13 @@ export function PublicServiceCard({ service }: { service: PublicService }) {
       )}
 
       <div className="mt-auto pt-5">
-        <p className="text-[22px] leading-tight font-bold tracking-[-0.3px] text-fc-ink tabular-nums [overflow-wrap:anywhere]">
+        <p
+          className={`leading-tight text-fc-ink tabular-nums [overflow-wrap:anywhere] ${
+            emergency
+              ? "text-[28px] font-extrabold tracking-[-0.5px]"
+              : "text-[22px] font-bold tracking-[-0.3px]"
+          }`}
+        >
           {service.phone}
         </p>
         {altPhones.length > 0 && (
@@ -76,7 +96,8 @@ export function PublicServiceCard({ service }: { service: PublicService }) {
 
         <div className={`flex flex-wrap gap-2 ${altPhones.length > 0 ? "mt-1" : "mt-4"}`}>
           <Button
-            className="relative z-10 flex-1 px-3"
+            variant={emergency ? "danger" : "default"}
+            className={`relative z-10 px-3 ${emergency ? "flex-2" : "flex-1"}`}
             render={<a href={`tel:${service.phone}`} aria-label={`Telepon ${service.name}`} />}
           >
             <Phone aria-hidden="true" />

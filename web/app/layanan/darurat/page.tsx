@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DaruratFilters } from "@/components/layanan/darurat-filters";
-import { EmergencyServiceCard } from "@/components/layanan/emergency-service-card";
+import { PublicServiceCard } from "@/components/layanan/public-service-card";
 import { getPublicServiceCategories, getPublicServices } from "@/lib/api/public-services";
 import { getProvinces } from "@/lib/api/regions";
 
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
  *
  * - Nomor telepon adalah elemen terbesar di tiap kartu, dan tombol
  *   "Telepon" (`tel:`) adalah aksi utama yang terlihat tanpa scroll atau
- *   membuka detail dulu — lihat `EmergencyServiceCard`.
+ *   membuka detail dulu — lihat `PublicServiceCard` varian `emergency`.
  * - NOL animasi masuk. Ini pengecualian sadar terhadap skill
  *   design-system §6 ("satu momen motion di muat halaman") — satu
  *   momen halaman ini adalah TIDAK ADA momen; `Reveal`/`motion.dev`
@@ -94,15 +94,17 @@ async function FiltersLoader() {
   return <DaruratFilters categories={categories} provinces={provinces} />;
 }
 
+/**
+ * `auto-fill`, bukan `auto-fit`: satu layanan tetap selebar satu kolom,
+ * tidak melar selebar halaman dengan separuh kartu kosong.
+ */
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4.5";
+
 function ResultsFallback() {
   return (
-    <div
-      aria-hidden="true"
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}
-    >
+    <div aria-hidden="true" className={GRID}>
       {[0, 1, 2, 3].map((item) => (
-        <div key={item} className="h-[220px] rounded-card bg-white shadow-fc-card" />
+        <div key={item} className="h-[320px] rounded-card bg-white shadow-fc-card" />
       ))}
     </div>
   );
@@ -139,12 +141,9 @@ async function Results({
   }
 
   return (
-    <div
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}
-    >
+    <div className={GRID}>
       {result.data.map((service) => (
-        <EmergencyServiceCard key={service.ulid} service={service} />
+        <PublicServiceCard key={service.ulid} service={service} emergency />
       ))}
     </div>
   );

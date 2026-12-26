@@ -8,7 +8,7 @@ import type { PublicService } from "@/lib/api/types";
 /**
  * Panel layanan darurat beranda: judul di kiri, daftar nomor di kanan
  * dalam satu lembar putih. Berbentuk BARIS, bukan kartu
- * `EmergencyServiceCard` dari `/layanan/darurat`: grid kartu membuat satu
+ * `PublicServiceCard` dari `/layanan/darurat`: grid kartu membuat satu
  * layanan melebar selebar panel dan separuhnya kosong, sedangkan baris
  * terlihat wajar untuk satu sampai empat layanan.
  *

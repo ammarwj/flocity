@@ -394,7 +394,7 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `PUT /api/entities/{ulid}/cta` | `entity.profile.manage` + paket `custom_cta` (403 `feature`). Badan `{label (maks 30), url (http/https)}`; url tanpa skema diberi `https://`. Tampil sebagai `cta` di profil publik, `null` kalau paket tidak mencakup |
 | A | `DELETE /api/entities/{ulid}/cta` | `entity.profile.manage`, paket apa pun |
 | A | `GET /api/entities/{ulid}/pages` | `entity.profile.manage`. Semua sub halaman tersimpan + `meta` (`enabled` = paket mencakup, `max`) |
-| A | `POST /api/entities/{ulid}/pages` dan `POST …/pages/{pageUlid}` (multipart) | `entity.profile.manage` + paket `subpages` (403 `feature`), `throttle:entity-upload`. `title` (maks 60), `body` **teks biasa**, `image` opsional, `remove_image`. Paling banyak `pages.max_per_entity` (422). `slug` dibuat sekali dan tidak berubah |
+| A | `POST /api/entities/{ulid}/pages` dan `POST …/pages/{pageUlid}` (multipart) | `entity.profile.manage` + paket `subpages` (403 `feature`), `throttle:entity-upload`. `title` (maks 60), `body` **HTML**, disanitasi server dengan daftar tag yang sama dengan artikel (tanpa teks = 422, maks 50.000 karakter), `image` opsional, `remove_image`. Paling banyak `pages.max_per_entity` (422). `slug` dibuat sekali dan tidak berubah |
 | A | `PUT /api/entities/{ulid}/pages/reorder` | sama. Badan `{items: [ulid, ...]}`, wajib seluruh halaman; **sebelum** `{pageUlid}` |
 | A | `DELETE /api/entities/{ulid}/pages/{pageUlid}` | `entity.profile.manage`, paket apa pun |
 | P | `GET /api/entities/{slug}/public/pages/{pageSlug}` | isi satu halaman; **404** kalau paket tidak mencakup. Menunya (`pages`: `{slug, title}`) ikut di profil publik dan direktori |

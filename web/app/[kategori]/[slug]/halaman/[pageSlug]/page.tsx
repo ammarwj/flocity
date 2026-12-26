@@ -4,14 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ProfileMenu } from "@/components/entity/profile-menu";
+import { RichText } from "@/components/entity/rich-text";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteNav } from "@/components/site/site-nav";
 import { isNotFound } from "@/lib/api/client";
 import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicPage } from "@/lib/api/pages";
 import { getClientIp } from "@/lib/client-ip";
+import { htmlToText } from "@/lib/html-text";
 import { safeJsonLd } from "@/lib/json-ld";
-import { plainParagraphs } from "@/lib/plain-paragraphs";
 import { siteUrl } from "@/lib/site-url";
 
 /** Sub halaman profil. `instant = false`: alasan sama dengan `/[kategori]/[slug]`. */
@@ -32,7 +33,7 @@ const load = cache(async (kategori: string, slug: string, pageSlug: string) => {
 
 /** Awal isi halaman, dipotong di batas kata. */
 function summary(body: string): string {
-  const text = body.replace(/\s+/g, " ").trim();
+  const text = htmlToText(body);
   return text.length <= 155 ? text : `${text.slice(0, 155).replace(/\s+\S*$/, "")}...`;
 }
 
@@ -129,13 +130,7 @@ export default async function EntitySubPage(
               priority
             />
           )}
-          <div className="flex max-w-[70ch] flex-col gap-4 text-fc-body text-fc-ink-soft">
-            {plainParagraphs(page.body).map((paragraph, index) => (
-              <p key={index} className="[overflow-wrap:anywhere] whitespace-pre-line">
-                {paragraph}
-              </p>
-            ))}
-          </div>
+          <RichText html={page.body} className="max-w-[70ch]" />
         </div>
 
         <script

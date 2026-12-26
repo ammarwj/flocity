@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteNav } from "@/components/site/site-nav";
+import { RichText } from "@/components/entity/rich-text";
 import { SiteFooter } from "@/components/site/site-footer";
 import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicArticle } from "@/lib/api/public-articles";
@@ -175,23 +176,7 @@ export default async function EntityArticlePage(
             </div>
           )}
 
-          {/*
-            `body` SUDAH disanitasi SERVER lewat `Purify::config('articles')`
-            saat ditulis (CLAUDE.md "Keamanan") — daftar-putih tag
-            (`p,h2,h3,h4,b,strong,i,em,u,s,del,a[href],ul,ol,li,br,blockquote`,
-            `api/config/purify.php`). Halaman ini me-render HASIL sanitasi
-            itu apa adanya; TIDAK menambah sanitasi klien sebagai pengganti
-            (sanitasi klien bisa dilewati, sanitasi server tidak).
-
-            Tidak memakai `@tailwindcss/typography` (belum terpasang di
-            project ini) — gaya tag mentah dipetakan manual lewat selector
-            turunan supaya tidak menambah dependensi baru untuk dua
-            pekerjaan ini.
-          */}
-          <div
-            className="text-fc-body text-fc-ink-soft [&_a]:text-fc-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-fc-line [&_blockquote]:pl-4 [&_blockquote]:text-fc-muted [&_h2]:mt-8 [&_h2]:text-fc-h3-card [&_h2]:font-semibold [&_h2]:text-fc-ink [&_h3]:mt-6 [&_h3]:text-fc-h3-card [&_h3]:font-semibold [&_h3]:text-fc-ink [&_h4]:mt-5 [&_h4]:font-semibold [&_h4]:text-fc-ink [&_li]:mt-1 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&>*:first-child]:mt-0"
-            dangerouslySetInnerHTML={{ __html: article.body }}
-          />
+          <RichText html={article.body} />
         </div>
 
         <script

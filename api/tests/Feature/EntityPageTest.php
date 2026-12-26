@@ -74,7 +74,7 @@ class EntityPageTest extends TestCase
     {
         return $this->as($user)->post(
             "/api/entities/{$entity->ulid}/pages",
-            $extra + ['title' => $title, 'body' => "Berdiri sejak 1998.\n\nBuka setiap hari."],
+            $extra + ['title' => $title, 'body' => '<p>Berdiri sejak 1998.</p><p>Buka setiap hari.</p>'],
             ['Accept' => 'application/json'],
         );
     }
@@ -100,7 +100,7 @@ class EntityPageTest extends TestCase
         $this->assertSame(['tentang-kami'], $this->menu($with));
         $this->assertSame([], $this->menu($without));
         $this->getJson("/api/entities/{$with->slug}/public/pages/tentang-kami")->assertOk()
-            ->assertJsonPath('data.body', "Berdiri sejak 1998.\n\nBuka setiap hari.")
+            ->assertJsonPath('data.body', '<p>Berdiri sejak 1998.</p><p>Buka setiap hari.</p>')
             ->assertJsonPath('data.image.width', 1600);
         // Menu tidak membawa isi halamannya.
         $this->assertSame(['slug', 'title'], array_keys($this->getJson("/api/entities/{$with->slug}/public")->json('data.pages.0')));
@@ -227,6 +227,39 @@ class EntityPageTest extends TestCase
         $this->assertSame('Tentang kami', EntityPage::sole()->title);
     }
 
+    public function test_the_body_keeps_formatting_but_never_scripts(): void
+    {
+        $entity = $this->entity();
+        $owner = $this->member($entity);
+        $safe = '<h2>Fasilitas</h2><p><strong>Parkir</strong> <em>luas</em></p><ul><li><p>Musala</p></li></ul><p><a href="https://contoh.id">Situs</a></p>';
+
+        $this->add($owner, $entity, 'Aman', ['body' => $safe])->assertCreated()->assertJsonPath('data.body', $safe);
+
+        $body = $this->add($owner, $entity, 'Jahat', ['body' => '<p onclick="x()">Halo</p><script>alert(1)</script><a href="javascript:alert(1)">klik</a><img src=x onerror=alert(1)>'])
+            ->assertCreated()->json('data.body');
+        $this->assertStringContainsString('<p>Halo</p>', $body);
+        $this->assertDoesNotMatchRegularExpression('/script|onclick|onerror|<img/i', $body);
+        $this->assertSame($body, EntityPage::where('title', 'Jahat')->value('body'));
+
+        // Mengubah lewat pintu yang sama.
+        $id = EntityPage::where('title', 'Aman')->value('ulid');
+        $this->as($owner)->postJson("/api/entities/{$entity->ulid}/pages/{$id}", ['title' => 'Aman', 'body' => '<p>Baru</p><script>1</script>'])
+            ->assertOk()->assertJsonPath('data.body', '<p>Baru</p>');
+    }
+
+    public function test_plain_text_pages_become_html_once(): void
+    {
+        $entity = $this->entity();
+        $this->add($this->member($entity), $entity)->assertCreated();
+        DB::table('entity_pages')->update(['body' => "Jahit & bordir <cepat>\r\n\r\nSenin\nSelasa"]);
+        $migration = require database_path('migrations/2025_01_01_000280_convert_entity_page_bodies_to_html.php');
+
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('<p>Jahit &amp; bordir &lt;cepat&gt;</p><p>Senin<br />Selasa</p>', EntityPage::sole()->body);
+    }
+
     public function test_bad_input_is_refused(): void
     {
         $entity = $this->entity();
@@ -234,7 +267,9 @@ class EntityPageTest extends TestCase
 
         $this->add($owner, $entity, '')->assertJsonValidationErrors('title');
         $this->add($owner, $entity, str_repeat('a', 61))->assertJsonValidationErrors('title');
-        $this->add($owner, $entity, extra: ['body' => ''])->assertJsonValidationErrors('body');
+        foreach (['', '<p></p>', '<p>&nbsp;</p><p> </p>', '<script>alert(1)</script>', str_repeat('a', 50001)] as $body) {
+            $this->add($owner, $entity, extra: ['body' => $body])->assertJsonValidationErrors('body');
+        }
         $this->add($owner, $entity, extra: ['image' => UploadedFile::fake()->create('a.svg', 5, 'image/svg+xml')])->assertJsonValidationErrors('image');
         $this->assertSame(0, EntityPage::count());
     }

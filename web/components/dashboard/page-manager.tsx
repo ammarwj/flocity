@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
@@ -27,11 +28,20 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import type { EntityPage } from "@/lib/api/types";
+import { htmlToText } from "@/lib/html-text";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: EntityPage };
+
+// Pustaka editornya besar, jadi baru diunduh saat dialognya dibuka.
+const RichTextEditor = dynamic(
+  () => import("@/components/dashboard/rich-text-editor").then((mod) => mod.RichTextEditor),
+  {
+    ssr: false,
+    loading: () => <div className="mt-2 h-64 animate-pulse rounded-float bg-fc-bg-hero motion-reduce:animate-none" />,
+  }
+);
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -221,7 +231,7 @@ export function PageManager({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold [overflow-wrap:anywhere] text-fc-ink">{page.title}</p>
-                <p className="mt-0.5 line-clamp-1 text-fc-body-sm text-fc-muted">{page.body}</p>
+                <p className="mt-0.5 line-clamp-1 text-fc-body-sm text-fc-muted">{htmlToText(page.body)}</p>
               </div>
               <div className="flex shrink-0 gap-1 max-[760px]:-ml-3 max-[760px]:w-full">
                 {enabled && (
@@ -282,19 +292,17 @@ export function PageManager({
               </div>
 
               <div>
-                <Label htmlFor="page-body">Isi</Label>
-                <Textarea
-                  id="page-body"
-                  value={body}
-                  maxLength={20000}
-                  onChange={(event) => setBody(event.target.value)}
-                  className="mt-2 min-h-48"
-                  aria-invalid={Boolean(errors.body?.length)}
-                  aria-describedby="page-body-hint"
-                />
-                <p id="page-body-hint" className="mt-1.5 text-fc-body-sm text-fc-muted">
-                  Beri satu baris kosong untuk memulai paragraf baru.
+                <p id="page-body-label" className="text-sm font-medium text-fc-ink">
+                  Isi
                 </p>
+                <RichTextEditor
+                  key={editing?.id ?? "new"}
+                  initialHtml={body}
+                  onChange={setBody}
+                  labelledBy="page-body-label"
+                  invalid={Boolean(errors.body?.length)}
+                  className="mt-2"
+                />
                 <FieldError messages={errors.body} />
               </div>
 

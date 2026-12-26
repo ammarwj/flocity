@@ -24,6 +24,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
 import { formatRupiah } from "@/lib/utils";
+import type { PlanUpgrade } from "@/lib/plan-upgrade";
 import type { DashboardGalleryItem, EntityDashboard, MediaItem } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -32,9 +33,6 @@ const MAX_CAPTION_LENGTH = 500;
 const FILE_HINT = "JPG, PNG, WebP, atau GIF. Maksimal 10MB per foto.";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-/** Paket termurah yang memuat lebih banyak foto, dari `GET /api/plans`. */
-export type GalleryUpgrade = { name: string; photos: number; priceMonthly: number };
 
 type ApiErrorPayload = {
   ok: false;
@@ -62,7 +60,7 @@ export function GalleryManager({
   upgrade,
 }: {
   entity: EntityDashboard;
-  upgrade: GalleryUpgrade | null;
+  upgrade: PlanUpgrade | null;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<DashboardGalleryItem[]>(entity.gallery ?? []);
@@ -256,7 +254,7 @@ export function GalleryManager({
         </p>
         <p className="mt-0.5 text-fc-body-sm text-fc-ink-soft">
           {upgrade
-            ? `Paket ${upgrade.name} memuat sampai ${upgrade.photos} foto, ${formatRupiah(upgrade.priceMonthly)} per bulan.`
+            ? `Paket ${upgrade.name} memuat sampai ${upgrade.limit} foto, ${formatRupiah(upgrade.priceMonthly)} per bulan.`
             : "Hapus satu foto untuk menambah yang baru."}
         </p>
       </div>

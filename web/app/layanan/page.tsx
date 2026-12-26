@@ -64,7 +64,7 @@ export default function LayananPage(props: PageProps<"/layanan">) {
         </div>
 
         <div className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6">
-          <Suspense fallback={<CardGridSkeleton />}>
+          <Suspense fallback={<CardGridSkeleton band={false} />}>
             <Results searchParams={props.searchParams} />
           </Suspense>
         </div>

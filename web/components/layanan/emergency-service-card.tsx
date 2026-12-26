@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { resolveIcon } from "@/lib/icons";
 import { formatVerifiedDate, regionLabel } from "@/lib/layanan-format";
+import { linkDisplay, linkHref } from "@/lib/entity-links";
 import type { PublicService } from "@/lib/api/types";
 
 /**
@@ -20,6 +21,7 @@ import type { PublicService } from "@/lib/api/types";
 export function EmergencyServiceCard({ service }: { service: PublicService }) {
   const Icon = resolveIcon(service.category?.icon);
   const region = regionLabel(service.region);
+  const websiteHref = service.website_url ? linkHref("website", service.website_url) : null;
 
   return (
     <div className="flex flex-col gap-4 rounded-card bg-fc-surface p-6 shadow-fc-card">
@@ -65,6 +67,22 @@ export function EmergencyServiceCard({ service }: { service: PublicService }) {
               {altPhone}
             </a>
           ))}
+        </div>
+      )}
+
+      {websiteHref && (
+        <div className="flex items-center gap-x-1 text-fc-body-sm text-fc-muted">
+          <span className="shrink-0">Situs web:</span>
+          <a
+            href={websiteHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 min-w-0 items-center font-medium text-fc-ink-soft hover:text-fc-primary"
+          >
+            <span className="truncate">
+              {linkDisplay({ type: "website", value: websiteHref, label: null })}
+            </span>
+          </a>
         </div>
       )}
 

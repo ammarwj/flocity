@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Category, EntityDashboard } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import { updateProfileAction, type UpdateProfileState } from "@/app/dashboard/entitas/[ulid]/profil/actions";
 
 const initialState: UpdateProfileState = { errors: {}, message: null, success: false };
@@ -28,9 +29,11 @@ const initialState: UpdateProfileState = { errors: {}, message: null, success: f
 export function EditProfileForm({
   entity,
   categories,
+  categoryOffer,
 }: {
   entity: EntityDashboard;
   categories: Category[];
+  categoryOffer: PlanOffer;
 }) {
   const action = updateProfileAction.bind(null, entity.id);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -84,7 +87,7 @@ export function EditProfileForm({
         <FieldError messages={state.errors.category} />
       </div>
 
-      <ExtraCategories entity={entity} categories={categories} primary={category} errors={state.errors} />
+      <ExtraCategories offer={categoryOffer} entity={entity} categories={categories} primary={category} errors={state.errors} />
 
       <div>
         <Label htmlFor="short_description">Deskripsi singkat</Label>
@@ -115,11 +118,13 @@ function ExtraCategories({
   categories,
   primary,
   errors,
+  offer,
 }: {
   entity: EntityDashboard;
   categories: Category[];
   primary: string;
   errors: Record<string, string[]>;
+  offer: PlanOffer;
 }) {
   const saved = entity.extra_categories ?? [];
   const limit = entity.extra_categories_limit ?? 0;
@@ -128,22 +133,23 @@ function ExtraCategories({
   // API lama belum mengirim field ini: jangan menampilkan pilihan yang tidak tersimpan.
   if (!entity.extra_categories) return null;
 
-  const plansLink = (
-    <Link
-      href={`/dashboard/entitas/${entity.id}/langganan`}
-      className="inline-flex min-h-11 items-center font-semibold text-fc-primary hover:underline"
-    >
-      Lihat paket
-    </Link>
+  const planNote = (message: string) => (
+    <PlanLimitNote
+      entityId={entity.id}
+      moduleName="Kategori tambahan"
+      unit="kategori"
+      planName={entity.plan?.name}
+      // Jatah paket menghitung kategori utama juga.
+      limit={limit + 1}
+      used={saved.length + 1}
+      offer={offer}
+      message={message}
+      variant="outline"
+    />
   );
 
   if (limit === 0 && saved.length === 0) {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-float bg-fc-bg-hero px-4 py-1 text-fc-body-sm text-fc-ink-soft">
-        <p className="py-2">Paket Anda saat ini hanya mencakup satu kategori.</p>
-        {plansLink}
-      </div>
-    );
+    return planNote("Paket Anda saat ini hanya mencakup satu kategori");
   }
 
   const options = categories.filter((item) => item.slug !== primary);
@@ -186,10 +192,9 @@ function ExtraCategories({
       </Select>
       <FieldError messages={messages} />
       {hidden.length > 0 ? (
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-fc-body-sm text-fc-ink-soft">
-          Tidak tampil di paket ini: {hidden.map((item) => item.name).join(", ")}.
-          {plansLink}
-        </p>
+        <div className="mt-3">
+          {planNote(`Tidak tampil di paket ini: ${hidden.map((item) => item.name).join(", ")}`)}
+        </div>
       ) : (
         <p className="mt-2 text-fc-body-sm text-fc-muted">
           Profil Anda juga muncul saat warga membuka kategori ini.

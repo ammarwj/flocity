@@ -14,6 +14,7 @@ import {
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CardFace, type CardImages, type WrapField } from "@/components/business-card/card-face";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +40,7 @@ import {
   type CardFieldLimit,
 } from "@/lib/business-card";
 import { cn } from "@/lib/cn";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: BusinessCard };
 
@@ -63,11 +65,15 @@ export function BusinessCardEditor({
   initial,
   enabled,
   limits,
+  planName,
+  offer,
 }: {
   ulid: string;
   initial: BusinessCard;
   enabled: boolean;
   limits: Record<CardFieldKey, CardFieldLimit>;
+  planName?: string | null;
+  offer: PlanOffer;
 }) {
   const [card, setCard] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -209,16 +215,22 @@ export function BusinessCardEditor({
     <div className="mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
       <section aria-label="Desain kartu" className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5 xl:sticky xl:top-[calc(var(--fc-top-bar)+24px)]">
         {!enabled && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-            <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-              {card.saved
-                ? "Kartu Anda tersimpan, tetapi tidak bisa diubah atau diunduh karena paket saat ini tidak mencakupnya."
-                : "Paket Anda saat ini belum mencakup kartu nama. Ini contohnya dengan isi profil Anda."}
-            </p>
-            <Button variant="outline" render={<Link href={`/dashboard/entitas/${ulid}/langganan`} />}>
-              Lihat paket
-            </Button>
-            {removeButton}
+          <div className="mb-6">
+            <PlanLimitNote
+              entityId={ulid}
+              moduleName="Kartu nama"
+              unit="kartu nama"
+              planName={planName}
+              limit={0}
+              used={card.saved ? 1 : 0}
+              offer={offer}
+              note="Kartu Anda tetap tersimpan, tetapi tidak bisa diubah atau diunduh sampai paket ditingkatkan."
+            />
+            {card.saved ? (
+              <div className="mt-3">{removeButton}</div>
+            ) : (
+              <p className="mt-4 text-fc-body-sm text-fc-muted">Ini contohnya dengan isi profil Anda.</p>
+            )}
           </div>
         )}
 

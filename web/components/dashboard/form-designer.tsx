@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { OptionsInput } from "@/components/dashboard/options-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ import {
   fieldTypeUsesOptions,
 } from "@/lib/form-field-types";
 import type { EntityDashboard, EntityForm, EntityFormField, FormFieldType } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type ApiErrorPayload = {
   ok: false;
@@ -84,9 +85,11 @@ function rowFromField(field: EntityFormField): Row {
 export function FormDesigner({
   entity,
   form,
+  offer,
 }: {
-  entity: Pick<EntityDashboard, "id" | "form_fields_limit" | "can_manage_forms">;
+  entity: Pick<EntityDashboard, "id" | "form_fields_limit" | "can_manage_forms" | "plan">;
   form: EntityForm;
+  offer: PlanOffer;
 }) {
   const router = useRouter();
   const keyCounter = useRef(0);
@@ -112,7 +115,7 @@ export function FormDesigner({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fieldsLimit = entity.form_fields_limit;
-  const atFieldsLimit = fieldsLimit > 0 && rows.length >= fieldsLimit;
+  const atFieldsLimit = rows.length >= fieldsLimit;
   const hasSubmissions = (form.submissions_count ?? 0) > 0;
 
   function updateRow(key: string, patch: Partial<Row>) {
@@ -357,15 +360,6 @@ export function FormDesigner({
           </p>
         )}
 
-        {limitMessage && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
-            <p className="text-fc-body-sm text-fc-danger-cta">{limitMessage}</p>
-            <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-              Lihat paket
-            </Button>
-          </div>
-        )}
-
         <FieldError messages={fieldErrors.fields} />
 
         <ol className="mt-4 flex flex-col gap-3">
@@ -486,20 +480,34 @@ export function FormDesigner({
           })}
         </ol>
 
+        {(atFieldsLimit || limitMessage) && (
+          <div className="mt-4">
+            <PlanLimitNote
+              entityId={entity.id}
+              moduleName="Perancang formulir"
+              unit="isian"
+              planName={entity.plan?.name}
+              limit={fieldsLimit}
+              used={rows.length}
+              offer={offer}
+              message={limitMessage}
+              note="Isian yang sudah dibuat tetap tersimpan."
+              variant="outline"
+            />
+            {fieldsDirty && (
+              <p className="mt-2 text-fc-body-sm text-fc-muted">
+                Simpan susunan isian dulu sebelum memilih paket, supaya perubahan Anda tidak hilang.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {!atFieldsLimit && fieldsLimit > 0 && (
+          {!atFieldsLimit && (
             <Button type="button" variant="outline" onClick={addRow}>
               <PlusIcon />
               Tambah isian
             </Button>
-          )}
-          {atFieldsLimit && (
-            <p className="text-fc-body-sm text-fc-muted">
-              Batas isian paket ini sudah terpakai.{" "}
-              <Link href="/paket" className="font-medium text-fc-primary hover:underline">
-                Lihat paket
-              </Link>
-            </p>
           )}
           <Button type="button" disabled={fieldsPending || !fieldsDirty} onClick={saveFields}>
             {fieldsPending ? "Menyimpan..." : "Simpan susunan isian"}

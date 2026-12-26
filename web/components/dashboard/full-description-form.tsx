@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import type { EntityDashboard } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]> };
 
@@ -16,7 +17,7 @@ type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]
  * `can_set_full_description` (izin + paket) dan gerbang sungguhannya dari
  * API; isi yang tersimpan tetap bisa dihapus walau paket turun.
  */
-export function FullDescriptionForm({ entity }: { entity: EntityDashboard }) {
+export function FullDescriptionForm({ entity, offer }: { entity: EntityDashboard; offer: PlanOffer }) {
   const router = useRouter();
   const saved = entity.full_description ?? "";
   const [body, setBody] = useState(saved);
@@ -107,16 +108,19 @@ export function FullDescriptionForm({ entity }: { entity: EntityDashboard }) {
           </div>
         </form>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {saved
-              ? "Deskripsi Anda tersimpan, tetapi tidak tampil karena paket saat ini tidak mencakupnya."
-              : "Paket Anda saat ini belum mencakup deskripsi lengkap."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}>
-            Lihat paket
-          </Button>
-          {removeButton}
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={entity.id}
+            moduleName="Deskripsi lengkap"
+            unit="deskripsi lengkap"
+            planName={entity.plan?.name}
+            limit={0}
+            used={saved ? 1 : 0}
+            offer={offer}
+            note="Deskripsi Anda tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan."
+            variant="outline"
+          />
+          {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>
       )}
     </section>

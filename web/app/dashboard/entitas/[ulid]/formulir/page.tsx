@@ -5,6 +5,7 @@ import { ContactFormCard } from "@/components/dashboard/contact-form-card";
 import { FormsManager } from "@/components/dashboard/forms-manager";
 import { getEntity } from "@/lib/api/entities";
 import { listForms } from "@/lib/api/forms";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Formulir Entitas" };
 
@@ -22,6 +23,15 @@ async function EntityFormsContent({
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/formulir">, "params">) {
   const { ulid } = await params;
   const [entity, forms] = await Promise.all([getEntity(ulid), listForms(ulid)]);
+  // Dua fitur berbeda, jadi paket yang membukanya juga bisa berbeda.
+  const [contactOffer, customOffer] = await Promise.all([
+    getPlanOffer(ulid, { featureKey: "contact_form", limit: null, visible: !entity.has_contact_form }),
+    getPlanOffer(ulid, {
+      featureKey: "custom_forms",
+      limit: entity.forms_limit,
+      visible: entity.forms_used >= entity.forms_limit,
+    }),
+  ]);
 
   return (
     <div className="fc-page">
@@ -30,12 +40,12 @@ async function EntityFormsContent({
         description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
       />
       <div className="mt-7 flex flex-col gap-5">
-        <ContactFormCard entity={entity} form={forms.find((form) => form.kind === "contact")} />
+        <ContactFormCard entity={entity} form={forms.find((form) => form.kind === "contact")} offer={contactOffer} />
         <section
           aria-labelledby="custom-forms-heading"
           className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5"
         >
-          <FormsManager entity={entity} forms={forms.filter((form) => form.kind !== "contact")} />
+          <FormsManager entity={entity} forms={forms.filter((form) => form.kind !== "contact")} offer={customOffer} />
         </section>
       </div>
     </div>

@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PencilIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EntityBanner } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import { formatTanggal } from "@/lib/utils";
 
 type Placement = EntityBanner["placement"];
@@ -58,11 +59,15 @@ export function BannerManager({
   banners,
   limit,
   used,
+  planName,
+  offer,
 }: {
   ulid: string;
   banners: EntityBanner[];
   limit: number;
   used: number;
+  planName?: string | null;
+  offer: PlanOffer;
 }) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -173,16 +178,18 @@ export function BannerManager({
         )}
       </div>
 
-      {limit === 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {banners.length > 0
-              ? "Banner ini tersimpan, tetapi tidak tayang karena paket saat ini tidak mencakupnya."
-              : "Paket Anda saat ini belum mencakup banner sponsor."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${ulid}/langganan`} />}>
-            Lihat paket
-          </Button>
+      {!canAdd && (
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={ulid}
+            moduleName="Banner sponsor"
+            unit="banner"
+            planName={planName}
+            limit={limit}
+            used={banners.length}
+            offer={offer}
+            note="Banner Anda tetap tersimpan, tetapi tidak tayang sampai paket ditingkatkan."
+          />
         </div>
       )}
 

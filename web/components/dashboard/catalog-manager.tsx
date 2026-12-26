@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ChevronDownIcon,
@@ -37,7 +38,7 @@ import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { CatalogRowBody, CatalogTileBody, catalogLayoutFor } from "@/components/entity/catalog-list";
 import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
-import type { PlanUpgrade } from "@/lib/plan-upgrade";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import type {
   CatalogCtaType,
   CatalogItem,
@@ -167,7 +168,7 @@ export function CatalogManager({
   canManage,
   limit,
   planName,
-  upgrade,
+  offer,
   tint,
 }: {
   ulid: string;
@@ -178,7 +179,7 @@ export function CatalogManager({
   /** Batas paket dari server; 0 = paket tidak mencakup modul ini. */
   limit: number;
   planName?: string | null;
-  upgrade: PlanUpgrade | null;
+  offer: PlanOffer;
   tint?: string | null;
 }) {
   const [layout, setLayout] = useState<ProfileLayout>(initialLayout ?? "list");
@@ -203,6 +204,7 @@ export function CatalogManager({
   const [forbidden, setForbidden] = useState(!canManage);
   const [reorderPending, setReorderPending] = useState(false);
 
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const canWrite = !forbidden;
   const atLimit = limitMessage !== null || items.length >= limit;
@@ -333,6 +335,8 @@ export function CatalogManager({
     setItems((prev) =>
       isEdit ? prev.map((i) => (i.id === saved.id ? saved : i)) : [...prev, saved]
     );
+    // Jatah baru saja habis: minta server menyertakan harga untuk modal paket.
+    if (!isEdit && items.length + 1 >= limit) router.refresh();
     toast.success(isEdit ? "Perubahan disimpan" : "Item ditambahkan");
     setDialogOpen(false);
   }
@@ -340,6 +344,7 @@ export function CatalogManager({
   function handleWriteFailure(payload: ApiErrorPayload) {
     if (payload.feature) {
       setLimitMessage(payload.message ?? "Paket Anda belum mencakup ini.");
+      router.refresh();
       setDialogOpen(false);
       return;
     }
@@ -444,7 +449,7 @@ export function CatalogManager({
             planName={planName}
             limit={limit}
             used={items.length}
-            upgrade={upgrade}
+            offer={offer}
             message={limitMessage}
           />
         </div>

@@ -3,7 +3,6 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -21,10 +20,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
-import { formatRupiah } from "@/lib/utils";
-import type { PlanUpgrade } from "@/lib/plan-upgrade";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import type { DashboardGalleryItem, EntityDashboard, MediaItem } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -57,10 +56,10 @@ type ApiErrorPayload = {
  */
 export function GalleryManager({
   entity,
-  upgrade,
+  offer,
 }: {
   entity: EntityDashboard;
-  upgrade: PlanUpgrade | null;
+  offer: PlanOffer;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<DashboardGalleryItem[]>(entity.gallery ?? []);
@@ -246,28 +245,18 @@ export function GalleryManager({
   }
 
   // Di atas foto hanya saat penuh; selain itu unggah yang terlihat dulu.
-  const upgradeNote = (upgrade || atLimit) && (
-    <div className="flex flex-col gap-3 rounded-float bg-fc-bg-hero px-5 py-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <p className="text-fc-body font-semibold text-fc-ink">
-          {atLimit && entity.gallery_limit > 0 ? "Galeri Anda sudah penuh" : "Butuh lebih banyak foto?"}
-        </p>
-        <p className="mt-0.5 text-fc-body-sm text-fc-ink-soft">
-          {upgrade
-            ? `Paket ${upgrade.name} memuat sampai ${upgrade.limit} foto, ${formatRupiah(upgrade.priceMonthly)} per bulan.`
-            : "Hapus satu foto untuk menambah yang baru."}
-        </p>
-      </div>
-      {upgrade && (
-        <Button
-          variant="outline"
-          className="self-start md:self-auto"
-          render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}
-        >
-          Tingkatkan paket
-        </Button>
-      )}
-    </div>
+  const upgradeNote = (offer.plans.length > 0 || atLimit) && (
+    <PlanLimitNote
+      entityId={entity.id}
+      moduleName="Galeri"
+      unit="foto"
+      planName={entity.plan?.name}
+      limit={entity.gallery_limit}
+      used={entity.gallery_used}
+      offer={offer}
+      message={atLimit ? null : "Butuh lebih banyak foto?"}
+      variant={atLimit ? "default" : "outline"}
+    />
   );
 
   return (

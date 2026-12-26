@@ -8,6 +8,7 @@ import { FullDescriptionForm } from "@/components/dashboard/full-description-for
 import { PromoForm } from "@/components/dashboard/promo-form";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Profil Entitas" };
 
@@ -33,6 +34,37 @@ async function EntityProfileContent({
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/profil">, "params">) {
   const { ulid } = await params;
   const [entity, categories] = await Promise.all([getEntity(ulid), getCategories()]);
+  const extraLimit = entity.extra_categories_limit ?? 0;
+  const [coverOffer, descriptionOffer, ctaOffer, promoOffer, categoryOffer] = await Promise.all([
+    getPlanOffer(ulid, {
+      featureKey: "custom_cover",
+      limit: null,
+      visible: Boolean(entity.can_manage_media) && !entity.can_upload_cover,
+    }),
+    getPlanOffer(ulid, {
+      featureKey: "full_description",
+      limit: null,
+      visible: entity.can_edit && !entity.can_set_full_description,
+    }),
+    getPlanOffer(ulid, {
+      featureKey: "custom_cta",
+      limit: null,
+      visible: entity.can_edit && !entity.can_set_custom_cta,
+    }),
+    getPlanOffer(ulid, {
+      featureKey: "promo_features",
+      limit: null,
+      visible: entity.can_edit && !entity.can_set_promo,
+    }),
+    getPlanOffer(ulid, {
+      featureKey: "multi_category",
+      // Jatah paket menghitung kategori utama juga.
+      limit: extraLimit + 1,
+      visible:
+        entity.can_edit &&
+        (extraLimit === 0 || Boolean(entity.extra_categories?.some((category) => !category.is_public))),
+    }),
+  ]);
 
   return (
     <div className="fc-page">
@@ -63,20 +95,20 @@ async function EntityProfileContent({
             Yang dibaca warga pertama kali di direktori dan di profil Anda.
           </p>
           {entity.can_edit ? (
-            <EditProfileForm entity={entity} categories={categories} />
+            <EditProfileForm entity={entity} categories={categories} categoryOffer={categoryOffer} />
           ) : (
             <p className="text-fc-body text-fc-muted">
               Anda tidak memiliki izin untuk mengubah profil entitas ini.
             </p>
           )}
         </section>
-        {entity.can_edit && <FullDescriptionForm entity={entity} />}
-        {entity.can_edit && <CustomCtaForm entity={entity} />}
-        {entity.can_edit && <PromoForm entity={entity} />}
+        {entity.can_edit && <FullDescriptionForm entity={entity} offer={descriptionOffer} />}
+        {entity.can_edit && <CustomCtaForm entity={entity} offer={ctaOffer} />}
+        {entity.can_edit && <PromoForm entity={entity} offer={promoOffer} />}
         </div>
 
         <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5 xl:sticky xl:top-6">
-          <BrandMediaManager entity={entity} />
+          <BrandMediaManager entity={entity} coverOffer={coverOffer} />
         </div>
       </div>
     </div>

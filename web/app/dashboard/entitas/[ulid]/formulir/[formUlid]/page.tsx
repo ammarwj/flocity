@@ -7,6 +7,7 @@ import { FormDesigner } from "@/components/dashboard/form-designer";
 import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getForm } from "@/lib/api/forms";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Atur formulir" };
 
@@ -28,6 +29,14 @@ async function EntityFormDesignerContent({
   const [entity, form] = await Promise.all([getEntity(ulid), getForm(ulid, formUlid)]);
 
   if (!form) notFound();
+
+  const offer = await getPlanOffer(ulid, {
+    featureKey: "form_fields_max",
+    requires: "custom_forms",
+    limit: entity.form_fields_limit,
+    // Isian ditambah di klien, jadi jatahnya bisa habis tanpa memuat ulang halaman.
+    visible: form.can_edit,
+  });
 
   return (
     <div className="fc-page">
@@ -59,7 +68,7 @@ async function EntityFormDesignerContent({
           )}
         </div>
 
-        <FormDesigner entity={entity} form={form} />
+        <FormDesigner entity={entity} form={form} offer={offer} />
       </div>
     </div>
   );

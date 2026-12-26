@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { FilterSegments } from "@/components/shell/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
-import Link from "next/link";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { VisitsChart } from "@/components/dashboard/visits-chart";
-import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getEntityAnalytics } from "@/lib/api/analytics";
 import { ApiError } from "@/lib/api/client";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 import type { EntityAnalytics } from "@/lib/api/types";
 
 export const metadata: Metadata = { title: "Statistik Entitas" };
@@ -59,7 +59,7 @@ async function EntityAnalyticsContent({
   );
 
   let data: EntityAnalytics | null = null;
-  let denial: { kind: "plan" | "permission"; message: string } | null = null;
+  let denial: { kind: "plan" | "permission"; message: string | null } | null = null;
 
   const historyDays = entity.analytics_history_days;
   const options = PERIOD_OPTIONS.filter((d) => d <= historyDays);
@@ -81,7 +81,8 @@ async function EntityAnalyticsContent({
   } catch (error) {
     if (error instanceof ApiError && error.status === 403) {
       denial = error.feature
-        ? { kind: "plan", message: error.message }
+        ? // Judul bawaan sudah menjelaskan paket tanpa statistik; sisanya pakai pesan server.
+          { kind: "plan", message: error.feature === "basic_analytics" ? null : error.message }
         : {
             kind: "permission",
             message:
@@ -97,11 +98,19 @@ async function EntityAnalyticsContent({
       <div className="fc-page">
         {header}
         <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
-          <p className="max-w-[640px] text-fc-body text-fc-ink-soft">{denial?.message}</p>
-          {denial?.kind === "plan" && (
-            <Button className="mt-4" variant="outline" render={<Link href="/paket" />}>
-              Lihat paket
-            </Button>
+          {denial?.kind === "plan" ? (
+            <PlanLimitNote
+              entityId={entity.id}
+              moduleName="Statistik"
+              unit="statistik"
+              planName={entity.plan?.name}
+              limit={0}
+              used={0}
+              offer={await getPlanOffer(ulid, { featureKey: "basic_analytics", limit: null, visible: true })}
+              message={denial.message}
+            />
+          ) : (
+            <p className="max-w-[640px] text-fc-body text-fc-ink-soft">{denial?.message}</p>
           )}
         </div>
       </div>
@@ -240,14 +249,20 @@ async function EntityAnalyticsContent({
             </dl>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-5 py-4">
-            <p className="text-fc-body-sm text-fc-ink-soft">
-              Rincian klik per jenis (WhatsApp, telepon, katalog, artikel), kiriman formulir, dan
-              unduhan QR tidak tersedia di paket ini.
+          <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
+            <h2 className="text-fc-h3-card font-semibold text-fc-ink">Aksi pengunjung</h2>
+            <p className="mt-1 mb-5 max-w-[70ch] text-fc-body-sm text-fc-muted">
+              Klik per jenis (WhatsApp, telepon, katalog, artikel), kiriman formulir, dan unduhan QR.
             </p>
-            <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-              Lihat paket
-            </Button>
+            <PlanLimitNote
+              entityId={entity.id}
+              moduleName="Rincian aksi pengunjung"
+              unit="rincian"
+              planName={entity.plan?.name}
+              limit={0}
+              used={0}
+              offer={await getPlanOffer(ulid, { featureKey: "advanced_analytics", limit: null, visible: true })}
+            />
           </div>
         )}
       </div>

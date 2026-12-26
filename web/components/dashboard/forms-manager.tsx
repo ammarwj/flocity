@@ -19,7 +19,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import type { EntityDashboard, EntityForm } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type ApiErrorPayload = {
   ok: false;
@@ -32,9 +34,10 @@ type ApiErrorPayload = {
 type Props = {
   entity: Pick<
     EntityDashboard,
-    "id" | "can_manage_forms" | "forms_limit" | "forms_used"
+    "id" | "can_manage_forms" | "forms_limit" | "forms_used" | "plan"
   >;
   forms: EntityForm[];
+  offer: PlanOffer;
 };
 
 /**
@@ -46,12 +49,12 @@ type Props = {
  *   `forms_limit` 0 berarti paket tidak mencakup formulir — kalimat
  *   "tidak tersedia di paket ini", bukan "belum ada formulir".
  * - reaktif: 403 dengan `feature` pada POST mengganti tombol dengan
- *   pesan batas + tautan paket; 422 tampil inline di dialog.
+ *   pesan batas + pilihan paket; 422 tampil inline di dialog.
  *
  * Nol-kiriman tetap dicetak "0": `submissions_count` null (tanpa izin
  * baca kiriman) tidak menampilkan hitungan sama sekali, bukan "0".
  */
-export function FormsManager({ entity, forms }: Props) {
+export function FormsManager({ entity, forms, offer }: Props) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState("");
@@ -92,6 +95,7 @@ export function FormsManager({ entity, forms }: Props) {
     if (!payload.ok) {
       if (payload.feature) {
         setLimitMessage(payload.message ?? "Paket Anda belum mencakup formulir tambahan.");
+        router.refresh();
         setDialogOpen(false);
         return;
       }
@@ -129,29 +133,18 @@ export function FormsManager({ entity, forms }: Props) {
         )}
       </div>
 
-      {!planHasForms && (
-        <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="text-fc-body-sm text-fc-ink-soft">
-            Paket entitas ini tidak mencakup formulir buatan sendiri.
-            {forms.length > 0 &&
-              " Formulir yang sudah dibuat tidak menerima kiriman baru, dan kiriman lama tetap bisa dibaca."}
-          </p>
-          <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-            Lihat paket
-          </Button>
-        </div>
-      )}
-
-      {(atLimit || limitMessage) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
-          <p className="text-fc-body-sm text-fc-danger-cta">
-            {limitMessage ??
-              `Batas formulir paket ini sudah terpakai (${entity.forms_used} dari ${entity.forms_limit}).`}
-          </p>
-          <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-            Lihat paket
-          </Button>
-        </div>
+      {(!planHasForms || atLimit || limitMessage) && (
+        <PlanLimitNote
+          entityId={entity.id}
+          moduleName="Formulir buatan sendiri"
+          unit="formulir"
+          planName={entity.plan?.name}
+          limit={entity.forms_limit}
+          used={forms.length}
+          offer={offer}
+          message={limitMessage}
+          note="Formulir yang sudah dibuat tidak menerima kiriman baru, dan kiriman lama tetap bisa dibaca."
+        />
       )}
 
       {forbidden && (

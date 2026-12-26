@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { getBusinessCard } from "@/lib/api/business-card";
 import { ApiError } from "@/lib/api/client";
 import { getEntity } from "@/lib/api/entities";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Kartu Nama Entitas" };
 
@@ -29,6 +30,11 @@ async function EntityBusinessCardContent({
       throw error;
     }),
   ]);
+  const offer = await getPlanOffer(ulid, {
+    featureKey: "business_card",
+    limit: null,
+    visible: card !== null && !card.meta.enabled,
+  });
 
   return (
     <div className="fc-page">
@@ -47,7 +53,14 @@ async function EntityBusinessCardContent({
               .
             </p>
           )}
-          <BusinessCardEditor ulid={entity.id} initial={card.data} enabled={card.meta.enabled} limits={card.meta.fields} />
+          <BusinessCardEditor
+            ulid={entity.id}
+            initial={card.data}
+            enabled={card.meta.enabled}
+            limits={card.meta.fields}
+            planName={entity.plan?.name}
+            offer={offer}
+          />
         </>
       ) : (
         <p className="mt-7 max-w-[60ch] rounded-card bg-fc-surface p-7 text-fc-body text-fc-muted shadow-fc-card">

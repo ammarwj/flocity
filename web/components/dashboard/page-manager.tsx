@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -16,6 +15,7 @@ import {
   UploadIcon,
 } from "lucide-react";
 import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import type { EntityPage } from "@/lib/api/types";
 import { htmlToText } from "@/lib/html-text";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: EntityPage };
 
@@ -46,6 +47,8 @@ export function PageManager({
   enabled,
   max,
   publicBase,
+  planName,
+  offer,
 }: {
   ulid: string;
   initialPages: EntityPage[];
@@ -53,6 +56,8 @@ export function PageManager({
   max: number;
   /** Alamat publik tanpa slug halaman; `null` selama entitas belum terbit. */
   publicBase: string | null;
+  planName?: string | null;
+  offer: PlanOffer;
 }) {
   const reduceMotion = useReducedMotion();
   const [pages, setPages] = useState(initialPages);
@@ -180,15 +185,16 @@ export function PageManager({
       </div>
 
       {!enabled && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {pages.length > 0
-              ? "Halaman ini tersimpan, tetapi tidak tampil karena paket saat ini tidak mencakupnya."
-              : "Paket Anda saat ini belum mencakup halaman tambahan."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${ulid}/langganan`} />}>
-            Lihat paket
-          </Button>
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={ulid}
+            moduleName="Halaman tambahan"
+            unit="halaman"
+            planName={planName}
+            limit={0}
+            used={pages.length}
+            offer={offer}
+          />
         </div>
       )}
 

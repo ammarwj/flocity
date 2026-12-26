@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { UploadIcon } from "lucide-react";
 import { PromoBanner } from "@/components/entity/promo-banner";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +19,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EntityDashboard, EntityPromo, PublicImage } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import { formatTanggal } from "@/lib/utils";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: EntityPromo };
@@ -36,7 +37,7 @@ const PHASE_TEXT: Record<EntityPromo["phase"], (promo: EntityPromo) => string> =
  * Banner promo di profil publik. `can_set_promo` (izin + paket) dan `phase`
  * dijawab API; promo yang tersimpan tetap bisa dihapus walau paket turun.
  */
-export function PromoForm({ entity }: { entity: EntityDashboard }) {
+export function PromoForm({ entity, offer }: { entity: EntityDashboard; offer: PlanOffer }) {
   const router = useRouter();
   const saved = entity.promo ?? null;
   const [title, setTitle] = useState(saved?.title ?? "");
@@ -268,16 +269,19 @@ export function PromoForm({ entity }: { entity: EntityDashboard }) {
           </div>
         </form>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {saved
-              ? `Promo "${saved.title}" tersimpan, tetapi tidak tampil karena paket saat ini tidak mencakupnya.`
-              : "Paket Anda saat ini belum mencakup banner promo."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}>
-            Lihat paket
-          </Button>
-          {removeButton}
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={entity.id}
+            moduleName="Banner promo"
+            unit="banner promo"
+            planName={entity.plan?.name}
+            limit={0}
+            used={saved ? 1 : 0}
+            offer={offer}
+            note={saved ? `Promo "${saved.title}" tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan.` : undefined}
+            variant="outline"
+          />
+          {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>
       )}
 

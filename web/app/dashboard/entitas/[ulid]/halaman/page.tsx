@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { ApiError } from "@/lib/api/client";
 import { getEntity } from "@/lib/api/entities";
 import { listPages } from "@/lib/api/pages";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Halaman Entitas" };
 
@@ -28,6 +29,11 @@ async function EntityPagesContent({
       throw error;
     }),
   ]);
+  const offer = await getPlanOffer(ulid, {
+    featureKey: "subpages",
+    limit: null,
+    visible: list !== null && !list.meta.enabled,
+  });
 
   return (
     <div className="fc-page">
@@ -42,6 +48,8 @@ async function EntityPagesContent({
             initialPages={list.data}
             enabled={list.meta.enabled}
             max={list.meta.max}
+            planName={entity.plan?.name}
+            offer={offer}
             publicBase={
               entity.is_published && entity.category ? `/${entity.category.slug}/${entity.slug}/halaman` : null
             }

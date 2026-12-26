@@ -2,10 +2,10 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2Icon, UploadIcon } from "lucide-react";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { EntityDashboard, MediaItem } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
@@ -39,7 +40,7 @@ type ApiErrorPayload = { ok: false; message?: string; feature?: string };
  * perubahan `router.refresh()` membaca ulang entitas dari server — tidak
  * ada salinan aturan di sini.
  */
-export function BrandMediaManager({ entity }: { entity: EntityDashboard }) {
+export function BrandMediaManager({ entity, coverOffer }: { entity: EntityDashboard; coverOffer: PlanOffer }) {
   const router = useRouter();
   const [pending, setPending] = useState<Slot | null>(null);
   const [coverBlocked, setCoverBlocked] = useState<string | null>(null);
@@ -72,6 +73,7 @@ export function BrandMediaManager({ entity }: { entity: EntityDashboard }) {
     if (!payload.ok) {
       if (slot === "cover" && payload.feature) {
         setCoverBlocked(payload.message ?? "Paket Anda saat ini belum mencakup cover khusus.");
+        router.refresh();
         return;
       }
       toast.error(payload.message ?? "Gagal mengunggah gambar.");
@@ -162,16 +164,19 @@ export function BrandMediaManager({ entity }: { entity: EntityDashboard }) {
           canRemove={canManage && Boolean(cover)}
           notice={
             canManage && !canCover ? (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-                <p className="flex-1 text-fc-body-sm text-fc-ink-soft">
-                  {coverBlocked ??
-                    (cover
-                      ? "Cover Anda tersimpan, tetapi tidak tampil di profil karena paket saat ini tidak mencakup cover khusus. Profil memakai warna kategori."
-                      : "Paket Anda saat ini belum mencakup cover khusus. Profil memakai warna kategori.")}
-                </p>
-                <Button variant="outline" render={<Link href="/paket" />}>
-                  Lihat paket
-                </Button>
+              <div className="mt-3">
+                <PlanLimitNote
+                  entityId={entity.id}
+                  moduleName="Cover khusus"
+                  unit="cover"
+                  planName={entity.plan?.name}
+                  limit={0}
+                  used={cover ? 1 : 0}
+                  offer={coverOffer}
+                  message={coverBlocked}
+                  note="Cover Anda tetap tersimpan, tetapi profil memakai warna kategori sampai paket ditingkatkan."
+                  variant="outline"
+                />
               </div>
             ) : null
           }

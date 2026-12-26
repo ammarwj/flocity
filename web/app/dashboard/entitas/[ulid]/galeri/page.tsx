@@ -3,8 +3,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { GalleryManager } from "@/components/dashboard/gallery-manager";
 import { getEntity } from "@/lib/api/entities";
-import { getPublicPlans } from "@/lib/api/plans";
-import { cheapestUpgrade } from "@/lib/plan-upgrade";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Galeri Entitas" };
 
@@ -24,9 +23,12 @@ async function EntityGalleryContent({
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/galeri">, "params">) {
   const { ulid } = await params;
   const entity = await getEntity(ulid);
-  // Hanya ajakan: kalau daftar paket gagal dibaca, galeri tetap terbuka.
-  const plans = await getPublicPlans().catch(() => []);
-  const upgrade = cheapestUpgrade(plans, "gallery_max_photos", entity.gallery_limit);
+  const offer = await getPlanOffer(ulid, {
+    featureKey: "gallery_max_photos",
+    limit: entity.gallery_limit,
+    // Galeri mengajak juga saat belum penuh.
+    visible: true,
+  });
 
   return (
     <div className="fc-page">
@@ -35,7 +37,7 @@ async function EntityGalleryContent({
         description="Foto yang tampil di profil publik. Foto pertama tampil paling besar."
       />
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
-        <GalleryManager entity={entity} upgrade={upgrade} />
+        <GalleryManager entity={entity} offer={offer} />
       </div>
     </div>
   );

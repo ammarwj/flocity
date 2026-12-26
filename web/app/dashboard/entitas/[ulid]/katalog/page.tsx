@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { CatalogManager } from "@/components/dashboard/catalog-manager";
 import { getEntity } from "@/lib/api/entities";
 import { listCatalogItems } from "@/lib/api/catalog";
-import { getPublicPlans } from "@/lib/api/plans";
-import { cheapestUpgrade } from "@/lib/plan-upgrade";
+import { getPlanOffer } from "@/lib/api/plan-offer";
 
 export const metadata: Metadata = { title: "Katalog Entitas" };
 
@@ -24,12 +23,13 @@ async function EntityCatalogContent({
   params,
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/katalog">, "params">) {
   const { ulid } = await params;
-  const [entity, items, plans] = await Promise.all([
-    getEntity(ulid),
-    listCatalogItems(ulid),
-    // Hanya ajakan: kalau daftar paket gagal dibaca, halaman tetap terbuka.
-    getPublicPlans().catch(() => []),
-  ]);
+  const [entity, items] = await Promise.all([getEntity(ulid), listCatalogItems(ulid)]);
+  const offer = await getPlanOffer(ulid, {
+    featureKey: "catalog_max_items",
+    requires: "catalog",
+    limit: entity.catalog_limit,
+    visible: items.length >= entity.catalog_limit,
+  });
 
   return (
     <div className="fc-page">
@@ -45,7 +45,7 @@ async function EntityCatalogContent({
           canManage={entity.can_manage_catalog}
           limit={entity.catalog_limit}
           planName={entity.plan?.name}
-          upgrade={cheapestUpgrade(plans, "catalog_max_items", entity.catalog_limit, "catalog")}
+          offer={offer}
           tint={entity.category?.tint}
         />
       </div>

@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { ExternalLinkIcon, ImageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
@@ -21,7 +22,7 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { formatTanggal } from "@/lib/utils";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
-import type { PlanUpgrade } from "@/lib/plan-upgrade";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 import { LayoutPicker } from "@/components/dashboard/layout-picker";
 import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import type { Article, ProfileLayout } from "@/lib/api/types";
@@ -77,7 +78,7 @@ export function ArticleManager({
   canManage,
   limit,
   planName,
-  upgrade,
+  offer,
   categorySlug,
   entitySlug,
 }: {
@@ -89,7 +90,7 @@ export function ArticleManager({
   /** Batas paket dari server; 0 = paket tidak mencakup modul ini. */
   limit: number;
   planName?: string | null;
-  upgrade: PlanUpgrade | null;
+  offer: PlanOffer;
   categorySlug: string | null;
   entitySlug: string;
 }) {
@@ -114,6 +115,7 @@ export function ArticleManager({
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const atLimit = limitMessage !== null || articles.length >= limit;
   const canCreate = !forbidden && !atLimit;
@@ -168,6 +170,8 @@ export function ArticleManager({
       toast.success("Artikel diperbarui");
     } else {
       setArticles((prev) => [payload.data, ...prev]);
+      // Jatah baru saja habis: minta server menyertakan harga untuk modal paket.
+      if (articles.length + 1 >= limit) router.refresh();
       toast.success("Artikel disimpan sebagai draft");
     }
     setDialogOpen(false);
@@ -176,6 +180,7 @@ export function ArticleManager({
   function handleWriteFailure(payload: ApiErrorPayload, isCreateOrEdit: boolean) {
     if (payload.feature) {
       setLimitMessage(payload.message ?? "Paket Anda belum mencakup ini.");
+      router.refresh();
       setDialogOpen(false);
       return;
     }
@@ -299,7 +304,7 @@ export function ArticleManager({
           planName={planName}
           limit={limit}
           used={articles.length}
-          upgrade={upgrade}
+          offer={offer}
           message={limitMessage}
         />
       )}

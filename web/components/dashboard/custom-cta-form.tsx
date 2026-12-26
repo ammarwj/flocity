@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CustomCta, EntityDashboard } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: CustomCta };
 
@@ -17,7 +18,7 @@ type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]
  * dan gerbang sungguhannya dari API; tombol yang tersimpan tetap bisa
  * dihapus walau paket turun.
  */
-export function CustomCtaForm({ entity }: { entity: EntityDashboard }) {
+export function CustomCtaForm({ entity, offer }: { entity: EntityDashboard; offer: PlanOffer }) {
   const router = useRouter();
   const saved = entity.custom_cta ?? null;
   const [label, setLabel] = useState(saved?.label ?? "");
@@ -130,16 +131,19 @@ export function CustomCtaForm({ entity }: { entity: EntityDashboard }) {
           </div>
         </form>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {saved
-              ? `Tombol "${saved.label}" tersimpan, tetapi tidak tampil karena paket saat ini tidak mencakupnya.`
-              : "Paket Anda saat ini belum mencakup tombol khusus."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}>
-            Lihat paket
-          </Button>
-          {removeButton}
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={entity.id}
+            moduleName="Tombol khusus"
+            unit="tombol khusus"
+            planName={entity.plan?.name}
+            limit={0}
+            used={saved ? 1 : 0}
+            offer={offer}
+            note={saved ? `Tombol "${saved.label}" tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan.` : undefined}
+            variant="outline"
+          />
+          {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>
       )}
     </section>

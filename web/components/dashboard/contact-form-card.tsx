@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { EntityDashboard, EntityForm } from "@/lib/api/types";
+import type { PlanOffer } from "@/lib/plan-upgrade";
 
 /**
  * Formulir kontak: isiannya tetap, jadi yang diatur hanya nyala atau mati.
@@ -16,9 +18,11 @@ import type { EntityDashboard, EntityForm } from "@/lib/api/types";
 export function ContactFormCard({
   entity,
   form,
+  offer,
 }: {
-  entity: Pick<EntityDashboard, "id" | "can_manage_forms" | "has_contact_form">;
+  entity: Pick<EntityDashboard, "id" | "can_manage_forms" | "has_contact_form" | "plan">;
   form?: EntityForm;
+  offer: PlanOffer;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -72,15 +76,17 @@ export function ContactFormCard({
       </div>
 
       {!allowed && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
-          <p className="flex-1 basis-60 text-fc-body-sm text-fc-ink-soft">
-            {active
-              ? "Formulir kontak tidak tampil karena paket saat ini tidak mencakupnya. Pesan lama tetap bisa dibaca."
-              : "Paket Anda saat ini belum mencakup formulir kontak."}
-          </p>
-          <Button variant="outline" render={<Link href={`/dashboard/entitas/${entity.id}/langganan`} />}>
-            Lihat paket
-          </Button>
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={entity.id}
+            moduleName="Formulir kontak"
+            unit="formulir"
+            planName={entity.plan?.name}
+            limit={0}
+            used={active ? 1 : 0}
+            offer={offer}
+            note="Formulir kontak Anda tidak tampil di profil sampai paket ditingkatkan. Pesan lama tetap bisa dibaca."
+          />
         </div>
       )}
 

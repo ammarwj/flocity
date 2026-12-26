@@ -113,12 +113,36 @@ async function PendingInvitations() {
 
 const GRID = "mt-7 grid gap-[18px] grid-cols-[repeat(auto-fill,minmax(300px,1fr))] max-[400px]:grid-cols-1";
 
+/**
+ * Kerangka daftar entitas. Susunan dan ukurannya mengikuti `EntityTile`
+ * (cover 96px, logo menumpang, nama, kategori, status) supaya halaman tidak
+ * melompat saat datanya datang. Denyutnya CSS karena tampil sebelum
+ * JavaScript siap; `globals.css` mematikannya untuk `prefers-reduced-motion`.
+ */
 function EntityListFallback() {
   return (
-    <div className={GRID}>
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="h-[236px] rounded-card bg-fc-surface shadow-fc-card" />
-      ))}
+    <div role="status">
+      <span className="sr-only">Memuat daftar entitas</span>
+      <div aria-hidden className={`${GRID} animate-pulse`}>
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="overflow-hidden rounded-card bg-fc-surface shadow-fc-card">
+            <div className="relative h-24 bg-fc-tint-default">
+              <div className="absolute -bottom-7 left-5 size-14 rounded-icon border-[3px] border-fc-surface bg-fc-line" />
+            </div>
+            <div className="px-5 pt-10 pb-5">
+              <div className="flex h-6.5 items-center">
+                <div className="h-4 w-3/5 rounded-pill bg-fc-line" />
+              </div>
+              <div className="mt-1 flex h-5.25 items-center">
+                <div className="h-3 w-2/5 rounded-pill bg-fc-bg-hero" />
+              </div>
+              <div className="flex h-9.25 items-end pt-4">
+                <div className="mb-1 h-3 w-1/2 rounded-pill bg-fc-bg-hero" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

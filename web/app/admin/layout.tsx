@@ -1,5 +1,7 @@
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { AppShell } from "@/components/shell/app-shell";
+import { AdminTableSkeleton } from "@/components/admin/page-skeletons";
+import { AdminShellSkeleton, AppShell } from "@/components/shell/app-shell";
 import { AdminAccount } from "@/components/shell/sidebar-account";
 import { getCurrentUser } from "@/lib/api/auth";
 
@@ -16,8 +18,26 @@ import { getCurrentUser } from "@/lib/api/auth";
  * menangkap 403 dari situ. Layout ini cuma menghalau yang jelas bukan
  * staf sama sekali, bukan menebak wewenang granular (CLAUDE.md "wewenang
  * datang dari izin per-anggota, bukan dari nama role").
+ *
+ * Gerbangnya di dalam `<Suspense>` supaya bingkainya langsung tampil. Isi
+ * halaman tetap tidak terkirim sebelum gerbang lolos: `children` baru ikut
+ * dirender kalau `AdminGate` mengembalikannya.
  */
-export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <Suspense
+      fallback={
+        <AdminShellSkeleton>
+          <AdminTableSkeleton />
+        </AdminShellSkeleton>
+      }
+    >
+      <AdminGate>{children}</AdminGate>
+    </Suspense>
+  );
+}
+
+async function AdminGate({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
 
   if (!user.is_platform_staff) {

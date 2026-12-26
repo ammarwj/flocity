@@ -9,6 +9,7 @@ import { getEntityAnalytics } from "@/lib/api/analytics";
 import { ApiError } from "@/lib/api/client";
 import { getPlanOffer } from "@/lib/api/plan-offer";
 import type { EntityAnalytics } from "@/lib/api/types";
+import { AnalyticsSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Statistik Entitas" };
 
@@ -20,9 +21,15 @@ export default function EntityAnalyticsPage(
   props: PageProps<"/dashboard/entitas/[ulid]/statistik">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityAnalyticsContent params={props.params} searchParams={props.searchParams} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Statistik"
+        description="Kunjungan dan klik di profil publik."
+      />
+      <Suspense fallback={<AnalyticsSkeleton />}>
+        <EntityAnalyticsContent params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -49,14 +56,6 @@ async function EntityAnalyticsContent({
   const { ulid } = await params;
   const { days: daysParam } = await searchParams;
   const entity = await getEntity(ulid);
-
-  const header = (
-    <>
-      <PageHeader
-        title="Statistik"
-        description="Kunjungan dan klik di profil publik."
-      />    </>
-  );
 
   let data: EntityAnalytics | null = null;
   let denial: { kind: "plan" | "permission"; message: string | null } | null = null;
@@ -95,8 +94,7 @@ async function EntityAnalyticsContent({
 
   if (!data) {
     return (
-      <div className="fc-page">
-        {header}
+      <>
         <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
           {denial?.kind === "plan" ? (
             <PlanLimitNote
@@ -113,7 +111,7 @@ async function EntityAnalyticsContent({
             <p className="max-w-[640px] text-fc-body text-fc-ink-soft">{denial?.message}</p>
           )}
         </div>
-      </div>
+      </>
     );
   }
 
@@ -131,9 +129,7 @@ async function EntityAnalyticsContent({
   const nf = new Intl.NumberFormat("id-ID");
 
   return (
-    <div className="fc-page">
-      {header}
-
+    <>
       <div className="mt-7 flex flex-col gap-5">
         <div className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -266,6 +262,6 @@ async function EntityAnalyticsContent({
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

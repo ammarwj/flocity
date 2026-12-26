@@ -8,6 +8,7 @@ import { getEntity } from "@/lib/api/entities";
 import { getFormSubmission } from "@/lib/api/forms";
 import { ApiError } from "@/lib/api/client";
 import { formatTanggalWaktu } from "@/lib/utils";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Isi Kiriman", robots: { index: false } };
 
@@ -16,9 +17,15 @@ export default function SubmissionDetailPage(
   props: PageProps<"/dashboard/entitas/[ulid]/formulir/[formUlid]/kiriman/[submissionUlid]">
 ) {
   return (
-    <Suspense fallback={null}>
-      <SubmissionDetailContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Formulir"
+        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
+      />
+      <Suspense fallback={<ListSkeleton />}>
+        <SubmissionDetailContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -50,11 +57,7 @@ async function SubmissionDetailContent({
   const backHref = `/dashboard/entitas/${entity.id}/formulir/${formUlid}/kiriman`;
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Formulir"
-        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <Link
           href={backHref}
@@ -86,6 +89,6 @@ async function SubmissionDetailContent({
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

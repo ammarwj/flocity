@@ -6,15 +6,22 @@ import { ApiError } from "@/lib/api/client";
 import { getEntity } from "@/lib/api/entities";
 import { listPages } from "@/lib/api/pages";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Halaman Entitas" };
 
 /** Suspense boundary: lihat docblock di profil/page.tsx untuk alasannya. */
 export default function EntityPagesPage(props: PageProps<"/dashboard/entitas/[ulid]/halaman">) {
   return (
-    <Suspense fallback={null}>
-      <EntityPagesContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Halaman"
+        description="Halaman tambahan di profil publik, misalnya Tentang kami atau Fasilitas."
+      />
+      <Suspense fallback={<ListSkeleton thumb />}>
+        <EntityPagesContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -36,11 +43,7 @@ async function EntityPagesContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Halaman"
-        description="Halaman tambahan di profil publik, misalnya Tentang kami atau Fasilitas."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {list ? (
           <PageManager
@@ -60,6 +63,6 @@ async function EntityPagesContent({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }

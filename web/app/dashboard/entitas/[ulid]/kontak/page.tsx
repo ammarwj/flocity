@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditLinksForm } from "@/components/dashboard/edit-links-form";
 import { OpeningHoursForm } from "@/components/dashboard/opening-hours-form";
 import { getEntity, getEntityLinks } from "@/lib/api/entities";
+import { ContactSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Kontak dan Jam Buka" };
 
@@ -12,9 +13,15 @@ export default function EntityLinksPage(
   props: PageProps<"/dashboard/entitas/[ulid]/kontak">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityLinksContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Kontak & jam buka"
+        description="Cara menghubungi dan kapan Anda buka, tampil di profil publik."
+      />
+      <Suspense fallback={<ContactSkeleton />}>
+        <EntityLinksContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -25,11 +32,7 @@ async function EntityLinksContent({
   const [entity, links] = await Promise.all([getEntity(ulid), getEntityLinks(ulid)]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Kontak & jam buka"
-        description="Cara menghubungi dan kapan Anda buka, tampil di profil publik."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLinksForm ulid={entity.id} links={links} />
@@ -44,6 +47,6 @@ async function EntityLinksContent({
           <OpeningHoursForm entity={entity} />
         </div>
       )}
-    </div>
+    </>
   );
 }

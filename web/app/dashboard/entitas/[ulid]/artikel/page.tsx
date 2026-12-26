@@ -5,6 +5,7 @@ import { ArticleManager } from "@/components/dashboard/article-manager";
 import { getEntity } from "@/lib/api/entities";
 import { listArticles } from "@/lib/api/articles";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Artikel Entitas" };
 
@@ -13,9 +14,15 @@ export default function EntityArticlePage(
   props: PageProps<"/dashboard/entitas/[ulid]/artikel">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityArticleContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Artikel"
+        description="Kabar dan tulisan yang tampil di profil publik."
+      />
+      <Suspense fallback={<ListSkeleton thumb />}>
+        <EntityArticleContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -32,11 +39,7 @@ async function EntityArticleContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Artikel"
-        description="Kabar dan tulisan yang tampil di profil publik."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <ArticleManager
           ulid={entity.id}
@@ -50,6 +53,6 @@ async function EntityArticleContent({
           entitySlug={entity.slug}
         />
       </div>
-    </div>
+    </>
   );
 }

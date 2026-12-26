@@ -9,6 +9,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { getEntity } from "@/lib/api/entities";
 import { getForm, listFormSubmissions } from "@/lib/api/forms";
 import { formatTanggalWaktu } from "@/lib/utils";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Kiriman Formulir", robots: { index: false } };
 
@@ -17,9 +18,15 @@ export default function FormSubmissionsPage(
   props: PageProps<"/dashboard/entitas/[ulid]/formulir/[formUlid]/kiriman">
 ) {
   return (
-    <Suspense fallback={null}>
-      <FormSubmissionsContent params={props.params} searchParams={props.searchParams} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Formulir"
+        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
+      />
+      <Suspense fallback={<ListSkeleton />}>
+        <FormSubmissionsContent params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -45,11 +52,7 @@ async function FormSubmissionsContent({
       : null;
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Formulir"
-        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <Link
           href={`/dashboard/entitas/${entity.id}/formulir${form.kind === "contact" ? "" : `/${form.id}`}`}
@@ -98,6 +101,6 @@ async function FormSubmissionsContent({
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

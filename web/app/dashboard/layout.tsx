@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { DashboardAccount } from "@/components/shell/sidebar-account";
+import { AccountSkeleton } from "@/components/shell/sidebar-skeleton";
 import { ImpersonationBanner } from "@/components/shell/impersonation-banner";
 
 /**
@@ -25,7 +26,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       <AppShell
         variant="dashboard"
         account={
-          <Suspense fallback={<div className="h-[148px]" />}>
+          <Suspense fallback={<AccountSkeleton />}>
             <DashboardAccount />
           </Suspense>
         }

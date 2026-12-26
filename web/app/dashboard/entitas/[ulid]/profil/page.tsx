@@ -9,6 +9,7 @@ import { PromoForm } from "@/components/dashboard/promo-form";
 import { getEntity } from "@/lib/api/entities";
 import { getCategories } from "@/lib/api/categories";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ProfileSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Profil Entitas" };
 
@@ -23,9 +24,15 @@ export default function EntityProfilePage(
   props: PageProps<"/dashboard/entitas/[ulid]/profil">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityProfileContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Profil"
+        description="Yang dilihat warga di bagian atas profil publik."
+      />
+      <Suspense fallback={<ProfileSkeleton />}>
+        <EntityProfileContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -67,11 +74,7 @@ async function EntityProfileContent({
   ]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Profil"
-        description="Yang dilihat warga di bagian atas profil publik."
-      />
+    <>
       {/*
         Logo & cover di sini, bukan di Galeri: keduanya bagian kepala
         profil, seperti nama dan deskripsi di bawahnya — dan tidak ikut
@@ -111,6 +114,6 @@ async function EntityProfileContent({
           <BrandMediaManager entity={entity} coverOffer={coverOffer} />
         </div>
       </div>
-    </div>
+    </>
   );
 }

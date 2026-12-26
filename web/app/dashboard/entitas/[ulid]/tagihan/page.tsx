@@ -15,6 +15,7 @@ import { getEntity } from "@/lib/api/entities";
 import { listEntityInvoices } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
 import type { Invoice } from "@/lib/api/types";
+import { InvoiceTableSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Tagihan" };
 
@@ -23,9 +24,15 @@ export default function EntityInvoicesPage(
   props: PageProps<"/dashboard/entitas/[ulid]/tagihan">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityInvoicesContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Tagihan"
+        description="Riwayat pembayaran paket untuk entitas ini."
+      />
+      <Suspense fallback={<InvoiceTableSkeleton />}>
+        <EntityInvoicesContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -36,11 +43,7 @@ async function EntityInvoicesContent({
   const [entity, invoices] = await Promise.all([getEntity(ulid), listEntityInvoices(ulid)]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Tagihan"
-        description="Riwayat pembayaran paket untuk entitas ini."
-      />
+    <>
       {/*
         Entitas tanpa invoice sama sekali — panel BERBINGKAI dengan
         pesan, bukan heading tanpa isi (skill design-system §7 "panel
@@ -95,6 +98,6 @@ async function EntityInvoicesContent({
           </TableBody>
         </Table>
       )}
-    </div>
+    </>
   );
 }

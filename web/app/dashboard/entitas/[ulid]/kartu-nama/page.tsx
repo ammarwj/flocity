@@ -7,15 +7,22 @@ import { getBusinessCard } from "@/lib/api/business-card";
 import { ApiError } from "@/lib/api/client";
 import { getEntity } from "@/lib/api/entities";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { BusinessCardSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Kartu Nama Entitas" };
 
 /** Suspense boundary: lihat docblock di profil/page.tsx untuk alasannya. */
 export default function EntityBusinessCardPage(props: PageProps<"/dashboard/entitas/[ulid]/kartu-nama">) {
   return (
-    <Suspense fallback={null}>
-      <EntityBusinessCardContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Kartu nama"
+        description="Pilih desain, atur isinya, lalu unduh berkas siap cetak ukuran 90 × 55 mm."
+      />
+      <Suspense fallback={<BusinessCardSkeleton />}>
+        <EntityBusinessCardContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -37,11 +44,7 @@ async function EntityBusinessCardContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Kartu nama"
-        description="Pilih desain, atur isinya, lalu unduh berkas siap cetak ukuran 90 × 55 mm."
-      />
+    <>
       {card ? (
         <>
           {!entity.is_published && (
@@ -67,6 +70,6 @@ async function EntityBusinessCardContent({
           Anda tidak berhak mengelola kartu nama entitas ini. Minta pemilik memberi izin kelola profil.
         </p>
       )}
-    </div>
+    </>
   );
 }

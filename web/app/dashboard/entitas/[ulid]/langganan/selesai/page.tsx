@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { InvoiceStatusPoller } from "@/components/dashboard/invoice-status-poller";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
+import { TransactionSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Status Pembayaran" };
 
@@ -22,9 +23,15 @@ export default function CheckoutDonePage(
   props: PageProps<"/dashboard/entitas/[ulid]/langganan/selesai">
 ) {
   return (
-    <Suspense fallback={null}>
-      <CheckoutDoneContent params={props.params} searchParams={props.searchParams} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
+      <Suspense fallback={<TransactionSkeleton />}>
+        <CheckoutDoneContent params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -47,15 +54,11 @@ async function CheckoutDoneContent({
   const [, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Langganan"
-        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
-      />
+    <>
       <div className="mt-7 max-w-[640px]">
         {/* `key`: ganti metode memindahkan halaman ini ke tagihan pengganti. */}
         <InvoiceStatusPoller key={invoice.id} entityUlid={ulid} initialInvoice={invoice} />
       </div>
-    </div>
+    </>
   );
 }

@@ -19,6 +19,7 @@ import { getPublicPlans } from "@/lib/api/plans";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
 import { yearlySavingText } from "@/lib/plan-pricing";
 import type { AppliedDiscount, BillingPeriod, CheckoutQuote } from "@/lib/api/types";
+import { TransactionSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Checkout Langganan" };
 
@@ -43,9 +44,15 @@ export default function CheckoutPage(
   props: PageProps<"/dashboard/entitas/[ulid]/langganan/checkout">
 ) {
   return (
-    <Suspense fallback={null}>
-      <CheckoutContent params={props.params} searchParams={props.searchParams} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
+      <Suspense fallback={<TransactionSkeleton />}>
+        <CheckoutContent params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -91,11 +98,7 @@ async function CheckoutContent({
     new Date(subscription.ends_at) > new Date();
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Langganan"
-        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
-      />
+    <>
       <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <h2 className="text-fc-h3-card font-semibold text-fc-ink">
           Checkout {plan.name}
@@ -223,7 +226,7 @@ async function CheckoutContent({
           Batalkan dan kembali
         </Link>
       </div>
-    </div>
+    </>
   );
 }
 

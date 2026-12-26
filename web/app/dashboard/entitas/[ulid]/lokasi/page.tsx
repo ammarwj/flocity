@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditLocationForm } from "@/components/dashboard/edit-location-form";
 import { getEntity, getEntityLocation } from "@/lib/api/entities";
 import { getProvinces } from "@/lib/api/regions";
+import { LocationSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Lokasi Entitas" };
 
@@ -12,9 +13,15 @@ export default function EntityLocationPage(
   props: PageProps<"/dashboard/entitas/[ulid]/lokasi">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityLocationContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Lokasi"
+        description="Alamat dan wilayah. Warga memakai wilayah untuk menyaring direktori."
+      />
+      <Suspense fallback={<LocationSkeleton />}>
+        <EntityLocationContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -29,11 +36,7 @@ async function EntityLocationContent({
   ]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Lokasi"
-        description="Alamat dan wilayah. Warga memakai wilayah untuk menyaring direktori."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
           <EditLocationForm ulid={entity.id} location={location} provinces={provinces} />
@@ -43,6 +46,6 @@ async function EntityLocationContent({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }

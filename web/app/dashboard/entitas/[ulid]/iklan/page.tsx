@@ -6,15 +6,22 @@ import { listBanners } from "@/lib/api/banners";
 import { ApiError } from "@/lib/api/client";
 import { getEntity } from "@/lib/api/entities";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Iklan Entitas" };
 
 /** Suspense boundary: lihat docblock di profil/page.tsx untuk alasannya. */
 export default function EntityBannersPage(props: PageProps<"/dashboard/entitas/[ulid]/iklan">) {
   return (
-    <Suspense fallback={null}>
-      <EntityBannersContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Iklan"
+        description="Banner bersponsor yang mengajak pengunjung Flocity membuka profil Anda."
+      />
+      <Suspense fallback={<ListSkeleton thumb />}>
+        <EntityBannersContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -36,11 +43,7 @@ async function EntityBannersContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Iklan"
-        description="Banner bersponsor yang mengajak pengunjung Flocity membuka profil Anda."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {list ? (
           <BannerManager
@@ -57,6 +60,6 @@ async function EntityBannersContent({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }

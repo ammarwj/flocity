@@ -4,6 +4,7 @@ import { siteUrl } from "@/lib/site-url";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
+import { QrSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "QR Code Entitas" };
 
@@ -17,9 +18,15 @@ export const metadata: Metadata = { title: "QR Code Entitas" };
  */
 export default function EntityQrPage(props: PageProps<"/dashboard/entitas/[ulid]/qr">) {
   return (
-    <Suspense fallback={null}>
-      <EntityQrContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="QR Code"
+        description="Cetak dan tempel di pintu, meja, atau brosur supaya warga langsung membuka profil Anda."
+      />
+      <Suspense fallback={<QrSkeleton />}>
+        <EntityQrContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -38,11 +45,7 @@ async function EntityQrContent({
     : null;
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="QR Code"
-        description="Cetak dan tempel di pintu, meja, atau brosur supaya warga langsung membuka profil Anda."
-      />
+    <>
       {/*
         Kode di kiri, ke mana ia mengarah di kanan. Dulu satu kartu 420px
         dan sisa layar kosong; yang paling ingin diketahui pemilik sebelum
@@ -86,6 +89,6 @@ async function EntityQrContent({
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

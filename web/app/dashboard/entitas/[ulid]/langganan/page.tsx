@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/subscriptions";
 import { getPublicPlans } from "@/lib/api/plans";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
+import { SubscriptionSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Langganan" };
 
@@ -27,9 +28,15 @@ export default function EntitySubscriptionPage(
   props: PageProps<"/dashboard/entitas/[ulid]/langganan">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntitySubscriptionContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Langganan"
+        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
+      />
+      <Suspense fallback={<SubscriptionSkeleton />}>
+        <EntitySubscriptionContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -62,11 +69,7 @@ async function EntitySubscriptionContent({
   const credit = upgradeQuotes.find((quote) => quote.credit_amount > 0);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Langganan"
-        description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
-      />
+    <>
       {pendingInvoice && <PendingInvoiceNotice entityUlid={entity.id} invoice={pendingInvoice} />}
       <div className="mt-7 grid gap-5 md:grid-cols-[1.3fr_1fr]">
         <SubscriptionStatusCard
@@ -134,6 +137,6 @@ async function EntitySubscriptionContent({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

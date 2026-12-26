@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getInvoice } from "@/lib/api/subscriptions";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
+import { TransactionSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Detail Tagihan" };
 
@@ -15,9 +16,15 @@ export default function InvoiceDetailPage(
   props: PageProps<"/dashboard/entitas/[ulid]/tagihan/[invoice]">
 ) {
   return (
-    <Suspense fallback={null}>
-      <InvoiceDetailContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Tagihan"
+        description="Riwayat pembayaran paket untuk entitas ini."
+      />
+      <Suspense fallback={<TransactionSkeleton />}>
+        <InvoiceDetailContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -30,11 +37,7 @@ async function InvoiceDetailContent({
   const [, invoice] = await Promise.all([getEntity(ulid), getInvoice(invoiceUlid)]);
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Tagihan"
-        description="Riwayat pembayaran paket untuk entitas ini."
-      />
+    <>
       <div className="mt-7 max-w-[640px] rounded-card bg-fc-surface p-7 shadow-fc-card">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -89,7 +92,7 @@ async function InvoiceDetailContent({
           </Button>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

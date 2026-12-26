@@ -16,6 +16,7 @@ import { siteUrl } from "@/lib/site-url";
 import { formatTanggal } from "@/lib/utils";
 import type { EntityDashboard, EntityLinkAuthed, EntityLocationAuthed } from "@/lib/api/types";
 import { PageHeader } from "@/components/shell/page-header";
+import { OverviewSkeleton } from "@/components/dashboard/page-skeletons";
 
 export async function generateMetadata(
   props: PageProps<"/dashboard/entitas/[ulid]">
@@ -51,7 +52,7 @@ export async function generateMetadata(
  */
 export default function EntityOverviewPage(props: PageProps<"/dashboard/entitas/[ulid]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<OverviewSkeleton />}>
       <EntityOverviewContent params={props.params} />
     </Suspense>
   );

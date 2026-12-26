@@ -5,6 +5,7 @@ import { InviteMemberForm } from "@/components/dashboard/invite-member-form";
 import { MemberList } from "@/components/dashboard/member-list";
 import { getEntity, listEntityMembers } from "@/lib/api/entities";
 import { getCurrentUser } from "@/lib/api/auth";
+import { MembersSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Anggota Entitas" };
 
@@ -19,9 +20,15 @@ export default function EntityMembersPage(
   props: PageProps<"/dashboard/entitas/[ulid]/anggota">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityMembersContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Anggota"
+        description="Orang yang ikut mengelola entitas ini, dan izin masing-masing."
+      />
+      <Suspense fallback={<MembersSkeleton />}>
+        <EntityMembersContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -39,11 +46,7 @@ async function EntityMembersContent({
   const isCurrentUserOwner = currentMember?.is_owner ?? false;
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Anggota"
-        description="Orang yang ikut mengelola entitas ini, dan izin masing-masing."
-      />
+    <>
       {/*
         Daftar pengelola di kolom utama (yang dibaca setiap kali), formulir
         undang di kolom samping (yang dipakai sesekali). Di bawah 1280px
@@ -81,6 +84,6 @@ async function EntityMembersContent({
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

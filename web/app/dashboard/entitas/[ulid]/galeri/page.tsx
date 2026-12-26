@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { GalleryManager } from "@/components/dashboard/gallery-manager";
 import { getEntity } from "@/lib/api/entities";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { GallerySkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Galeri Entitas" };
 
@@ -12,9 +13,15 @@ export default function EntityGalleryPage(
   props: PageProps<"/dashboard/entitas/[ulid]/galeri">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityGalleryContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Galeri"
+        description="Foto yang tampil di profil publik. Foto pertama tampil paling besar."
+      />
+      <Suspense fallback={<GallerySkeleton />}>
+        <EntityGalleryContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -31,14 +38,10 @@ async function EntityGalleryContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Galeri"
-        description="Foto yang tampil di profil publik. Foto pertama tampil paling besar."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <GalleryManager entity={entity} offer={offer} />
       </div>
-    </div>
+    </>
   );
 }

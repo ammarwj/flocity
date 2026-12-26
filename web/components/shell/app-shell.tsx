@@ -6,6 +6,7 @@ import {
   SIDEBAR_COOKIE,
   type SidebarEntity,
 } from "@/components/shell/sidebar-pref";
+import { SidebarSkeleton } from "@/components/shell/sidebar-skeleton";
 import { listEntities } from "@/lib/api/entities";
 
 /**
@@ -29,15 +30,32 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
+    <ShellFrame
+      sidebar={
+        <Suspense fallback={<SidebarSkeleton variant={variant} />}>
+          <SidebarWithPreference variant={variant} account={account} />
+        </Suspense>
+      }
+    >
+      {children}
+    </ShellFrame>
+  );
+}
+
+/** Bingkai admin selama `AdminLayout` memeriksa status staf. */
+export function AdminShellSkeleton({ children }: { children: ReactNode }) {
+  return <ShellFrame sidebar={<SidebarSkeleton variant="admin" />}>{children}</ShellFrame>;
+}
+
+function ShellFrame({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
+  return (
     // `data-app-shell` dibaca globals.css: latar <html> ikut biru laut, dan
     // itulah yang terlihat di balik track scrollbar halaman yang transparan.
     <div
       data-app-shell
       className="flex min-h-[calc(100dvh-var(--fc-top-bar))] flex-1 bg-fc-deep max-lg:flex-col"
     >
-      <Suspense fallback={<div className="h-[72px] shrink-0 lg:h-dvh lg:w-[76px]" />}>
-        <SidebarWithPreference variant={variant} account={account} />
-      </Suspense>
+      {sidebar}
       <main className="min-w-0 flex-1 bg-fc-bg max-lg:rounded-t-card lg:my-3 lg:mr-3 lg:rounded-panel">
         {children}
       </main>
@@ -59,6 +77,28 @@ async function SidebarWithPreference({
     return <AppSidebar variant="admin" account={account} initialCollapsed={collapsed} />;
   }
 
+  // Batas kedua: cookie terbaca seketika, daftar entitas menunggu API. Dipisah
+  // supaya kerangkanya sudah selebar pilihan ciut pengguna selama menunggu.
+  return (
+    <Suspense fallback={<SidebarSkeleton variant="dashboard" collapsed={collapsed} />}>
+      <DashboardSidebar
+        account={account}
+        collapsed={collapsed}
+        rememberedEntityId={store.get(ENTITY_COOKIE)?.value ?? null}
+      />
+    </Suspense>
+  );
+}
+
+async function DashboardSidebar({
+  account,
+  collapsed,
+  rememberedEntityId,
+}: {
+  account: ReactNode;
+  collapsed: boolean;
+  rememberedEntityId: string | null;
+}) {
   // Dashboard: pemilih entitas butuh daftar entitas akun ini, supaya menu
   // entitas tetap tampil (dan bisa dipindah) di halaman mana pun — bukan
   // hanya saat URL kebetulan berisi id entitas.
@@ -77,7 +117,7 @@ async function SidebarWithPreference({
       account={account}
       initialCollapsed={collapsed}
       entities={entities}
-      rememberedEntityId={store.get(ENTITY_COOKIE)?.value ?? null}
+      rememberedEntityId={rememberedEntityId}
     />
   );
 }

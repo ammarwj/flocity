@@ -5,6 +5,7 @@ import { CatalogManager } from "@/components/dashboard/catalog-manager";
 import { getEntity } from "@/lib/api/entities";
 import { listCatalogItems } from "@/lib/api/catalog";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Katalog Entitas" };
 
@@ -13,9 +14,15 @@ export default function EntityCatalogPage(
   props: PageProps<"/dashboard/entitas/[ulid]/katalog">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityCatalogContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Katalog"
+        description="Produk dan layanan yang tampil di profil publik."
+      />
+      <Suspense fallback={<ListSkeleton thumb />}>
+        <EntityCatalogContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -32,11 +39,7 @@ async function EntityCatalogContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Katalog"
-        description="Produk dan layanan yang tampil di profil publik."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <CatalogManager
           ulid={entity.id}
@@ -49,6 +52,6 @@ async function EntityCatalogContent({
           tint={entity.category?.tint}
         />
       </div>
-    </div>
+    </>
   );
 }

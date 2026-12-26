@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getEntity } from "@/lib/api/entities";
 import { getForm } from "@/lib/api/forms";
 import { getPlanOffer } from "@/lib/api/plan-offer";
+import { ListSkeleton } from "@/components/dashboard/page-skeletons";
 
 export const metadata: Metadata = { title: "Atur formulir" };
 
@@ -16,9 +17,15 @@ export default function EntityFormDesignerPage(
   props: PageProps<"/dashboard/entitas/[ulid]/formulir/[formUlid]">
 ) {
   return (
-    <Suspense fallback={null}>
-      <EntityFormDesignerContent params={props.params} />
-    </Suspense>
+    <div className="fc-page">
+      <PageHeader
+        title="Formulir"
+        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
+      />
+      <Suspense fallback={<ListSkeleton />}>
+        <EntityFormDesignerContent params={props.params} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -39,11 +46,7 @@ async function EntityFormDesignerContent({
   });
 
   return (
-    <div className="fc-page">
-      <PageHeader
-        title="Formulir"
-        description="Formulir yang bisa diisi warga di profil publik, dan kiriman yang masuk."
-      />
+    <>
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -70,6 +73,6 @@ async function EntityFormDesignerContent({
 
         <FormDesigner entity={entity} form={form} offer={offer} />
       </div>
-    </div>
+    </>
   );
 }

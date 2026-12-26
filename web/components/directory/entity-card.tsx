@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { DirectoryEntity } from "@/lib/api/types";
@@ -5,10 +6,11 @@ import { tintOrDefault } from "@/lib/tint-contrast";
 
 /**
  * Kartu entitas direktori — server component murni, tanpa interaksi.
- * Thumbnail memakai tint kategori flat (skill design-system §5 "kartu
- * bergambar": thumbnail tinggi 130px) karena logo/foto entitas belum
- * dibangun di scope ini (gallery ada di endpoint media, bukan di
- * `DirectoryEntity`, lihat docs/api-contract.md §6).
+ * Thumbnail 130px berisi cover entitas, atau tint kategori flat kalau
+ * belum ada. `cover` sudah `null` dari API saat paketnya tidak mencakup
+ * cover khusus, jadi tidak ada aturan paket di sini. Logo berada DI DALAM
+ * thumbnail, tidak menumpang di tepinya: judul semua kartu dalam satu baris
+ * tetap sejajar, dengan atau tanpa logo.
  *
  * Thumbnail sengaja tidak memuat teks. Sebelumnya nama kategori dicetak di
  * sana DAN sebagai badge di bawahnya — satu kartu menyebut "Bisnis dan
@@ -19,6 +21,9 @@ import { tintOrDefault } from "@/lib/tint-contrast";
  * kontras di atas tint yang dipilih admin.
  */
 export function EntityCard({ entity }: { entity: DirectoryEntity }) {
+  const cover = entity.cover?.url;
+  const logo = entity.logo?.url;
+
   return (
     <Link
       href={`/${entity.category.slug}/${entity.slug}`}
@@ -26,9 +31,18 @@ export function EntityCard({ entity }: { entity: DirectoryEntity }) {
     >
       <div
         aria-hidden="true"
-        className="h-[130px]"
+        className="relative h-[130px]"
         style={{ backgroundColor: tintOrDefault(entity.category.tint) }}
-      />
+      >
+        {cover && (
+          <Image src={cover} alt="" fill sizes="(min-width: 640px) 400px, 100vw" className="object-cover" />
+        )}
+        {logo && (
+          <div className="absolute bottom-4 left-5 size-14 overflow-hidden rounded-icon border-[3px] border-fc-surface bg-fc-surface shadow-fc-btn-outline">
+            <Image src={logo} alt="" fill sizes="56px" className="object-cover" />
+          </div>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>
           <h3 className="text-fc-h3-card font-semibold text-fc-ink">{entity.name}</h3>

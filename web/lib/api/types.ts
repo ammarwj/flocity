@@ -78,6 +78,9 @@ export type DirectoryEntity = {
   short_description: string | null;
   is_published: boolean;
   verification_status: VerificationStatus;
+  /** Opsional dan boleh `null`, sama dengan di `PublicEntity`. */
+  logo?: PublicImage | null;
+  cover?: PublicImage | null;
   published_at: string;
 };
 

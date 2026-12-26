@@ -22,17 +22,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/cn";
 import { toHref } from "@/lib/link-href";
 
-// Hanya yang ada tombolnya. Format lain dari teks tempelan (Word, situs lain)
-// jatuh menjadi teks biasa. Sanitasi yang sebenarnya tetap di server.
+// Sama dengan daftar tag `articles` di `api/config/purify.php`. Yang tanpa
+// tombol (kutipan, subjudul, garis bawah, coret) tetap dikenal supaya artikel
+// lama tidak kehilangan formatnya saat diubah. Sanitasi tetap di server.
 const extensions = [
   StarterKit.configure({
-    heading: { levels: [2] },
-    blockquote: false,
+    heading: { levels: [2, 3, 4] },
     code: false,
     codeBlock: false,
     horizontalRule: false,
-    strike: false,
-    underline: false,
     link: { openOnClick: false, defaultProtocol: "https" },
   }),
 ];

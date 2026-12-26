@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Article;
 
+use App\Http\Requests\Concerns\SanitizesRichBody;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateRequest extends FormRequest
 {
+    use SanitizesRichBody;
+
     public function authorize(): bool
     {
         return true;
@@ -23,9 +26,9 @@ class UpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
             'excerpt' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'body' => ['sometimes', 'string', 'max:50000'],
+            'body' => ['sometimes', 'required', 'string', 'max:'.self::MAX_BODY],
         ];
     }
 
@@ -35,6 +38,8 @@ class UpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'title.required' => 'Judul artikel wajib diisi.',
+            'body.required' => 'Isi artikel wajib diisi.',
             'body.max' => 'Isi artikel terlalu panjang (maksimal 50.000 karakter).',
         ];
     }

@@ -2,37 +2,20 @@
 
 namespace App\Http\Requests\Entity;
 
+use App\Http\Requests\Concerns\SanitizesRichBody;
 use Illuminate\Foundation\Http\FormRequest;
-use Stevebauman\Purify\Facades\Purify;
 
 /**
  * POST /api/entities/{ulid}/pages dan /pages/{pageUlid} (multipart).
- * `body` HTML dari text editor, disanitasi di sini sebelum divalidasi dan
- * disimpan. `slug` sengaja tidak diterima. Wewenang dan paket di controller.
+ * `body` HTML dari text editor, disanitasi `SanitizesRichBody`. `slug` sengaja tidak diterima. Wewenang dan paket di controller.
  */
 class SavePageRequest extends FormRequest
 {
-    private const MAX_BODY = 50000;
+    use SanitizesRichBody;
 
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $body = $this->input('body');
-
-        // Yang kelewat panjang tidak dibersihkan dulu, langsung ditolak `max`.
-        if (! is_string($body) || mb_strlen($body) > self::MAX_BODY) {
-            return;
-        }
-
-        $clean = Purify::config('articles')->clean($body);
-        $text = html_entity_decode(strip_tags($clean), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        // Editor kosong mengirim `<p></p>`: tag tanpa teks sama dengan kosong.
-        $this->merge(['body' => preg_match('/[^\s\x{00A0}]/u', $text) ? $clean : '']);
     }
 
     /**

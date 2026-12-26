@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Article;
 
+use App\Http\Requests\Concerns\SanitizesRichBody;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -23,12 +24,12 @@ use Illuminate\Foundation\Http\FormRequest;
  *   SIAPA PUN (termasuk milik entitas lain) ke artikel tanpa pernah
  *   lewat unggahan.
  *
- * `body` disanitasi SERVER lewat `Purify::config('articles')` di
- * controller — bukan di sini, karena sanitasi bukan validasi bentuk
- * (nilainya tetap valid secara tipe, isinya yang perlu dibersihkan).
+ * `body` disanitasi SERVER di `SanitizesRichBody`, sebelum divalidasi.
  */
 class StoreRequest extends FormRequest
 {
+    use SanitizesRichBody;
+
     public function authorize(): bool
     {
         return true;
@@ -47,7 +48,7 @@ class StoreRequest extends FormRequest
             // yang jadi jalur 500/DoS murah (pelajaran Phase 2/3: kolom
             // teks tanpa batas menerima payload megabyte dari siapa
             // pun yang sudah login).
-            'body' => ['required', 'string', 'max:50000'],
+            'body' => ['required', 'string', 'max:'.self::MAX_BODY],
         ];
     }
 

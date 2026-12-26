@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ExternalLinkIcon, ImageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -68,13 +69,7 @@ type ApiErrorPayload = {
  * dua baris dengan role identik bisa berbeda kalau ownernya memberi izin
  * berbeda, dan itu sudah dibaca di sini, tidak dihitung ulang.
  *
- * `body` adalah textarea HTML MENTAH, bukan editor WYSIWYG — keputusan
- * yang disengaja dicatat di laporan: menambah pustaka rich-text adalah
- * keputusan dependensi baru yang di luar scope dua pekerjaan ini. Tag
- * yang lolos sanitasi SERVER (`config/purify.php` config `articles`):
- * `p,h2,h3,h4,b,strong,i,em,u,s,del,a[href],ul,ol,li,br,blockquote` —
- * apa pun di luar itu dibuang API, bukan di sini (sanitasi klien tidak
- * menggantikan sanitasi server, CLAUDE.md "Keamanan").
+ * `body` HTML dari text editor, disanitasi API saat disimpan.
  */
 export function ArticleManager({
   ulid,
@@ -442,61 +437,63 @@ export function ArticleManager({
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-clip p-0 sm:max-w-[720px]">
+          <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
+            <DialogHeader className="px-7 pt-7 pb-5 max-[900px]:px-5 max-[900px]:pt-5">
               <DialogTitle>{editing ? "Ubah artikel" : "Tulis artikel"}</DialogTitle>
             </DialogHeader>
 
-            <div>
-              <Label htmlFor="article-title">Judul</Label>
-              <Input
-                id="article-title"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                aria-invalid={Boolean(errors.title)}
-                className="mt-2"
-                required
-              />
-              <FieldError messages={errors.title} />
-              {editing && (
-                <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-                  Mengubah judul tidak mengubah alamat tautan artikel yang sudah dibagikan.
+            <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pb-7 max-[900px]:px-5">
+              <div>
+                <Label htmlFor="article-title">Judul</Label>
+                <Input
+                  id="article-title"
+                  value={form.title}
+                  maxLength={255}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  aria-invalid={Boolean(errors.title)}
+                  className="mt-2"
+                />
+                <FieldError messages={errors.title} />
+                {editing && (
+                  <p className="mt-1.5 text-fc-body-sm text-fc-muted">
+                    Mengubah judul tidak mengubah alamat tautan artikel yang sudah dibagikan.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="article-excerpt">Ringkasan (opsional)</Label>
+                <Textarea
+                  id="article-excerpt"
+                  value={form.excerpt}
+                  onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
+                  className="mt-2"
+                  maxLength={500}
+                />
+                <FieldError messages={errors.excerpt} />
+              </div>
+
+              <div>
+                <p id="article-body-label" className="text-sm font-medium text-fc-ink">
+                  Isi
                 </p>
-              )}
+                <RichTextEditor
+                  key={editing?.id ?? "new"}
+                  initialHtml={form.body}
+                  onChange={(body) => setForm((f) => ({ ...f, body }))}
+                  labelledBy="article-body-label"
+                  invalid={Boolean(errors.body)}
+                  className="mt-2"
+                />
+                <FieldError messages={errors.body} />
+              </div>
             </div>
 
-            <div>
-              <Label htmlFor="article-excerpt">Ringkasan (opsional)</Label>
-              <Textarea
-                id="article-excerpt"
-                value={form.excerpt}
-                onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
-                className="mt-2"
-                maxLength={500}
-              />
-              <FieldError messages={errors.excerpt} />
-            </div>
-
-            <div>
-              <Label htmlFor="article-body">Isi artikel</Label>
-              <Textarea
-                id="article-body"
-                value={form.body}
-                onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
-                aria-invalid={Boolean(errors.body)}
-                className="mt-2 min-h-48 font-mono text-[13px]"
-                required
-              />
-              <p className="mt-1.5 text-fc-body-sm text-fc-muted">
-                Format HTML sederhana didukung: paragraf (&lt;p&gt;), sub-judul (&lt;h2&gt;,
-                &lt;h3&gt;), tebal (&lt;strong&gt;), miring (&lt;em&gt;), daftar (&lt;ul&gt;,
-                &lt;ol&gt;), tautan (&lt;a href&gt;). Tag lain akan dibuang sistem saat disimpan.
-              </p>
-              <FieldError messages={errors.body} />
-            </div>
-
-            <DialogFooter>
+            <DialogFooter className="mx-0 mb-0 px-7 py-4 max-[900px]:px-5">
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                Batal
+              </Button>
               <Button type="submit" disabled={pending}>
                 {pending ? "Menyimpan..." : editing ? "Simpan perubahan" : "Simpan sebagai draft"}
               </Button>

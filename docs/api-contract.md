@@ -408,7 +408,7 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 
 | | Path | Catatan |
 |---|---|---|
-| A | `GET/POST /api/entities/{ulid}/articles`, `PUT/DELETE …/{articleUlid}` | `entity.articles.manage` |
+| A | `GET/POST /api/entities/{ulid}/articles`, `PUT/DELETE …/{articleUlid}` | `entity.articles.manage`. `body` HTML, disanitasi server; tanpa teks = 422 |
 | A | `PUT /api/entities/{ulid}/articles/layout` | `entity.articles.manage`. Badan `{layout: "list"\|"grid"}`; **sebelum** `{articleUlid}`. `article_layout` ikut di `GET /api/entities/{slug}/public` |
 | A | `POST …/articles/{articleUlid}/publish` dan `/unpublish` | `entity.articles.publish` — **sumbu terpisah**. Didaftarkan **sebelum** `{articleUlid}` generik |
 | A | `POST …/articles/{articleUlid}/image` | `throttle:entity-upload` |

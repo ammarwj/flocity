@@ -22,7 +22,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Stevebauman\Purify\Facades\Purify;
 
 /**
  * Artikel entitas — DASHBOARD pengelola (Phase 4 Tahap 3,
@@ -37,7 +36,8 @@ use Stevebauman\Purify\Facades\Purify;
  * PERNAH ditulis di luar `store()` — dibuat SEKALI, tidak berubah
  * lagi (§0.4).
  *
- * `body` disanitasi `Purify::config('articles')` SEBELUM disimpan —
+ * `body` disanitasi `Purify::config('articles')` SEBELUM divalidasi
+ * dan disimpan (`SanitizesRichBody` di kedua Form Request) —
  * daftar-putih tag, bukan daftar-hitam (CLAUDE.md "Keamanan";
  * config/purify.php). Pemilik entitas mana pun yang mendaftar sendiri
  * menulis `body` ini — anggap itu input XSS terberat, bukan "sudah
@@ -151,7 +151,7 @@ class EntityArticleController extends Controller
             'entity_id' => $entity->id,
             'title' => $title,
             'excerpt' => $request->validated('excerpt'),
-            'body' => Purify::config('articles')->clean($request->validated('body')),
+            'body' => $request->validated('body'),
             'slug' => $this->slugService->unique($title, $entity->id),
             'created_by' => $request->user()->id,
         ])->save();
@@ -171,10 +171,6 @@ class EntityArticleController extends Controller
         $this->authorize('update', $article);
 
         $data = $request->validated();
-
-        if (array_key_exists('body', $data)) {
-            $data['body'] = Purify::config('articles')->clean($data['body']);
-        }
 
         // `$fillable` TIDAK menyertakan `slug`/`status`/`published_at`
         // (§0.4) — `update()` di sini TIDAK BISA menulisnya walau

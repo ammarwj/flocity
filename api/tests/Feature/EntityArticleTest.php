@@ -680,6 +680,38 @@ class EntityArticleTest extends TestCase
         $response->assertJsonValidationErrors('body');
     }
 
+    public function test_a_body_without_text_is_rejected_on_create_and_update(): void
+    {
+        [$owner, $entity] = $this->ownerWithEntity();
+        $article = $this->createArticleDirect($entity, ['body' => '<p>Asli</p>']);
+        $base = "/api/entities/{$entity->ulid}/articles";
+
+        foreach (['', '<p></p>', '<p>&nbsp;</p>', '<script>alert(1)</script>'] as $body) {
+            $this->actingAs($owner, 'api')->postJson($base, ['title' => 'Judul', 'body' => $body])->assertJsonValidationErrors('body');
+            $this->actingAs($owner, 'api')->putJson("{$base}/{$article->ulid}", ['body' => $body])->assertJsonValidationErrors('body');
+        }
+        $this->assertSame('<p>Asli</p>', $article->fresh()->body);
+
+        // Tanpa `body` sama sekali tetap boleh; dengan `body` dibersihkan.
+        $this->actingAs($owner, 'api')->putJson("{$base}/{$article->ulid}", ['title' => 'Baru'])->assertOk()->assertJsonPath('data.body', '<p>Asli</p>');
+        $this->actingAs($owner, 'api')->putJson("{$base}/{$article->ulid}", ['body' => '<blockquote><p>Kutipan</p></blockquote><script>1</script>'])
+            ->assertOk()->assertJsonPath('data.body', '<blockquote><p>Kutipan</p></blockquote>');
+    }
+
+    public function test_old_articles_without_paragraphs_are_wrapped_once_and_html_ones_are_untouched(): void
+    {
+        [, $entity] = $this->ownerWithEntity();
+        $plain = $this->createArticleDirect($entity, ['title' => 'Polos', 'body' => "Kopi &amp; <strong>teh</strong>\n\nSenin\nSelasa"]);
+        $html = $this->createArticleDirect($entity, ['title' => 'Html', 'body' => "<h2>Judul</h2>\n\n<p>Isi</p>"]);
+        $migration = require database_path('migrations/2025_01_01_000290_wrap_plain_article_bodies_in_paragraphs.php');
+
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('<p>Kopi &amp; <strong>teh</strong></p><p>Senin<br />Selasa</p>', $plain->fresh()->body);
+        $this->assertSame("<h2>Judul</h2>\n\n<p>Isi</p>", $html->fresh()->body);
+    }
+
     // --- Gate wewenang langsung di update/destroy -----------------------------
 
     public function test_owner_vs_member_without_manage_permission_on_update_and_destroy(): void

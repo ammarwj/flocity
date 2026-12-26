@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
@@ -16,6 +15,7 @@ import {
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
+import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,15 +33,6 @@ import { htmlToText } from "@/lib/html-text";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
 
 type Payload = { ok: boolean; message?: string; errors?: Record<string, string[]>; data?: EntityPage };
-
-// Pustaka editornya besar, jadi baru diunduh saat dialognya dibuka.
-const RichTextEditor = dynamic(
-  () => import("@/components/dashboard/rich-text-editor").then((mod) => mod.RichTextEditor),
-  {
-    ssr: false,
-    loading: () => <div className="mt-2 h-64 animate-pulse rounded-float bg-fc-bg-hero motion-reduce:animate-none" />,
-  }
-);
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 

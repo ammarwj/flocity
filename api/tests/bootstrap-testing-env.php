@@ -23,6 +23,7 @@
  */
 $testingEnv = [
     'APP_ENV' => 'testing',
+    'APP_LOCALE' => 'id',
     'APP_MAINTENANCE_DRIVER' => 'file',
     'BCRYPT_ROUNDS' => '4',
     'BROADCAST_CONNECTION' => 'null',

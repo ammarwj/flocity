@@ -116,7 +116,9 @@ export function RegisterForm() {
           required
           minLength={8}
           className="mt-2"
+          aria-invalid={Boolean(state.errors.password_confirmation)}
         />
+        <FieldError messages={state.errors.password_confirmation} />
       </div>
 
       <Button type="submit" size="lg" disabled={state.pending} className="w-full">

@@ -31,7 +31,6 @@ class SetInitialPasswordRequest extends FormRequest
             'password' => [
                 'required',
                 'string',
-                'confirmed',
                 Password::min(8),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $default = config('invitations.default_password');
@@ -40,6 +39,7 @@ class SetInitialPasswordRequest extends FormRequest
                     }
                 },
             ],
+            'password_confirmation' => ['required', 'same:password'],
         ];
     }
 
@@ -50,7 +50,6 @@ class SetInitialPasswordRequest extends FormRequest
     {
         return [
             'password.required' => 'Kata sandi baru wajib diisi.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
         ];
     }

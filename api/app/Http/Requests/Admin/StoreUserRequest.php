@@ -27,7 +27,8 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             // CITEXT (ERD §2): unique di database sudah case-insensitive.
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', Password::min(8)],
+            'password_confirmation' => ['required', 'same:password'],
             // null / tidak dikirim = akun biasa (pengelola entitas).
             'platform_role' => ['nullable', 'string', Rule::in(['super_admin', 'admin'])],
         ];

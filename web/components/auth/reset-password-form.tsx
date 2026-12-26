@@ -42,7 +42,10 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
 
     if (!payload.ok) {
       setErrors(payload.errors ?? {});
-      setFormMessage(payload.message ?? "Gagal mengubah kata sandi.");
+      // Token/email tidak punya isian terlihat, jadi kesalahannya tetap
+      // tampil di atas; kesalahan kata sandi cukup di isiannya.
+      const shownInField = payload.errors?.password || payload.errors?.password_confirmation;
+      setFormMessage(shownInField ? null : (payload.message ?? "Gagal mengubah kata sandi."));
       setPending(false);
       return;
     }
@@ -81,7 +84,9 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
           required
           minLength={8}
           className="mt-2"
+          aria-invalid={Boolean(errors.password_confirmation)}
         />
+        <FieldError messages={errors.password_confirmation} />
       </div>
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">

@@ -25,7 +25,8 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::min(8)],
+            'password' => ['required', 'string', 'different:current_password', Password::min(8)],
+            'password_confirmation' => ['required', 'same:password'],
         ];
     }
 
@@ -37,7 +38,6 @@ class ChangePasswordRequest extends FormRequest
         return [
             'current_password.required' => 'Kata sandi saat ini wajib diisi.',
             'password.required' => 'Kata sandi baru wajib diisi.',
-            'password.confirmed' => 'Konfirmasi kata sandi baru tidak sama.',
             'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
             'password.min' => 'Kata sandi baru minimal 8 karakter.',
         ];

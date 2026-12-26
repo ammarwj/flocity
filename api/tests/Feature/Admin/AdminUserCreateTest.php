@@ -201,7 +201,8 @@ class AdminUserCreateTest extends TestCase
         $this->actingAs($this->super)
             ->postJson('/api/admin/users', ['name' => 'Beda', 'email' => 'beda@contoh.id', 'password' => 'rahasia-awal-123', 'password_confirmation' => 'lain-lagi-123'])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['password']);
+            ->assertJsonValidationErrors(['password_confirmation'])
+            ->assertJsonMissingValidationErrors(['password']);
 
         $this->actingAs($this->super)
             ->postJson('/api/admin/users', $this->payload('role@contoh.id') + ['platform_role' => 'owner'])

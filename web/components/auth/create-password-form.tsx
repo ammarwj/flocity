@@ -86,7 +86,9 @@ export function CreatePasswordForm({ endpoint, submitLabel }: { endpoint: string
           required
           minLength={8}
           className="mt-2"
+          aria-invalid={Boolean(errors.password_confirmation)}
         />
+        <FieldError messages={errors.password_confirmation} />
       </div>
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">

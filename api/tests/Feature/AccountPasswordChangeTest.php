@@ -241,7 +241,7 @@ class AccountPasswordChangeTest extends TestCase
             'current_password' => 'password',
             'password' => 'sandi-baru-123',
             'password_confirmation' => 'sandi-lain-123',
-        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        ])->assertUnprocessable()->assertJsonValidationErrors('password_confirmation')->assertJsonMissingValidationErrors('password');
 
         $this->assertSame(0, $user->refresh()->password_version);
         $this->me($token)->assertOk();

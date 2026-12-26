@@ -22,7 +22,10 @@ class RegisterRequest extends FormRequest
             // `email` adalah CITEXT (ERD §2) — unique di database sudah
             // case-insensitive, validasi di sini tidak perlu menirunya.
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', Password::min(8)],
+            // Bukan `confirmed`: aturan itu menaruh pesannya di isian pertama,
+            // padahal yang harus dibetulkan isian "Ulangi kata sandi".
+            'password_confirmation' => ['required', 'same:password'],
         ];
     }
 }

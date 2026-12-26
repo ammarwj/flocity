@@ -136,7 +136,9 @@ export function UserCreateDialog({ canAssignRole }: { canAssignRole: boolean }) 
                 required
                 autoComplete="new-password"
                 className="mt-2"
+                aria-invalid={Boolean(state.errors.password_confirmation)}
               />
+              <FieldError messages={state.errors.password_confirmation} />
             </div>
           </div>
 

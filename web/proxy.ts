@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
+import { safeLoginNext } from "@/lib/auth/login-next";
 
 /**
  * Redirect slug lama layanan publik ke slug kanonik (docs/phase3-progress.md
@@ -57,7 +58,7 @@ import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 const GUEST_ONLY_PATHS = new Set(["/masuk", "/daftar"]);
 
 export const config = {
-  matcher: ["/layanan/:slug", "/masuk", "/daftar"],
+  matcher: ["/layanan/:slug", "/masuk", "/daftar", "/dashboard/:path+"],
 };
 
 function getApiBaseUrl(): string {
@@ -73,6 +74,18 @@ export async function proxy(request: NextRequest) {
     return request.cookies.get(ACCESS_TOKEN_COOKIE)?.value
       ? NextResponse.redirect(new URL("/dashboard", request.url), 307)
       : NextResponse.next();
+  }
+
+  // Tautan dari email dibuka tanpa sesi: masuk dulu, lalu kembali ke halaman
+  // itu. Hanya kenyamanan; gerbang dashboard tetap `apiFetchAuthed` dan API.
+  if (request.nextUrl.pathname.startsWith("/dashboard/")) {
+    const next = safeLoginNext(request.nextUrl.pathname);
+    if (request.method !== "GET" || !next || request.cookies.get(ACCESS_TOKEN_COOKIE)?.value) {
+      return NextResponse.next();
+    }
+    const login = new URL("/masuk", request.url);
+    login.searchParams.set("next", next);
+    return NextResponse.redirect(login, 307);
   }
 
   const match = request.nextUrl.pathname.match(/^\/layanan\/([^/]+)$/);

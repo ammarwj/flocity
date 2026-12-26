@@ -44,7 +44,10 @@ class FormSubmissionService
     /** Batas jumlah kiriman per satu panggilan hapus massal. */
     public const MAX_BULK_DELETE = 100;
 
-    public function __construct(private readonly ProfileEventService $events) {}
+    public function __construct(
+        private readonly ProfileEventService $events,
+        private readonly FormSubmissionNotifier $notifier,
+    ) {}
 
     /**
      * @param  Collection<int, FormField>  $fields  field yang TAMPIL (sudah dipotong batas paket)
@@ -65,6 +68,7 @@ class FormSubmissionService
         ])->save();
 
         $this->recordAnalytics($form);
+        $this->notifier->received($form);
 
         return $submission;
     }

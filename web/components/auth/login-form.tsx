@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { FieldError } from "@/components/ui/field-error";
+import { safeLoginNext } from "@/lib/auth/login-next";
 
 type FormState = {
   errors: Record<string, string[]>;
@@ -120,13 +121,13 @@ export function LoginForm() {
  * `/`": `?next=` datang dari URL, dan pengalihan terbuka ke tujuan bebas
  * adalah alat phishing. `/sandi-baru` dari server selalu menang (akun
  * dengan kata sandi awal tidak boleh ke mana pun sebelum itu); `?next=`
- * hanya diterima untuk kembali ke tautan undangan.
+ * hanya diterima untuk tujuan di `safeLoginNext`.
  */
 function destinationAfterLogin(redirectTo: unknown): string {
   if (redirectTo === "/sandi-baru") return "/sandi-baru";
 
-  const next = new URLSearchParams(window.location.search).get("next");
-  if (next && /^\/undangan\/[A-Za-z0-9]{64}$/.test(next)) return next;
+  const next = safeLoginNext(new URLSearchParams(window.location.search).get("next"));
+  if (next) return next;
 
   return redirectTo === "/admin" ? "/admin" : "/dashboard";
 }

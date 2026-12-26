@@ -108,4 +108,13 @@ describe("proxy: halaman tamu saat sudah masuk", () => {
     expect(res.headers.get("location")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  test("halaman dashboard TANPA sesi → /masuk yang kembali ke halaman itu; DENGAN sesi → lanjut", async () => {
+    const path = "/dashboard/entitas/01ABC/formulir/01DEF/kiriman";
+    const guest = await proxy(request(path));
+
+    expect(guest.status).toBe(307);
+    expect(guest.headers.get("location")).toBe(`https://flocity.id/masuk?next=${encodeURIComponent(path)}`);
+    expect((await proxy(withSession(path))).headers.get("location")).toBeNull();
+  });
 });

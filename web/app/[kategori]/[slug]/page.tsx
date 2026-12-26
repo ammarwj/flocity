@@ -23,7 +23,8 @@ import { linkHref } from "@/lib/entity-links";
 import { tintOrDefault } from "@/lib/tint-contrast";
 import { ProfileEventTracker } from "@/components/entity/profile-event-tracker";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
-import { getPublicEntity } from "@/lib/api/directory";
+import { getAreas, getPublicEntity } from "@/lib/api/directory";
+import { areaPath, citiesOf } from "@/lib/directory-area";
 import { getPublicArticles } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
@@ -118,7 +119,12 @@ export default async function EntityProfilePage(
   // docs/phase4-progress.md Tahap 3). `clientIp` WAJIB diteruskan ke
   // limiter `public-articles`, sama alasan di `lib/api/public-articles.ts`.
   const clientIp = await getClientIp();
-  const articlesPreview = await getPublicArticles(entity.slug, 1, clientIp);
+  const [articlesPreview, areas] = await Promise.all([
+    getPublicArticles(entity.slug, 1, clientIp),
+    // Hanya untuk tautan kota di jejak navigasi; gagal = tautannya tidak ada.
+    getAreas().catch(() => []),
+  ]);
+  const city = citiesOf(areas, entity.category.slug).find((item) => item.name === entity.location?.regency);
 
   const shareUrl = siteUrl(`${entity.category.slug}/${entity.slug}`);
 
@@ -168,7 +174,7 @@ export default async function EntityProfilePage(
             {/* `min-h-11` di tiap tautan: target sentuh ≥44px (diukur CDP di 390px). */}
             <nav
               aria-label="Jejak navigasi"
-              className="mb-2 flex items-center text-fc-body-sm text-fc-muted"
+              className="mb-2 flex flex-wrap items-center text-fc-body-sm text-fc-muted"
             >
               <Link
                 href="/direktori"
@@ -178,11 +184,22 @@ export default async function EntityProfilePage(
               </Link>
               <span className="mx-2">/</span>
               <Link
-                href={`/direktori?category=${entity.category.slug}`}
+                href={areaPath(entity.category.slug)}
                 className="inline-flex min-h-11 items-center hover:text-fc-primary"
               >
                 {entity.category.name}
               </Link>
+              {city && (
+                <>
+                  <span className="mx-2">/</span>
+                  <Link
+                    href={areaPath(entity.category.slug, city.slug)}
+                    className="inline-flex min-h-11 items-center hover:text-fc-primary"
+                  >
+                    {city.name}
+                  </Link>
+                </>
+              )}
             </nav>
 
             <ProfileCover entity={entity} />
@@ -222,7 +239,7 @@ export default async function EntityProfilePage(
                     {extraCategories.map((category) => (
                       <Link
                         key={category.slug}
-                        href={`/direktori?category=${category.slug}`}
+                        href={areaPath(category.slug)}
                         className="inline-flex min-h-11 items-center font-medium text-fc-primary hover:underline"
                       >
                         {category.name}

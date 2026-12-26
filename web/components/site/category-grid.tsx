@@ -73,7 +73,7 @@ function GridTile({
 
   return (
     <CategoryTile
-      href={`/direktori?category=${category.slug}`}
+      href={`/direktori/${category.slug}`}
       className={`relative isolate flex items-end overflow-hidden rounded-card p-[26px] font-bold shadow-fc-tile max-[900px]:p-5 ${
         primary
           ? "col-span-2 row-span-2 text-[28px] max-[900px]:col-span-2 max-[900px]:row-span-1 max-[900px]:text-[22px]"

@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EntityPublicResource;
 use App\Http\Resources\SponsoredEntityResource;
+use App\Models\Category;
 use App\Models\Entity;
 use App\Models\EntitySlug;
+use App\Models\Regency;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
 use App\Support\QueryParam;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Direktori & profil publik (docs/api-contract.md §6 "Publik";
@@ -95,6 +98,63 @@ class DirectoryController extends Controller
             ->get();
 
         return SponsoredEntityResource::collection($entities)->response();
+    }
+
+    /**
+     * GET /api/directory/areas: berapa entitas terbit per kategori dan
+     * kabupaten/kota, untuk halaman seperti "Bisnis dan UMKM di Kota Kupang".
+     *
+     * `category` null = semua kategori, `regency` null = seluruh Indonesia.
+     * Hanya yang berisi. Satu query per kategori lewat penyaring yang sama
+     * dengan `index()`, jadi angkanya selalu sama dengan isi daftarnya.
+     */
+    public function areas()
+    {
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->orderBy('id')->pluck('slug');
+        $rows = collect([null, ...$categories])->flatMap(function (?string $category): array {
+            $query = Entity::published();
+            if ($category !== null) {
+                ExtraCategories::scopeInCategory($query, $category);
+            }
+
+            $counts = $query
+                ->leftJoin('entity_locations', 'entity_locations.entity_id', '=', 'entities.id')
+                ->toBase()
+                ->groupBy('entity_locations.regency_id')
+                ->selectRaw('entity_locations.regency_id, count(*) as total')
+                ->pluck('total', 'regency_id');
+
+            $total = $counts->sum();
+            if ($total === 0) {
+                return [];
+            }
+
+            return [
+                ['category' => $category, 'regency_id' => null, 'total' => $total],
+                ...$counts
+                    ->reject(fn ($count, $id) => $id === '')
+                    ->sortDesc()
+                    ->map(fn ($count, $id) => ['category' => $category, 'regency_id' => $id, 'total' => $count])
+                    ->values(),
+            ];
+        });
+
+        $regencies = Regency::with('province')->findMany($rows->pluck('regency_id')->filter()->unique())->keyBy('id');
+
+        return response()->json(['data' => $rows->map(function (array $row) use ($regencies): array {
+            $regency = $regencies->get($row['regency_id']);
+
+            return [
+                'category' => $row['category'],
+                'regency' => $regency ? [
+                    'code' => $regency->code,
+                    'slug' => Str::slug($regency->name),
+                    'name' => $regency->name,
+                    'province' => ['code' => $regency->province->code, 'name' => $regency->province->name],
+                ] : null,
+                'total' => $row['total'],
+            ];
+        })->values()]);
     }
 
     private function inRegion(Builder $query, Request $request): void

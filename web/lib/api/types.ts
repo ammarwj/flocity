@@ -88,6 +88,15 @@ export type DirectoryEntity = {
 };
 
 /** GET /api/directory/featured. Labelnya wajib tampil di kartunya. */
+/** Baris `GET /api/directory/areas`: jumlah entitas terbit per kategori dan kota. */
+export type DirectoryArea = {
+  /** Slug; `null` = semua kategori. */
+  category: string | null;
+  /** `null` = seluruh Indonesia. */
+  regency: { code: string; slug: string; name: string; province: { code: string; name: string } } | null;
+  total: number;
+};
+
 export type SponsoredEntity = DirectoryEntity & { sponsor_label: string };
 
 export type EntityLink = {

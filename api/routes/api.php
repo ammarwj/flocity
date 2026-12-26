@@ -180,6 +180,7 @@ Route::middleware('auth:api')->group(function (): void {
  * sebanding, bukan dua aturan bisnis berbeda.
  */
 Route::get('/directory', [DirectoryController::class, 'index'])->middleware('throttle:public-services-search');
+Route::get('/directory/areas', [DirectoryController::class, 'areas'])->middleware('throttle:public-services-search');
 // Limiter iklan, bukan limiter pencarian: baris sponsor tidak memakan jatah direktori.
 Route::get('/directory/featured', [DirectoryController::class, 'featured'])->middleware('throttle:ads-public');
 

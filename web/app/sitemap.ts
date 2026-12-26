@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
-import { getAllPublishedEntities } from "@/lib/api/directory";
+import { getAllPublishedEntities, getAreas } from "@/lib/api/directory";
+import { indexableAreaPaths } from "@/lib/directory-area";
 import { getAllPublicServices } from "@/lib/api/public-services";
 import { getAllPublicArticlesForSitemap } from "@/lib/api/public-articles";
 
@@ -26,10 +27,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   cacheTag("sitemap");
 
   const baseUrl = getWebBaseUrl();
-  const [entities, services, articles] = await Promise.all([
+  const [entities, services, articles, areas] = await Promise.all([
     getAllPublishedEntities(),
     getAllPublicServices(),
     getAllPublicArticlesForSitemap(),
+    getAreas(),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -47,6 +49,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: entity.published_at,
     changeFrequency: "weekly",
     priority: 0.6,
+  }));
+
+  const areaEntries: MetadataRoute.Sitemap = indexableAreaPaths(areas).map((path) => ({
+    url: `${baseUrl}${path}`,
+    changeFrequency: "daily",
+    priority: 0.7,
   }));
 
   const pageEntries: MetadataRoute.Sitemap = entities.flatMap((entity) =>
@@ -75,5 +83,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...entityEntries, ...pageEntries, ...serviceEntries, ...articleEntries];
+  return [...staticEntries, ...areaEntries, ...entityEntries, ...pageEntries, ...serviceEntries, ...articleEntries];
 }

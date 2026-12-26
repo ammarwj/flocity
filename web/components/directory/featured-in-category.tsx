@@ -3,18 +3,20 @@ import { getFeaturedInCategory } from "@/lib/api/directory";
 
 /**
  * Baris bersponsor di atas hasil saat satu kategori dibuka. Terpisah dari
- * daftarnya, dan tidak tampil saat orang mencari dengan kata kunci: hasil
- * pencarian murni relevansi (keputusan user 2026-12-17).
+ * daftarnya; pemanggil tidak memasangnya saat orang mencari dengan kata
+ * kunci, karena hasil pencarian murni relevansi (keputusan user 2026-12-17).
  */
 export async function FeaturedInCategory({
-  searchParams,
-}: Pick<PageProps<"/direktori">, "searchParams">) {
-  const params = await searchParams;
-  const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
-  const category = text(params.category);
-  if (!category || text(params.q)?.trim()) return null;
-
-  const entities = await getFeaturedInCategory(category, text(params.province), text(params.regency));
+  category,
+  province,
+  regency,
+}: {
+  category: string;
+  /** Kode wilayah, bukan slug. */
+  province?: string;
+  regency?: string;
+}) {
+  const entities = await getFeaturedInCategory(category, province, regency);
   if (entities.length === 0) return null;
 
   return (

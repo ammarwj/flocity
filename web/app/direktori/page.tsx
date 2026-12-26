@@ -13,7 +13,9 @@ import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
 import { getProvinces } from "@/lib/api/regions";
 import { FeaturedInCategory } from "@/components/directory/featured-in-category";
-import { getDirectory } from "@/lib/api/directory";
+import { AreaLinks } from "@/components/directory/area-links";
+import { getAreas, getDirectory } from "@/lib/api/directory";
+import { areaPath, citiesOf } from "@/lib/directory-area";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 
 export const metadata: Metadata = {
@@ -78,7 +80,7 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
         </Suspense>
 
         <Suspense fallback={null}>
-          <FeaturedInCategory searchParams={props.searchParams} />
+          <Featured searchParams={props.searchParams} />
         </Suspense>
 
         <div className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6">
@@ -86,6 +88,10 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
             <Results searchParams={props.searchParams} />
           </Suspense>
         </div>
+
+        <Suspense fallback={null}>
+          <CityLinks />
+        </Suspense>
       </div>
       <SiteFooter />
     </>
@@ -104,6 +110,30 @@ function FiltersFallback() {
 async function FiltersLoader() {
   const [categories, provinces] = await Promise.all([getCategories(), getProvinces()]);
   return <DirectoryFilters categories={categories} provinces={provinces} />;
+}
+
+async function Featured({ searchParams }: Pick<PageProps<"/direktori">, "searchParams">) {
+  const params = await searchParams;
+  const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+  const category = text(params.category);
+  if (!category || text(params.q)?.trim()) return null;
+  return (
+    <FeaturedInCategory category={category} province={text(params.province)} regency={text(params.regency)} />
+  );
+}
+
+async function CityLinks() {
+  const areas = await getAreas();
+  return (
+    <AreaLinks
+      title="Telusuri per kota"
+      links={citiesOf(areas, null).map((city) => ({
+        href: areaPath(null, city.slug),
+        label: city.name,
+        total: city.total,
+      }))}
+    />
+  );
 }
 
 async function Results({

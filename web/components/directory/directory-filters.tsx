@@ -47,17 +47,20 @@ import type { Category, Province, Regency } from "@/lib/api/types";
 export function DirectoryFilters({
   categories,
   provinces,
+  initial,
 }: {
   categories: Category[];
   provinces: Province[];
+  /** Halaman per kota dan kategori: pilihannya ada di alamat, bukan di `?category=`. */
+  initial?: { category?: string; province?: string; regency?: string };
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
-  const [category, setCategory] = useState(searchParams.get("category") ?? "");
-  const [province, setProvince] = useState(searchParams.get("province") ?? "");
-  const [regency, setRegency] = useState(searchParams.get("regency") ?? "");
+  const [category, setCategory] = useState(searchParams.get("category") ?? initial?.category ?? "");
+  const [province, setProvince] = useState(searchParams.get("province") ?? initial?.province ?? "");
+  const [regency, setRegency] = useState(searchParams.get("regency") ?? initial?.regency ?? "");
   const [regencies, setRegencies] = useState<Regency[]>([]);
 
   // Muat kabupaten/kota awal dari URL supaya tautan berfilter yang

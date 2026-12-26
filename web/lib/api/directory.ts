@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { apiGet } from "@/lib/api/client";
 import type { ApiCollection, ApiResource, PublicEntity } from "@/lib/api/types";
-import type { DirectoryEntity, SponsoredEntity } from "@/lib/api/types";
+import type { DirectoryArea, DirectoryEntity, SponsoredEntity } from "@/lib/api/types";
 
 export type DirectoryQuery = {
   q?: string;
@@ -32,6 +32,33 @@ function buildQuery(query: DirectoryQuery): string {
  */
 export async function getDirectory(query: DirectoryQuery): Promise<ApiCollection<DirectoryEntity>> {
   return apiGet<ApiCollection<DirectoryEntity>>(`/api/directory${buildQuery(query)}`);
+}
+
+/**
+ * Versi tersimpan untuk halaman per kota dan kategori. Kuncinya terbatas
+ * (kategori, kota, dan halaman yang ada), tidak seperti pencarian, jadi
+ * perayap yang membuka ratusan halaman ini tidak menghabiskan jatah API.
+ */
+export async function getAreaEntities(
+  category: string | null,
+  regency: string | null,
+  page: number,
+  per_page: number
+): Promise<ApiCollection<DirectoryEntity>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("directory-areas");
+
+  return getDirectory({ category: category ?? undefined, regency: regency ?? undefined, page, per_page });
+}
+
+export async function getAreas(): Promise<DirectoryArea[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("directory-areas");
+
+  const res = await apiGet<ApiResource<DirectoryArea[]>>("/api/directory/areas");
+  return res.data;
 }
 
 async function fetchFeatured(

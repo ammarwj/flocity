@@ -1,4 +1,5 @@
-import type { EntityLink } from "@/lib/api/types";
+import type { EntityLink, EntityLocationPublic } from "@/lib/api/types";
+import { directionsHref } from "@/lib/layanan-format";
 
 /**
  * Satu tempat yang mengubah `entity_links` (tipe + nilai mentah dari API)
@@ -65,5 +66,12 @@ export function findLink(links: EntityLink[], type: string): EntityLink | undefi
   return links.find((link) => link.type === type);
 }
 
-/** Petunjuk arah berbasis TEKS alamat — sama dengan `/layanan/<slug>`; bukan keputusan peta. */
-export { directionsHref } from "@/lib/layanan-format";
+/**
+ * Tujuan "Petunjuk arah": tautan Google Maps dari pemilik kalau diisi, atau
+ * pencarian dari teks alamat. `null` = tidak ada yang bisa dituju.
+ */
+export function locationHref(location: EntityLocationPublic | null): string | null {
+  if (location?.maps_url?.startsWith("https://")) return location.maps_url;
+  if (!location?.address) return null;
+  return directionsHref([location.address, location.regency, location.province].filter(Boolean).join(", "));
+}

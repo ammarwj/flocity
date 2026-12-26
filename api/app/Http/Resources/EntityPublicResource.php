@@ -52,6 +52,7 @@ class EntityPublicResource extends JsonResource
             'verification_status' => $this->entityVerification?->status ?? 'unverified',
             'location' => $this->whenLoaded('entityLocation', fn () => $this->entityLocation ? [
                 'address' => $this->entityLocation->address,
+                'maps_url' => $this->entityLocation->maps_url,
                 'province' => $this->entityLocation->province?->name,
                 'regency' => $this->entityLocation->regency?->name,
                 'district' => $this->entityLocation->district?->name,

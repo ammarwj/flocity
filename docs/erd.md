@@ -199,7 +199,7 @@ Pivot `entity_id` × `category_id`, PK gabungan. Kategori tambahan di luar `prim
 > **Satu tabel untuk kontak dan media sosial**, bukan `entity_contacts` + `entity_social_links` seperti di PRD §9.1. Keduanya adalah "label + nilai + urutan"; memisahkannya menghasilkan dua tabel berstruktur identik dan dua jalur kode untuk satu konsep. Kalau nanti media sosial butuh kolom yang kontak tidak punya, pemisahan dipertimbangkan ulang.
 
 ### `entity_locations`
-`id`, `entity_id UNIQUE`, `address TEXT`, `village_id`, `district_id`, `regency_id`, `province_id`, `latitude NUMERIC(10,7)`, `longitude NUMERIC(10,7)`, `is_primary BOOLEAN`.
+`id`, `entity_id UNIQUE`, `address TEXT`, `village_id`, `district_id`, `regency_id`, `province_id`, `latitude NUMERIC(10,7)`, `longitude NUMERIC(10,7)`, `maps_url TEXT NULL` (tautan Google Maps dari pemilik), `is_primary BOOLEAN`.
 
 Keempat level wilayah disimpan **sekaligus** meski bisa diturunkan dari `village_id`.
 
@@ -342,7 +342,7 @@ Tanpa `updated_at` — append-only. Satu-satunya kolom yang pernah diperbarui ad
 ## 7. Layanan publik
 
 `public_service_categories`: `id`, `slug UNIQUE`, `name`, `icon`, `sort_order`.
-`public_services`: `id`, `ulid`, `category_id`, `name`, `description`, `phone TEXT`, `alt_phones JSONB NULL`, `address`, `village_id`…`province_id`, `latitude`, `longitude`, `operating_hours JSONB`, `source TEXT`, `last_verified_at TIMESTAMPTZ`, `verified_by BIGINT NULL → users`, `is_published BOOLEAN`.
+`public_services`: `id`, `ulid`, `category_id`, `name`, `description`, `phone TEXT`, `alt_phones JSONB NULL`, `website_url TEXT NULL` (situs resmi, http/https), `address`, `village_id`…`province_id`, `latitude`, `longitude`, `operating_hours JSONB`, `source TEXT`, `last_verified_at TIMESTAMPTZ`, `verified_by BIGINT NULL → users`, `is_published BOOLEAN`.
 
 Tidak punya `entity_id` dan tidak punya pemilik — dikelola langsung administrator Flocity tanpa akun pemilik entitas (PRD §5.6).
 

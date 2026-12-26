@@ -85,7 +85,7 @@ export default async function EntitySubPage(
   const location = entity.location;
   const hasContact =
     entity.links.length > 0 ||
-    Boolean(entity.opening_hours || location?.address || location?.regency || location?.province);
+    Boolean(entity.opening_hours || location?.address || location?.maps_url || location?.regency || location?.province);
   const hasAside = hasContact || forms.length > 0;
 
   const structuredData = {

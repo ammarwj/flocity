@@ -589,4 +589,44 @@ class PublicServiceAdminControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.is_eligible_for_publishing', true);
     }
+
+    public function test_website_url_is_saved_and_public_vs_unsafe_scheme_rejected_and_omitted_key_keeps_it(): void
+    {
+        $admin = $this->platformUser('admin', ['public_services.manage']);
+        $category = $this->category();
+        $with = $this->eligibleService($category);
+        $without = $this->eligibleService($category);
+        $with->forceFill(['is_published' => true])->save();
+        $without->forceFill(['is_published' => true])->save();
+
+        $url = "/api/admin/public-services/{$with->ulid}";
+        $base = ['name' => $with->name, 'category' => $category->slug, 'phone' => '0800000001'];
+
+        // Tanpa skema dilengkapi `https://`.
+        $this->actingAs($admin)->putJson($url, $base + ['website_url' => 'dinkes.example.go.id/layanan'])
+            ->assertOk()
+            ->assertJsonPath('data.website_url', 'https://dinkes.example.go.id/layanan');
+
+        foreach (['javascript:alert(1)', 'data:text/html,x', 'bukan situs'] as $bad) {
+            $this->actingAs($admin)->putJson($url, $base + ['website_url' => $bad])
+                ->assertStatus(422)->assertJsonValidationErrors('website_url');
+            $this->actingAs($admin)->postJson('/api/admin/public-services', $base + ['website_url' => $bad])
+                ->assertStatus(422)->assertJsonValidationErrors('website_url');
+        }
+
+        // Kunci tidak dikirim: nilai lama bertahan.
+        $this->actingAs($admin)->putJson($url, $base)->assertOk();
+
+        $this->getJson("/api/public-services/{$with->slug}")
+            ->assertOk()->assertJsonPath('data.website_url', 'https://dinkes.example.go.id/layanan');
+        $this->getJson("/api/public-services/{$without->slug}")
+            ->assertOk()->assertJsonPath('data.website_url', null);
+
+        // Dikosongkan: terhapus.
+        $this->actingAs($admin)->putJson($url, $base + ['website_url' => null])
+            ->assertOk()->assertJsonPath('data.website_url', null);
+
+        $this->actingAs($admin)->postJson('/api/admin/public-services', $base + ['website_url' => 'https://baru.example.id'])
+            ->assertCreated()->assertJsonPath('data.website_url', 'https://baru.example.id');
+    }
 }

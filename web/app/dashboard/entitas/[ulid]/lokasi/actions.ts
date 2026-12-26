@@ -16,6 +16,7 @@ export async function updateLocationAction(
   formData: FormData
 ): Promise<UpdateLocationState> {
   const address = String(formData.get("address") ?? "").trim();
+  const mapsUrl = String(formData.get("maps_url") ?? "").trim();
   const provinceCode = String(formData.get("province_code") ?? "").trim();
   const regencyCode = String(formData.get("regency_code") ?? "").trim();
   const districtCode = String(formData.get("district_code") ?? "").trim();
@@ -24,6 +25,7 @@ export async function updateLocationAction(
   try {
     await updateEntityLocation(ulid, {
       address: address || null,
+      maps_url: mapsUrl || null,
       province_code: provinceCode || null,
       regency_code: regencyCode || null,
       district_code: districtCode || null,

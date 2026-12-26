@@ -16,6 +16,7 @@ import {
 import { getPublicService } from "@/lib/api/public-services";
 import { isNotFound } from "@/lib/api/client";
 import type { PublicService } from "@/lib/api/types";
+import { linkDisplay, linkHref } from "@/lib/entity-links";
 import { siteUrl } from "@/lib/site-url";
 import { safeJsonLd } from "@/lib/json-ld";
 import { ReportIssueForm } from "@/components/layanan/report-issue-form";
@@ -86,6 +87,8 @@ export default async function PublicServicePage(props: PageProps<"/layanan/[slug
   const region = regionLabel(service.region);
   const hoursRows = operatingHoursRows(service.operating_hours);
 
+  const websiteHref = service.website_url ? linkHref("website", service.website_url) : null;
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -93,6 +96,7 @@ export default async function PublicServicePage(props: PageProps<"/layanan/[slug
     description: service.description ?? undefined,
     telephone: service.phone,
     url: siteUrl(`layanan/${service.slug}`),
+    sameAs: websiteHref ? [websiteHref] : undefined,
     address: service.address
       ? {
           "@type": "PostalAddress",
@@ -216,6 +220,19 @@ export default async function PublicServicePage(props: PageProps<"/layanan/[slug
                       {altPhone}
                     </a>
                   ))}
+                </li>
+              )}
+              {websiteHref && (
+                <li className="flex flex-wrap items-center gap-1">
+                  <span className="font-medium text-fc-ink">Situs web:</span>
+                  <a
+                    href={websiteHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center [overflow-wrap:anywhere] hover:text-fc-primary"
+                  >
+                    {linkDisplay({ type: "website", value: websiteHref, label: null })}
+                  </a>
                 </li>
               )}
             </ul>

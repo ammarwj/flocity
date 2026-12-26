@@ -44,6 +44,7 @@ class PublicServiceResource extends JsonResource
             'description' => $this->description,
             'phone' => $this->phone,
             'alt_phones' => $this->alt_phones,
+            'website_url' => $this->website_url,
             'address' => $this->address,
             'region' => [
                 'province' => $this->whenLoaded('province', fn () => $this->province ? [

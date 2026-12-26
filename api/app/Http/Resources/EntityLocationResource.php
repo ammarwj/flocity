@@ -31,6 +31,7 @@ class EntityLocationResource extends JsonResource
     {
         return [
             'address' => $this->address,
+            'maps_url' => $this->maps_url,
             'province' => $this->whenLoaded('province', fn () => $this->province ? [
                 'code' => $this->province->code, 'name' => $this->province->name,
             ] : null),

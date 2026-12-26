@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Bentuk layanan publik untuk PENGUNJUNG ANONIM (docs/phase3-progress.md
  * §0.7). WAJIB ADA: `ulid`/`slug`, `name`, `category`, `description`,
- * `phone`, `alt_phones`, `address`, wilayah (nama+kode, bukan id
+ * `phone`, `alt_phones`, `website_url`, `address`, wilayah (nama+kode, bukan id
  * numerik), `operating_hours`, `source`, `last_verified_at` — dua yang
  * terakhir adalah acceptance criteria, bukan hiasan (§0.9).
  *
@@ -48,6 +48,7 @@ class PublicServiceResource extends JsonResource
             'description' => $this->description,
             'phone' => $this->phone,
             'alt_phones' => $this->alt_phones,
+            'website_url' => $this->website_url,
             'address' => $this->address,
             'region' => [
                 'province' => $this->whenLoaded('province', fn () => $this->province ? [

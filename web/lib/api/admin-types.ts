@@ -253,6 +253,7 @@ export type AdminPublicService = {
   description: string | null;
   phone: string;
   alt_phones: string[] | null;
+  website_url: string | null;
   address: string | null;
   region: PublicServiceRegion;
   operating_hours: OperatingHours | null;
@@ -300,6 +301,7 @@ export type AdminPublicServiceInput = {
   description?: string | null;
   phone: string;
   alt_phones?: string[] | null;
+  website_url?: string | null;
   address?: string | null;
   source?: string | null;
   operating_hours?: OperatingHours | null;

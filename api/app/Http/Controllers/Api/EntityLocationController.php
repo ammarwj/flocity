@@ -47,6 +47,11 @@ class EntityLocationController extends Controller
             'village_id' => $request->filled('village_code') ? Village::where('code', $request->input('village_code'))->value('id') : null,
         ];
 
+        // Web lama belum mengirim field ini; tidak dikirim berarti tidak diubah.
+        if ($request->has('maps_url')) {
+            $data['maps_url'] = $request->validated('maps_url');
+        }
+
         $location = EntityLocation::updateOrCreate(['entity_id' => $entity->id], $data);
 
         /*

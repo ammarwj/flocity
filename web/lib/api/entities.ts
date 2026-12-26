@@ -87,6 +87,7 @@ export async function updateEntityLocation(
   ulidOrSlug: string,
   input: {
     address?: string | null;
+    maps_url?: string | null;
     province_code?: string | null;
     regency_code?: string | null;
     district_code?: string | null;

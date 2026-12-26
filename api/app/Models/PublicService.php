@@ -32,7 +32,7 @@ class PublicService extends Model
      * penulis tunggalnya; itu berarti dua pembaca satu aturan.
      */
     protected $fillable = [
-        'category_id', 'name', 'description', 'phone', 'alt_phones', 'address',
+        'category_id', 'name', 'description', 'phone', 'alt_phones', 'website_url', 'address',
         'village_id', 'district_id', 'regency_id', 'province_id',
         'latitude', 'longitude', 'operating_hours', 'source', 'slug',
     ];

@@ -16,7 +16,7 @@ class EntityLocation extends Model
 
     protected $fillable = [
         'entity_id', 'address', 'village_id', 'district_id', 'regency_id',
-        'province_id', 'latitude', 'longitude', 'is_primary',
+        'province_id', 'latitude', 'longitude', 'is_primary', 'maps_url',
     ];
 
     protected function casts(): array

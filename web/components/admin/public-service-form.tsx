@@ -226,6 +226,24 @@ function PublicServiceEditableForm({
           />
           <FieldError messages={state.errors.alt_phones} />
         </div>
+
+        <div className="sm:col-span-2">
+          <Label htmlFor="website_url">Alamat situs (opsional)</Label>
+          {/* Bukan `type="url"`: browser menolak "dinkes.go.id", padahal API melengkapi `https://`. */}
+          <Input
+            id="website_url"
+            name="website_url"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={2048}
+            defaultValue={service?.website_url ?? ""}
+            placeholder="https://dinkes.kupangkota.go.id"
+            className="mt-2"
+            aria-invalid={Boolean(state.errors.website_url)}
+          />
+          <FieldError messages={state.errors.website_url} />
+        </div>
       </div>
 
       <div>
@@ -484,6 +502,12 @@ function ReadOnlyPublicService({ service }: { service: AdminPublicService }) {
           <div>
             <dt className="text-fc-body-sm text-fc-muted">Nomor alternatif</dt>
             <dd className="mt-1 text-fc-body text-fc-ink">{service.alt_phones.join(", ")}</dd>
+          </div>
+        )}
+        {service.website_url && (
+          <div>
+            <dt className="text-fc-body-sm text-fc-muted">Alamat situs</dt>
+            <dd className="mt-1 text-fc-body text-fc-ink [overflow-wrap:anywhere]">{service.website_url}</dd>
           </div>
         )}
       </dl>

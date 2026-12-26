@@ -340,6 +340,7 @@ Tabel path di atas pernah dipakai tanpa bagian ini dan menghasilkan dua kesalaha
 // ADA di schema tapi tidak diterima di sini — peta ditunda ke Phase 3.
 {
   "address": "Jl. …",
+  "maps_url": "https://maps.app.goo.gl/…", // hanya Google Maps; tidak dikirim = tidak diubah
   "province_code": "53",
   "regency_code": "5306",
   "district_code": null,

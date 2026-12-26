@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\PublicService;
 
+use App\Http\Requests\Concerns\AddsUrlScheme;
 use App\Http\Requests\Concerns\ValidatesOperatingHours;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -18,11 +19,16 @@ use Illuminate\Validation\Validator;
  */
 class StoreRequest extends FormRequest
 {
-    use ValidatesOperatingHours;
+    use AddsUrlScheme, ValidatesOperatingHours;
 
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->addUrlScheme('website_url');
     }
 
     /**
@@ -35,6 +41,7 @@ class StoreRequest extends FormRequest
             'category' => ['required', 'string', 'exists:public_service_categories,slug'],
             'description' => ['nullable', 'string', 'max:5000'],
             'phone' => ['required', 'string', 'max:30'],
+            'website_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
             'address' => ['nullable', 'string', 'max:1000'],
             'source' => ['nullable', 'string', 'max:255'],
             'province_code' => ['nullable', 'string', 'exists:provinces,code'],
@@ -52,6 +59,8 @@ class StoreRequest extends FormRequest
         return [
             'phone.required' => 'Nomor telepon wajib diisi.',
             'category.exists' => 'Kategori tidak dikenal.',
+            'website_url.url' => 'Alamat situs tidak valid. Contoh: https://dinkes.kupangkota.go.id',
+            'website_url.max' => 'Alamat situs terlalu panjang.',
         ];
     }
 

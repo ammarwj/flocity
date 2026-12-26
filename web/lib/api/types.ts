@@ -107,6 +107,8 @@ export type EntityLink = {
 
 export type EntityLocationPublic = {
   address: string | null;
+  /** Tautan Google Maps dari pemilik. Opsional: API lama belum mengirimnya. */
+  maps_url?: string | null;
   province: string | null;
   regency: string | null;
   district: string | null;
@@ -406,6 +408,7 @@ export type DashboardGalleryItem = MediaItem & { is_public?: boolean };
  */
 export type EntityLocationAuthed = {
   address: string | null;
+  maps_url?: string | null;
   province: Province | null;
   regency: Regency | null;
   district: District | null;
@@ -792,6 +795,7 @@ export type PublicService = {
   description: string | null;
   phone: string;
   alt_phones: string[] | null;
+  website_url: string | null;
   address: string | null;
   region: PublicServiceRegion;
   operating_hours: OperatingHours | null;

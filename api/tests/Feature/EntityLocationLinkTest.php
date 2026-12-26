@@ -97,6 +97,62 @@ class EntityLocationLinkTest extends TestCase
         $this->actingAs($outsider)->putJson("/api/entities/{$entityOfB->ulid}/location", ['address' => 'hack'])->assertForbidden();
     }
 
+    public function test_maps_url_reaches_the_public_profile_and_survives_clients_that_do_not_send_it(): void
+    {
+        $entity = Entity::factory()->published()->create();
+        $owner = $this->ownerFor($entity);
+        $url = "/api/entities/{$entity->ulid}/location";
+        $public = fn () => $this->getJson("/api/entities/{$entity->slug}/public")->assertOk()->json('data.location.maps_url');
+
+        // Ditempel tanpa https tetap diterima.
+        $this->actingAs($owner)->putJson($url, ['maps_url' => 'maps.app.goo.gl/AbC123'])
+            ->assertOk()->assertJsonPath('data.maps_url', 'https://maps.app.goo.gl/AbC123');
+        $this->assertSame('https://maps.app.goo.gl/AbC123', $public());
+
+        $this->actingAs($owner)->putJson($url, ['address' => 'Jl. Baru'])->assertOk();
+        $this->assertSame('https://maps.app.goo.gl/AbC123', $public());
+
+        $this->actingAs($owner)->putJson($url, ['address' => 'Jl. Baru', 'maps_url' => null])->assertOk();
+        $this->assertNull($public());
+    }
+
+    public function test_only_google_maps_links_are_accepted(): void
+    {
+        $entity = Entity::factory()->create();
+        $this->actingAs($this->ownerFor($entity));
+        $url = "/api/entities/{$entity->ulid}/location";
+
+        foreach ([
+            'https://maps.app.goo.gl/AbC123?g_st=ic',
+            'https://goo.gl/maps/AbC123',
+            'https://www.google.com/maps/place/Kopi/@-10.17,123.6,17z/data=!3m1',
+            'https://www.google.co.id/maps?q=-10.17,123.6',
+            'https://maps.google.com/?cid=123',
+            'https://maps.google.com/maps?q=Kupang',
+        ] as $valid) {
+            $this->putJson($url, ['maps_url' => $valid])->assertOk()->assertJsonPath('data.maps_url', $valid);
+        }
+
+        foreach ([
+            'https://evil.test/maps',
+            'https://google.com.evil.test/maps',
+            'https://google.com@evil.test/maps',
+            'https://evil.test/https://maps.app.goo.gl/x',
+            'https://www.google.com/url?q=https://evil.test',
+            'https://www.google.com/mapsevil',
+            'https://www.google.com/maps/../url?q=https://evil.test',
+            'https://www.google.com/maps/%2e%2e/url?q=https://evil.test',
+            'https://maps.google.com/url?q=https://evil.test',
+            'https://goo.gl/AbC123',
+            'https://maps.app.goo.gl/',
+            'javascript:alert(1)',
+            'Jl. Merdeka No. 1',
+            ['https://maps.app.goo.gl/AbC123'],
+        ] as $invalid) {
+            $this->putJson($url, ['maps_url' => $invalid])->assertStatus(422)->assertJsonValidationErrors(['maps_url']);
+        }
+    }
+
     public function test_owner_can_replace_links_and_invalid_type_is_rejected(): void
     {
         $entity = Entity::factory()->create();

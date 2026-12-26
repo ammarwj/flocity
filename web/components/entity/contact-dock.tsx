@@ -1,7 +1,7 @@
 import { MessageCircle, Navigation, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EntityLink, EntityLocationPublic } from "@/lib/api/types";
-import { directionsHref, findLink, linkHref } from "@/lib/entity-links";
+import { findLink, linkHref, locationHref } from "@/lib/entity-links";
 
 /**
  * Bilah aksi yang menempel di bawah layar ponsel (≤900px). Server
@@ -74,10 +74,11 @@ export function dockActions(links: EntityLink[], location: EntityLocationPublic 
 
   if (waHref) actions.push({ label: "WhatsApp", href: waHref, track: "whatsapp", external: true, icon: MessageCircle });
   if (phone) actions.push({ label: "Telepon", href: linkHref("phone", phone.value)!, track: "phone", external: false, icon: Phone });
-  if (location?.address) {
+  const arah = locationHref(location);
+  if (arah) {
     actions.push({
       label: "Arah",
-      href: directionsHref([location.address, location.regency, location.province].filter(Boolean).join(", ")),
+      href: arah,
       track: "location",
       external: true,
       icon: Navigation,

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Entity;
 use App\Models\District;
 use App\Models\Regency;
 use App\Models\Village;
+use App\Rules\GoogleMapsUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,7 +14,8 @@ use Illuminate\Foundation\Http\FormRequest;
  * `latitude`/`longitude` di sini sama sekali, klien tidak bisa
  * mengisinya lewat endpoint ini di Phase 1 (kolomnya tetap ada di
  * schema, hanya belum ada jalur tulis). Jangan tambahkan field peta ke
- * sini tanpa keputusan user yang membuka kembali kontrak §1.
+ * sini tanpa keputusan user yang membuka kembali kontrak §1. `maps_url`
+ * bukan itu: hanya tautan keluar, tidak ada koordinat yang dibaca.
  *
  * Wilayah diterima sebagai `code` (kontrak §3), bukan `*_id` BIGINT.
  * Keempatnya `nullable` tapi kalau diisi harus KONSISTEN secara
@@ -28,6 +30,16 @@ class UpdateEntityLocationRequest extends FormRequest
         return true;
     }
 
+    /** Orang menempel tautan tanpa `https://`; dilengkapi, bukan ditolak. */
+    protected function prepareForValidation(): void
+    {
+        $url = $this->input('maps_url');
+
+        if (is_string($url) && $url !== '') {
+            $this->merge(['maps_url' => 'https://'.preg_replace('#^https?://#i', '', $url)]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -35,6 +47,7 @@ class UpdateEntityLocationRequest extends FormRequest
     {
         return [
             'address' => ['nullable', 'string', 'max:1000'],
+            'maps_url' => ['nullable', 'string', 'max:2048', new GoogleMapsUrl],
             'province_code' => ['nullable', 'string', 'exists:provinces,code'],
             'regency_code' => ['nullable', 'string', 'exists:regencies,code'],
             'district_code' => ['nullable', 'string', 'exists:districts,code'],
@@ -52,6 +65,7 @@ class UpdateEntityLocationRequest extends FormRequest
             'regency_code.exists' => 'Kabupaten/kota tidak dikenal.',
             'district_code.exists' => 'Kecamatan tidak dikenal.',
             'village_code.exists' => 'Desa/kelurahan tidak dikenal.',
+            'maps_url.max' => 'Tautan terlalu panjang. Pakai tautan dari tombol Bagikan di Google Maps.',
             'address.max' => 'Alamat maksimal 1000 karakter.',
         ];
     }

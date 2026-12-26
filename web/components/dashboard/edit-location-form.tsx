@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function EditLocationForm({
   const action = updateLocationAction.bind(null, ulid);
   const [state, formAction, pending] = useActionState(action, initialState);
 
+  const [mapsUrl, setMapsUrl] = useState(location.maps_url ?? "");
   const [provinceCode, setProvinceCode] = useState(location.province?.code ?? "");
   const [regencyCode, setRegencyCode] = useState(location.regency?.code ?? "");
   const [districtCode, setDistrictCode] = useState(location.district?.code ?? "");
@@ -187,6 +189,26 @@ export function EditLocationForm({
           />
           <FieldError messages={state.errors.village_code} />
         </div>
+      </div>
+
+      <div>
+        <Label htmlFor="maps_url">Tautan Google Maps (opsional)</Label>
+        <Input
+          id="maps_url"
+          name="maps_url"
+          inputMode="url"
+          autoComplete="off"
+          value={mapsUrl}
+          onChange={(event) => setMapsUrl(event.target.value)}
+          placeholder="https://maps.app.goo.gl/..."
+          aria-describedby="maps_url_hint"
+          aria-invalid={Boolean(state.errors.maps_url?.length)}
+          className="mt-2 w-full"
+        />
+        <p id="maps_url_hint" className="mt-2 max-w-[70ch] text-fc-body-sm text-fc-muted">
+          Dibuka saat pengunjung menekan Petunjuk arah. Kalau kosong, lokasinya dicari dari alamat.
+        </p>
+        <FieldError messages={state.errors.maps_url} />
       </div>
 
       <Button type="submit" size="lg" disabled={pending} className="self-start">

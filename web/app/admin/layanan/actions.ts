@@ -75,6 +75,7 @@ function buildInput(formData: FormData): AdminPublicServiceInput {
     phone: String(formData.get("phone") ?? "").trim(),
     description: readOptionalString(formData, "description"),
     alt_phones: readAltPhones(formData),
+    website_url: readOptionalString(formData, "website_url"),
     address: readOptionalString(formData, "address"),
     source: readOptionalString(formData, "source"),
     operating_hours: readOperatingHours(formData),

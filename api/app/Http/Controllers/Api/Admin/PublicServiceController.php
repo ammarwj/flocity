@@ -85,6 +85,7 @@ class PublicServiceController extends Controller
                 'description' => $request->input('description'),
                 'phone' => $request->string('phone')->toString(),
                 'alt_phones' => $request->input('alt_phones'),
+                'website_url' => $request->input('website_url'),
                 'address' => $request->input('address'),
                 'source' => $request->input('source'),
                 'operating_hours' => $request->input('operating_hours'),
@@ -165,6 +166,10 @@ class PublicServiceController extends Controller
 
             if ($request->has('alt_phones')) {
                 $publicService->alt_phones = $request->input('alt_phones');
+            }
+
+            if ($request->has('website_url')) {
+                $publicService->website_url = $request->input('website_url');
             }
 
             if ($request->has('address')) {

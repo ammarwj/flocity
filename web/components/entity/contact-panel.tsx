@@ -2,12 +2,12 @@ import { AtSign, Globe, Mail, MapPin, MessageCircle, Phone, type LucideIcon } fr
 import { OpeningHours } from "@/components/entity/opening-hours";
 import type { EntityLink, EntityLocationPublic, PublicOpeningHours } from "@/lib/api/types";
 import {
-  directionsHref,
   isExternalLink,
   linkDisplay,
   linkHref,
   linkLabel,
   linkTrack,
+  locationHref,
 } from "@/lib/entity-links";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -24,7 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
  * halaman ini, jadi ia tidak boleh tertimbun di bawah galeri.
  *
  * Wilayah ditulis dari yang terkecil ke terbesar, seperti alamat surat.
- * "Petunjuk arah" adalah tautan keluar berbasis teks alamat (tab baru),
+ * "Petunjuk arah" adalah tautan keluar di tab baru (`locationHref`),
  * BUKAN integrasi peta — keputusan peta masih terbuka (PRD §18 poin 8).
  */
 export function ContactPanel({
@@ -44,7 +44,8 @@ export function ContactPanel({
   const rows = links
     .map((link) => ({ link, href: linkHref(link.type, link.value) }))
     .filter((row): row is { link: EntityLink; href: string } => row.href !== null);
-  const hasLocation = Boolean(location?.address || regionText);
+  const arah = locationHref(location);
+  const hasLocation = Boolean(arah || regionText);
 
   return (
     <section aria-labelledby="kontak-heading" className="rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
@@ -62,9 +63,9 @@ export function ContactPanel({
           <div className="min-w-0">
             {location?.address && <p className="text-fc-body font-medium text-fc-ink">{location.address}</p>}
             {regionText && <p className="text-fc-body-sm text-fc-muted">{regionText}</p>}
-            {location?.address && (
+            {arah && (
               <a
-                href={directionsHref([location.address, location.regency, location.province].filter(Boolean).join(", "))}
+                href={arah}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-track="location"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { OptionsInput } from "@/components/dashboard/options-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +51,7 @@ type Row = {
   label: string;
   help_text: string;
   is_required: boolean;
-  optionsText: string;
+  options: string[];
 };
 
 function rowFromField(field: EntityFormField): Row {
@@ -61,15 +62,8 @@ function rowFromField(field: EntityFormField): Row {
     label: field.label,
     help_text: field.help_text ?? "",
     is_required: field.is_required,
-    optionsText: (field.options ?? []).join("\n"),
+    options: field.options ?? [],
   };
-}
-
-function parseOptions(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
 }
 
 /**
@@ -135,7 +129,7 @@ export function FormDesigner({
         label: "",
         help_text: "",
         is_required: false,
-        optionsText: "",
+        options: [],
       },
     ]);
     setFieldsDirty(true);
@@ -203,7 +197,7 @@ export function FormDesigner({
           label: row.label.trim(),
           help_text: row.help_text.trim() || null,
           is_required: row.is_required,
-          ...(fieldTypeUsesOptions(row.type) ? { options: parseOptions(row.optionsText) } : {}),
+          ...(fieldTypeUsesOptions(row.type) ? { options: row.options } : {}),
         })),
       }),
     });
@@ -435,28 +429,26 @@ export function FormDesigner({
 
                 {fieldTypeUsesOptions(row.type) && (
                   <div className="mt-3">
-                    <Label htmlFor={`field-options-${row.key}`}>Pilihan (satu per baris)</Label>
-                    <Textarea
+                    <Label htmlFor={`field-options-${row.key}`}>Pilihan</Label>
+                    <OptionsInput
                       id={`field-options-${row.key}`}
-                      value={row.optionsText}
-                      onChange={(e) => updateRow(row.key, { optionsText: e.target.value })}
-                      aria-invalid={Boolean(err("options"))}
-                      className="mt-2 min-h-24"
-                      placeholder={"Pilihan pertama\nPilihan kedua"}
+                      value={row.options}
+                      onChange={(options) => updateRow(row.key, { options })}
+                      invalid={Boolean(err("options"))}
                     />
                     <FieldError messages={err("options")} />
                   </div>
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
                     <Switch
                       checked={row.is_required}
                       onCheckedChange={(checked) => updateRow(row.key, { is_required: checked })}
                       aria-label={`Wajib diisi: ${row.label || "isian ini"}`}
                     />
                     <span className="text-fc-body-sm text-fc-ink-soft">Wajib diisi</span>
-                  </div>
+                  </label>
                   <div className="flex items-center gap-1">
                     <Button
                       type="button"

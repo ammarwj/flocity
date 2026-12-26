@@ -12,12 +12,9 @@ import { cn } from "@/lib/cn"
  * kontrol berbeda untuk dua tipe data berbeda (instruksi tugas Tahap 3
  * web poin 2), bukan satu input yang dipakai untuk keduanya.
  *
- * Track `h-11` (44px) — bukan ukuran switch khas yang lebih kecil
- * (biasanya ~24–31px) — supaya area klik SESUNGGUHNYA memenuhi target
- * sentuh ≥44px (skill design-system §7), bukan area klik transparan
- * yang lebih besar dari tampilannya. Diukur lewat CDP di 390px: tanpa
- * ini, 37 kontrol (`span`/`input` tersembunyi) di dialog editor fitur
- * terdeteksi <44px.
+ * Track 44×24px, dan area sentuhnya tetap 44×44px lewat `::after` yang
+ * melebar ke atas dan bawah (skill design-system §7). Dulu track-nya sendiri
+ * yang setinggi 44px, dan switch jadi elemen paling berat di tiap formulir.
  */
 function Switch({
   className,
@@ -27,14 +24,14 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "peer inline-flex h-11 w-20 shrink-0 cursor-pointer items-center rounded-pill border border-transparent bg-fc-line transition-colors outline-none data-checked:bg-fc-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fc-primary disabled:cursor-not-allowed disabled:opacity-50",
+        "peer relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-pill border border-transparent bg-fc-line transition-colors outline-none after:absolute after:-inset-x-px after:-inset-y-2.5 data-checked:bg-fc-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fc-primary disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block size-9 translate-x-1 rounded-pill bg-white shadow-fc-btn-outline transition-transform data-checked:translate-x-10"
+        className="pointer-events-none block size-5 translate-x-px rounded-pill bg-white shadow-fc-btn-outline transition-transform data-checked:translate-x-[21px]"
       />
     </SwitchPrimitive.Root>
   )

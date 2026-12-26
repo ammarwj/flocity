@@ -21,6 +21,7 @@ import {
   FilesIcon,
   FlagIcon,
   GaugeIcon,
+  IdCardIcon,
   ImageIcon,
   ImagesIcon,
   LayersIcon,
@@ -123,6 +124,7 @@ function entityGroups(ulid: string): NavGroup[] {
       items: [
         { href: `${base}/statistik`, label: "Statistik", icon: ChartColumnIcon },
         { href: `${base}/qr`, label: "QR Code", icon: QrCodeIcon },
+        { href: `${base}/kartu-nama`, label: "Kartu nama", icon: IdCardIcon },
       ],
     },
     {

@@ -17,6 +17,8 @@ return [
         'article' => 1600,
         'promo' => 1920,
         'page' => 1600,
+        // Kartu nama dicetak: 90 mm pada 600 dpi sekitar 2126 px.
+        'business-card' => 2160,
         // Banner iklan dikirim ke browser apa adanya, tanpa next/image.
         'ad' => 1920,
     ],

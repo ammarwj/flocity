@@ -120,6 +120,7 @@ class PlanSeeder extends Seeder
                     'articles' => true,
                     'advanced_analytics' => true,
                     'custom_cta' => true,
+                    'business_card' => true,
                     'multi_category' => 3,
                     'sponsor_banners' => 1,
                     // Phase 4 Tahap 1 — usulan, lihat catatan di atas kelas.
@@ -147,6 +148,7 @@ class PlanSeeder extends Seeder
                     'articles' => true,
                     'advanced_analytics' => true,
                     'custom_cta' => true,
+                    'business_card' => true,
                     'multi_category' => 5,
                     'sponsor_banners' => 3,
                     'subpages' => true,

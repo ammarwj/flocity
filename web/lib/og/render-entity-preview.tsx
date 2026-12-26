@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
+import { loadImage } from "@/lib/og/load-image";
 import { PREVIEW_SIZE, type EntityPreview } from "@/lib/og/entity-preview";
 import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
 
 const COVER_HEIGHT = 340;
 const LOGO_SIZE = 200;
-const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Kartu pratinjau tautan (WhatsApp, Facebook, dan lainnya) dalam JPEG.
@@ -157,26 +157,4 @@ async function tintBanner(tint: string, dot: string): Promise<string> {
     .png()
     .toBuffer();
   return `data:image/png;base64,${banner.toString("base64")}`;
-}
-
-/** Hanya dari host R2 yang dikonfigurasi. `null` = gagal, kartunya tetap jadi tanpa gambar itu. */
-async function loadImage(url: string, width: number, height: number): Promise<string | null> {
-  try {
-    const { protocol, hostname } = new URL(url);
-    if (protocol !== "https:" || hostname !== process.env.NEXT_PUBLIC_R2_HOSTNAME) return null;
-
-    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
-    if (!response.ok || Number(response.headers.get("content-length") ?? 0) > MAX_SOURCE_BYTES) return null;
-
-    // `flatten`: JPEG tidak punya transparansi, logo tembus pandang jadi berlatar putih.
-    const resized = await sharp(Buffer.from(await response.arrayBuffer()))
-      .resize(width, height, { fit: "cover" })
-      .flatten({ background: "#FFFFFF" })
-      .png()
-      .toBuffer();
-    return `data:image/png;base64,${resized.toString("base64")}`;
-  } catch (error) {
-    console.error("Gambar pratinjau gagal diambil", String(error));
-    return null;
-  }
 }

@@ -212,6 +212,10 @@ Keempat level wilayah disimpan **sekaligus** meski bisa diturunkan dari `village
 
 Menggantikan `entity_galleries` di PRD §9.1 — satu tabel untuk semua lampiran gambar milik entitas, dibedakan `collection`. Batas jumlah foto ditegakkan aplikasi dari `plan_features`, bukan constraint database, karena batasnya dinamis.
 
+### `entity_business_cards`
+
+Kartu nama siap cetak, satu per entitas (fitur paket `business_card`, 2026-12-26). `entity_id` UNIQUE, `design` CHECK `terang`/`blok`/`nusantara`/`custom`, `media_file_id` nullable (gambar latar untuk `custom`, tetap disimpan saat pindah ke template), `text_color`, `fields` jsonb (`{kunci: {text, show, x, y, size}}`, kunci dan batasnya di `App\Support\BusinessCardFields`). Turun paket menahan simpan dan unduh, barisnya tetap ada. Tidak pernah ikut ke response publik.
+
 ### `entity_verifications`
 `id`, `entity_id`, `status TEXT CHECK ('unverified','pending','verified','rejected','suspended')`, `documents JSONB`, `reviewed_by BIGINT NULL → users`, `reviewed_at`, `notes TEXT`, `expires_at TIMESTAMPTZ NULL`.
 

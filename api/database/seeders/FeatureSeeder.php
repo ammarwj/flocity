@@ -48,6 +48,7 @@ class FeatureSeeder extends Seeder
             ['key' => 'articles', 'name' => 'Artikel dan publikasi', 'type' => 'boolean', 'unit' => null],
             ['key' => 'advanced_analytics', 'name' => 'Statistik pengunjung lanjutan', 'type' => 'boolean', 'unit' => null],
             ['key' => 'custom_cta', 'name' => 'CTA khusus', 'type' => 'boolean', 'unit' => null],
+            ['key' => 'business_card', 'name' => 'Kartu nama siap cetak', 'type' => 'boolean', 'unit' => null],
             ['key' => 'multi_category', 'name' => 'Jumlah kategori layanan', 'type' => 'limit', 'unit' => 'kategori'],
             ['key' => 'subpages', 'name' => 'Sub halaman profil', 'type' => 'boolean', 'unit' => null],
             ['key' => 'max_managers', 'name' => 'Jumlah admin pengelola', 'type' => 'limit', 'unit' => 'orang'],

@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\DirectoryController;
 use App\Http\Controllers\Api\EntityAdvertisementController;
 use App\Http\Controllers\Api\EntityAnalyticsController;
 use App\Http\Controllers\Api\EntityArticleController;
+use App\Http\Controllers\Api\EntityBusinessCardController;
 use App\Http\Controllers\Api\EntityCatalogController;
 use App\Http\Controllers\Api\EntityController;
 use App\Http\Controllers\Api\EntityCustomCtaController;
@@ -406,6 +407,13 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::post('/promo', [EntityPromoController::class, 'save'])
         ->middleware('throttle:entity-upload');
     Route::delete('/promo', [EntityPromoController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+
+    // Kartu nama (fitur paket `business_card`). POST karena multipart.
+    Route::get('/business-card', [EntityBusinessCardController::class, 'show']);
+    Route::post('/business-card', [EntityBusinessCardController::class, 'save'])
+        ->middleware('throttle:entity-upload');
+    Route::delete('/business-card', [EntityBusinessCardController::class, 'destroy'])
         ->middleware('throttle:entity-write');
 
     /*

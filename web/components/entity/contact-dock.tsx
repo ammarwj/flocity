@@ -26,6 +26,8 @@ export function ContactDock({
   return (
     <nav
       aria-label="Hubungi"
+      // Dibaca `BackToTop` supaya naik dan tidak menutupi tombol di sini.
+      data-contact-dock
       className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-fc-line bg-fc-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-fc-panel min-[900px]:hidden"
     >
       {actions.map((action, index) => (

@@ -12,12 +12,13 @@ import { ProfileMenu } from "@/components/entity/profile-menu";
 import { PromoBanner } from "@/components/entity/promo-banner";
 import { CatalogList } from "@/components/entity/catalog-list";
 import { ArticleList } from "@/components/entity/article-list";
+import { EntityLogo } from "@/components/entity/entity-logo";
 import { FormList } from "@/components/entity/form-list";
 import { GalleryMosaic } from "@/components/entity/gallery-mosaic";
 import { ContactPanel } from "@/components/entity/contact-panel";
 import { ContactDock, ContactDockSpacer, dockActions } from "@/components/entity/contact-dock";
 import { linkHref } from "@/lib/entity-links";
-import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
+import { tintOrDefault } from "@/lib/tint-contrast";
 import { ProfileEventTracker } from "@/components/entity/profile-event-tracker";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 import { getPublicEntity } from "@/lib/api/directory";
@@ -176,7 +177,10 @@ export default async function EntityProfilePage(
             <ProfileCover entity={entity} />
 
             <div className="relative -mt-14 pl-8 max-[900px]:-mt-10 max-[900px]:pl-4">
-              <ProfileLogo entity={entity} />
+              <EntityLogo
+                entity={entity}
+                className="size-28 rounded-card border-4 border-fc-surface text-[44px] shadow-fc-float max-[900px]:size-20 max-[900px]:text-[32px]"
+              />
             </div>
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
@@ -384,27 +388,5 @@ function ProfileCover({ entity }: { entity: PublicEntity }) {
       className="h-36 rounded-panel max-[900px]:h-24"
       style={{ backgroundColor: tintOrDefault(entity.category.tint) }}
     />
-  );
-}
-
-function ProfileLogo({ entity }: { entity: PublicEntity }) {
-  const frame =
-    "relative size-28 overflow-hidden rounded-card border-4 border-fc-surface bg-fc-surface shadow-fc-float max-[900px]:size-20";
-  if (entity.logo) {
-    return (
-      <div className={frame}>
-        <Image src={entity.logo.url} alt={`Logo ${entity.name}`} fill sizes="112px" className="object-cover" />
-      </div>
-    );
-  }
-  // Monogram: huruf pertama nama di atas tint kategori.
-  return (
-    <div
-      aria-hidden
-      className={`${frame} grid place-items-center text-[44px] font-extrabold max-[900px]:text-[32px]`}
-      style={{ backgroundColor: tintOrDefault(entity.category.tint), color: textColorForTint(entity.category.tint) }}
-    >
-      {entity.name.trim().charAt(0).toUpperCase()}
-    </div>
   );
 }

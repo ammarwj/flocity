@@ -41,9 +41,16 @@ function send(slug: string, type: TrackType) {
  * cookie, tanpa localStorage), dan tidak mengirim identitas; server
  * membuat `visitor_hash` harian dari IP + user agent.
  */
-export function ProfileEventTracker({ slug }: { slug: string }) {
+export function ProfileEventTracker({
+  slug,
+  countView = true,
+}: {
+  slug: string;
+  /** `false` di sub halaman: kliknya dicatat, tetapi bukan kunjungan profil baru. */
+  countView?: boolean;
+}) {
   useEffect(() => {
-    send(slug, "view");
+    if (countView) send(slug, "view");
 
     function onClick(event: MouseEvent) {
       const target = event.target;
@@ -63,7 +70,7 @@ export function ProfileEventTracker({ slug }: { slug: string }) {
 
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [slug]);
+  }, [slug, countView]);
 
   return null;
 }

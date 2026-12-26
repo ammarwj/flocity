@@ -41,7 +41,7 @@ export function BackToTop() {
           exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 12 }}
           whileHover={reduceMotion ? undefined : { y: -2 }}
           transition={{ duration: 0.25, ease: [0.22, 0.7, 0.2, 1] }}
-          className="fixed bottom-6 right-6 z-40 inline-flex size-12 items-center justify-center rounded-pill bg-fc-surface text-fc-primary shadow-fc-float focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-fc-primary max-[900px]:bottom-4 max-[900px]:right-4"
+          className="fixed bottom-6 right-6 z-40 inline-flex size-12 items-center justify-center rounded-pill bg-fc-surface text-fc-primary shadow-fc-float focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-fc-primary max-[900px]:bottom-4 max-[900px]:right-4 max-[900px]:[body:has([data-contact-dock])_&]:bottom-24"
         >
           <ArrowUpIcon className="size-5" aria-hidden="true" />
         </motion.button>

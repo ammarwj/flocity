@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { NewspaperIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatTanggal } from "@/lib/utils";
 import { textColorForTint, tintOrDefault } from "@/lib/tint-contrast";
@@ -12,8 +13,9 @@ import type { ProfileLayout, PublicArticleSummary } from "@/lib/api/types";
  * berlaku juga di halaman `/artikel`, lewat `ArticleItems` yang sama.
  *
  * Array kosong tidak merender section apa pun (sama alasan katalog).
- * Daftar lengkap + paginasi ada di `/<kategori>/<slug>/artikel`; tautan
- * "Lihat semua artikel" hanya muncul kalau total melebihi pratinjau.
+ * Daftar lengkap + paginasi ada di `/<kategori>/<slug>/artikel`. Tombol
+ * "Lihat semua" ada sejak dua artikel, walau pratinjaunya sudah memuat
+ * semuanya: orang mencari tombolnya, bukan menghitung kartunya.
  */
 export function ArticleList({
   items,
@@ -38,13 +40,10 @@ export function ArticleList({
         <h2 id="artikel-heading" className="text-[28px] font-bold tracking-[-0.8px] text-fc-ink">
           Artikel
         </h2>
-        {total > items.length && (
-          <Link
-            href={`/${categorySlug}/${entitySlug}/artikel`}
-            className="inline-flex min-h-11 items-center text-fc-body-sm font-semibold text-fc-primary hover:underline"
-          >
+        {total > 1 && (
+          <Button variant="outline" render={<Link href={`/${categorySlug}/${entitySlug}/artikel`} />}>
             Lihat semua {total} artikel
-          </Link>
+          </Button>
         )}
       </div>
       <div className="mt-5">

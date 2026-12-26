@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteNav } from "@/components/site/site-nav";
+import { Button } from "@/components/ui/button";
 import { RichText } from "@/components/entity/rich-text";
 import { SiteFooter } from "@/components/site/site-footer";
 import { getPublicEntity } from "@/lib/api/directory";
@@ -177,6 +178,15 @@ export default async function EntityArticlePage(
           )}
 
           <RichText html={article.body} />
+
+          <div className="mt-12 border-t border-fc-line pt-6">
+            <Button
+              variant="outline"
+              render={<Link href={`/${entity.category.slug}/${entity.slug}/artikel`} />}
+            >
+              Lihat semua artikel
+            </Button>
+          </div>
         </div>
 
         <script

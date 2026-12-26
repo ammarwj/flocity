@@ -83,7 +83,8 @@ export default async function EntitySubPage(
   const forms = entity.forms ?? [];
   const location = entity.location;
   const hasContact =
-    entity.links.length > 0 || Boolean(location?.address || location?.regency || location?.province);
+    entity.links.length > 0 ||
+    Boolean(entity.opening_hours || location?.address || location?.regency || location?.province);
   const hasAside = hasContact || forms.length > 0;
 
   const structuredData = {
@@ -180,7 +181,7 @@ export default async function EntitySubPage(
 
           {hasAside && (
             <aside className="flex flex-col gap-5 min-[900px]:sticky min-[900px]:top-8">
-              {hasContact && <ContactPanel location={entity.location} links={entity.links} />}
+              {hasContact && <ContactPanel location={entity.location} links={entity.links} opening={entity.opening_hours} />}
               <FormList
                 forms={forms}
                 categorySlug={entity.category.slug}

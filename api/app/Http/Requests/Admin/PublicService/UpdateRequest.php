@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\PublicService;
 
-use App\Http\Requests\Admin\PublicService\Concerns\ValidatesOperatingHours;
+use App\Http\Requests\Concerns\ValidatesOperatingHours;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 

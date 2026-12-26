@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { EditLinksForm } from "@/components/dashboard/edit-links-form";
+import { OpeningHoursForm } from "@/components/dashboard/opening-hours-form";
 import { getEntity, getEntityLinks } from "@/lib/api/entities";
 
-export const metadata: Metadata = { title: "Kontak Entitas" };
+export const metadata: Metadata = { title: "Kontak dan Jam Buka" };
 
 /** Suspense boundary — lihat docblock di profil/page.tsx untuk alasannya. */
 export default function EntityLinksPage(
@@ -26,8 +27,8 @@ async function EntityLinksContent({
   return (
     <div className="fc-page">
       <PageHeader
-        title="Kontak"
-        description="Telepon, WhatsApp, email, dan tautan yang tampil di profil publik."
+        title="Kontak & jam buka"
+        description="Cara menghubungi dan kapan Anda buka, tampil di profil publik."
       />
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         {entity.can_edit ? (
@@ -38,6 +39,11 @@ async function EntityLinksContent({
           </p>
         )}
       </div>
+      {entity.can_edit && (
+        <div className="mt-5">
+          <OpeningHoursForm entity={entity} />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { OperatingHours, PublicServiceRegion } from "@/lib/api/types";
+import { clock, WEEKDAYS } from "@/lib/opening-hours";
 import { formatTanggal } from "@/lib/utils";
 
 /** "3 Desember 2026" — selalu dicetak, tidak pernah disembunyikan (docs/phase3-progress.md §0.10). */
@@ -24,18 +25,6 @@ export function directionsHref(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
-const DAY_LABELS: Record<string, string> = {
-  mon: "Senin",
-  tue: "Selasa",
-  wed: "Rabu",
-  thu: "Kamis",
-  fri: "Jumat",
-  sat: "Sabtu",
-  sun: "Minggu",
-};
-
-const DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-
 export type OperatingHoursRow = { label: string; text: string };
 
 /**
@@ -52,12 +41,12 @@ export function operatingHoursRows(hours: OperatingHours | null): OperatingHours
     rows.push({ label: "Setiap hari", text: "Buka 24 jam" });
   }
 
-  for (const day of DAY_ORDER) {
-    const slot = hours[day];
+  for (const { key, label } of WEEKDAYS) {
+    const slot = hours[key];
     if (slot === undefined) continue;
     rows.push({
-      label: DAY_LABELS[day],
-      text: slot ? `${slot.open} – ${slot.close}` : "Tutup",
+      label,
+      text: slot ? `${clock(slot.open)} - ${clock(slot.close)}` : "Tutup",
     });
   }
 

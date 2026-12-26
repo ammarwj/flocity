@@ -7,6 +7,7 @@ use App\Models\EntityForm;
 use App\Models\User;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
+use App\Support\OpeningHours;
 use App\Support\PlanVisibleSlice;
 use App\Support\PrioritySupport;
 use Illuminate\Http\Request;
@@ -213,6 +214,15 @@ class EntityResource extends JsonResource
             'can_upload_cover' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
                 && FeatureResolver::enabled($this->resource, 'custom_cover'),
             // Isi tersimpan, termasuk yang sedang disembunyikan paket: hanya anggota.
+            'operating_hours' => $this->when(
+                $isMember && $this->relationLoaded('entityDetail'),
+                fn () => $this->entityDetail?->operating_hours,
+            ),
+            // Zona jam buka menurut provinsi entitas; null = lokasi belum diisi.
+            'timezone_label' => $this->when(
+                $isMember && $this->relationLoaded('entityDetail'),
+                fn () => OpeningHours::zone($this->entityLocation?->province?->code)['label'] ?? null,
+            ),
             'full_description' => $this->when(
                 $isMember && $this->relationLoaded('entityDetail'),
                 fn () => $this->entityDetail?->description_long,

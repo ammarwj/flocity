@@ -189,6 +189,8 @@ export type PublicEntity = {
   gallery?: PublicGalleryItem[];
   logo?: PublicImage | null;
   cover?: PublicImage | null;
+  /** Jam buka; `null` kalau belum diisi. */
+  opening_hours?: PublicOpeningHours | null;
   /** HTML yang sudah disanitasi server; `null` juga kalau paket tidak mencakupnya. */
   full_description?: string | null;
   /** Tombol khusus; `null` juga kalau paket tidak mencakupnya. */
@@ -198,6 +200,18 @@ export type PublicEntity = {
   /** Banner promo; `null` di luar tanggalnya atau kalau paket tidak mencakupnya. */
   promo?: PublicPromo | null;
   published_at: string;
+};
+
+/** Dihitung API menurut zona waktu entitas; jangan dihitung ulang di web. */
+export type OpeningStatus =
+  | { is_open: true; closes_at: string | null }
+  | { is_open: false; opens_at: string; opens_in_days: number; opens_on: Weekday };
+
+export type PublicOpeningHours = {
+  hours: OperatingHours;
+  timezone_label: string | null;
+  /** `null` kalau provinsi entitas belum diisi. */
+  status: OpeningStatus | null;
 };
 
 export type PublicImage = {
@@ -353,6 +367,9 @@ export type EntityDashboard = {
   extra_categories?: { slug: string; name: string; is_public: boolean }[];
   /** Jatah kategori tambahan, di luar kategori utama. */
   extra_categories_limit?: number;
+  operating_hours?: OperatingHours | null;
+  /** WIB, WITA, atau WIT menurut provinsi; `null` kalau lokasinya belum diisi. */
+  timezone_label?: string | null;
   /** HTML deskripsi lengkap tersimpan; ada walau paket sedang menyembunyikannya. */
   full_description?: string | null;
   /** Izin DAN paket mencakup deskripsi lengkap. */
@@ -728,11 +745,13 @@ export type PublicServiceRegion = {
   village: PublicServiceRegionNode;
 };
 
+export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
 export type OperatingHoursSlot = { open: string; close: string } | null;
 
 /** Bentuk `operating_hours` jsonb — divalidasi server (docs/phase3-progress.md Tahap 3), bukan di sini. */
 export type OperatingHours = Partial<
-  Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", OperatingHoursSlot>
+  Record<Weekday, OperatingHoursSlot>
 > & { always_open?: boolean };
 
 /**

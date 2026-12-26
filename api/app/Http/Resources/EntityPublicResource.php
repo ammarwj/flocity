@@ -8,6 +8,7 @@ use App\Models\MediaFile;
 use App\Services\EntityFormService;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
+use App\Support\OpeningHours;
 use App\Support\PlanVisibleSlice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -107,6 +108,7 @@ class EntityPublicResource extends JsonResource
             'cover' => $this->whenLoaded('entityMedia', fn () => FeatureResolver::enabled($this->resource, 'custom_cover')
                 ? $this->publicImage('cover')
                 : null),
+            'opening_hours' => $this->whenLoaded('entityDetail', fn () => $this->openingHours()),
             // HTML yang sudah disanitasi saat disimpan; `null` kalau kosong atau
             // paketnya tidak mencakup `full_description`.
             'full_description' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'full_description')
@@ -215,6 +217,28 @@ class EntityPublicResource extends JsonResource
             'url' => Storage::disk($file->disk)->url($file->path),
             'width' => $file->width,
             'height' => $file->height,
+        ];
+    }
+
+    /**
+     * Jam buka setempat. `status` ("buka sekarang") dan `timezone_label`
+     * null kalau provinsinya belum diisi: zonanya tidak ditebak.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function openingHours(): ?array
+    {
+        $hours = $this->entityDetail?->operating_hours;
+        if (! $hours) {
+            return null;
+        }
+
+        $zone = OpeningHours::zone($this->entityLocation?->province?->code);
+
+        return [
+            'hours' => $hours,
+            'timezone_label' => $zone['label'] ?? null,
+            'status' => $zone ? OpeningHours::status($hours, $zone['name']) : null,
         ];
     }
 }

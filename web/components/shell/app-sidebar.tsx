@@ -104,7 +104,7 @@ function entityGroups(ulid: string): NavGroup[] {
         { href: base, label: "Ringkasan", icon: GaugeIcon, exact: true },
         { href: `${base}/profil`, label: "Profil", icon: FileTextIcon },
         { href: `${base}/lokasi`, label: "Lokasi", icon: MapPinIcon },
-        { href: `${base}/kontak`, label: "Kontak", icon: PhoneIcon },
+        { href: `${base}/kontak`, label: "Kontak & jam buka", icon: PhoneIcon },
         { href: `${base}/galeri`, label: "Galeri", icon: ImagesIcon },
       ],
     },

@@ -152,6 +152,13 @@ export const CSRF_CASES: Case[] = [
     params: { ulid: "e1" },
   },
   {
+    name: "entities/[ulid]/hours PUT",
+    modulePath: "@/app/api/entities/[ulid]/hours/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/hours",
+    params: { ulid: "e1" },
+  },
+  {
     name: "entities/[ulid]/cta PUT",
     modulePath: "@/app/api/entities/[ulid]/cta/route",
     method: "PUT",

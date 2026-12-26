@@ -27,6 +27,7 @@ import { getPublicArticles } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
 import type { PublicEntity } from "@/lib/api/types";
+import { openingHoursSchema } from "@/lib/opening-hours";
 import { siteUrl } from "@/lib/site-url";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -130,6 +131,9 @@ export default async function EntityProfilePage(
           addressRegion: entity.location.province ?? undefined,
           addressCountry: "ID",
         }
+      : undefined,
+    openingHoursSpecification: entity.opening_hours
+      ? openingHoursSchema(entity.opening_hours.hours)
       : undefined,
   };
 
@@ -293,7 +297,7 @@ export default async function EntityProfilePage(
         */}
         <div className="mx-auto grid max-w-[1280px] gap-12 px-16 pb-16 max-[900px]:gap-10 max-[900px]:px-6 max-[900px]:pb-12 min-[900px]:grid-cols-[minmax(0,1fr)_380px]">
           <aside className="flex flex-col gap-5 self-start min-[900px]:col-start-2 min-[900px]:row-start-1">
-            <ContactPanel location={entity.location} links={entity.links} />
+            <ContactPanel location={entity.location} links={entity.links} opening={entity.opening_hours} />
             <FormList
               forms={entity.forms ?? []}
               categorySlug={entity.category.slug}

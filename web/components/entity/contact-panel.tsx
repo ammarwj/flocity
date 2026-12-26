@@ -1,5 +1,6 @@
 import { AtSign, Globe, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
-import type { EntityLink, EntityLocationPublic } from "@/lib/api/types";
+import { OpeningHours } from "@/components/entity/opening-hours";
+import type { EntityLink, EntityLocationPublic, PublicOpeningHours } from "@/lib/api/types";
 import {
   directionsHref,
   isExternalLink,
@@ -29,9 +30,11 @@ const ICONS: Record<string, LucideIcon> = {
 export function ContactPanel({
   location,
   links,
+  opening,
 }: {
   location: EntityLocationPublic | null;
   links: EntityLink[];
+  opening?: PublicOpeningHours | null;
 }) {
   const region = location
     ? [location.village, location.district, location.regency, location.province].filter(Boolean)
@@ -49,7 +52,7 @@ export function ContactPanel({
         Lokasi & kontak
       </h2>
 
-      {!hasLocation && rows.length === 0 && (
+      {!hasLocation && !opening && rows.length === 0 && (
         <p className="mt-3 text-fc-body text-fc-muted">Pengelola belum menambahkan lokasi dan kontak.</p>
       )}
 
@@ -74,8 +77,14 @@ export function ContactPanel({
         </div>
       )}
 
+      {opening && (
+        <div className={hasLocation ? "mt-2 border-t border-fc-line pt-2" : "mt-2"}>
+          <OpeningHours opening={opening} />
+        </div>
+      )}
+
       {rows.length > 0 && (
-        <ul className={hasLocation ? "mt-2 border-t border-fc-line pt-2" : "mt-2"}>
+        <ul className={hasLocation || opening ? "mt-2 border-t border-fc-line pt-2" : "mt-2"}>
           {rows.map(({ link, href }) => {
             const Icon = ICONS[link.type] ?? AtSign;
             const external = isExternalLink(link.type);

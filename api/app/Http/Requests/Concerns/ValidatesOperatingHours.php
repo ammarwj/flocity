@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin\PublicService\Concerns;
+namespace App\Http\Requests\Concerns;
 
 use Illuminate\Validation\Validator;
 
@@ -17,8 +17,8 @@ use Illuminate\Validation\Validator;
  * diam-diam — rule bawaan Laravel tidak bisa menyatakan "tolak kunci
  * lain", jadi dicek manual di `withValidator()`.
  *
- * Satu pemilik dipakai dua Form Request (`StoreRequest`,
- * `UpdateRequest`) — jangan duplikasi aturan ini di tempat lain.
+ * Dipakai Form Request layanan publik (`StoreRequest`, `UpdateRequest`)
+ * dan jam buka entitas (`UpdateOpeningHoursRequest`) — jangan duplikasi aturan ini di tempat lain.
  */
 trait ValidatesOperatingHours
 {
@@ -89,6 +89,17 @@ trait ValidatesOperatingHours
                 );
 
                 continue;
+            }
+
+            // `[]` lolos `required_with` (dianggap kosong), dan jam yang sama
+            // tidak menyatakan apa pun: 24 jam punya `always_open`.
+            $slot = $operatingHours[$day];
+
+            if ($slot === [] || (isset($slot['open'], $slot['close']) && $slot['open'] === $slot['close'])) {
+                $validator->errors()->add(
+                    "operating_hours.{$day}",
+                    'Jam buka dan jam tutup wajib diisi dan tidak boleh sama.'
+                );
             }
 
             $unknownDayKeys = array_diff(array_keys($operatingHours[$day]), ['open', 'close']);

@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
 use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
+use App\Http\Controllers\Api\EntityOpeningHoursController;
 use App\Http\Controllers\Api\EntityPageController;
 use App\Http\Controllers\Api\EntityPromoController;
 use App\Http\Controllers\Api\EntityQrController;
@@ -362,6 +363,10 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
         ->middleware('throttle:entity-write');
     Route::post('/catalog/{itemUlid}/image', [EntityCatalogController::class, 'image'])
         ->middleware('throttle:entity-upload');
+
+    // Jam buka, semua paket.
+    Route::put('/hours', [EntityOpeningHoursController::class, 'update'])
+        ->middleware('throttle:entity-write');
 
     // Deskripsi lengkap di profil (fitur paket `full_description`).
     Route::put('/description', [EntityDescriptionController::class, 'update'])

@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DirectoryFilters } from "@/components/directory/directory-filters";
 import { filterHref } from "@/components/shell/filter-bar";
+import { CardGridSkeleton } from "@/components/site/card-grid-skeleton";
 import { GrowingGrid } from "@/components/site/growing-grid";
 import { LoadMore } from "@/components/site/load-more";
 import { loadUpTo } from "@/lib/load-more";
@@ -52,7 +53,7 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
         >
           <SiteNav />
 
-          <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
+          <div className="mx-auto max-w-[1280px] px-16 pb-8 pt-4 max-[900px]:px-6">
             <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">
               Direktori Entitas
             </h1>
@@ -71,14 +72,12 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
 
         {/* Slot terpisah di atas hasil, BUKAN sisipan di dalam daftar: pencarian
             tetap murni relevansi (keputusan user 2026-12-17). */}
-        <div className="pt-6">
-          <Suspense fallback={null}>
-            <SponsoredSlot placement="directory" />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <SponsoredSlot placement="directory" className="pb-8" />
+        </Suspense>
 
-        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
-          <Suspense fallback={<ResultsFallback />}>
+        <div className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6">
+          <Suspense fallback={<CardGridSkeleton />}>
             <Results searchParams={props.searchParams} />
           </Suspense>
         </div>
@@ -100,20 +99,6 @@ function FiltersFallback() {
 async function FiltersLoader() {
   const [categories, provinces] = await Promise.all([getCategories(), getProvinces()]);
   return <DirectoryFilters categories={categories} provinces={provinces} />;
-}
-
-function ResultsFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
-    >
-      {[0, 1, 2, 3].map((item) => (
-        <div key={item} className="h-[260px] rounded-card bg-white shadow-fc-card" />
-      ))}
-    </div>
-  );
 }
 
 async function Results({

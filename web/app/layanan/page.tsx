@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site/site-nav";
 import { filterHref } from "@/components/shell/filter-bar";
+import { CardGridSkeleton } from "@/components/site/card-grid-skeleton";
 import { GrowingGrid } from "@/components/site/growing-grid";
 import { LoadMore } from "@/components/site/load-more";
 import { loadUpTo } from "@/lib/load-more";
@@ -48,7 +49,7 @@ export default function LayananPage(props: PageProps<"/layanan">) {
         >
           <SiteNav />
 
-          <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-4 max-[900px]:px-6">
+          <div className="mx-auto max-w-[1280px] px-16 pb-8 pt-4 max-[900px]:px-6">
             <h1 className="text-fc-h2 font-bold tracking-[-0.8px] text-fc-ink">Layanan Publik</h1>
             <p className="mt-3 max-w-[540px] text-fc-lead text-fc-muted">
               Rumah sakit, puskesmas, kepolisian, pemadam kebakaran, dan instansi pemerintah. Gratis dan tanpa masuk akun.
@@ -62,8 +63,8 @@ export default function LayananPage(props: PageProps<"/layanan">) {
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1280px] px-16 pb-10 pt-2 max-[900px]:px-6">
-          <Suspense fallback={<ResultsFallback />}>
+        <div className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6">
+          <Suspense fallback={<CardGridSkeleton />}>
             <Results searchParams={props.searchParams} />
           </Suspense>
         </div>
@@ -88,20 +89,6 @@ async function FiltersLoader() {
     getProvinces(),
   ]);
   return <LayananFilters categories={categories} provinces={provinces} />;
-}
-
-function ResultsFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
-    >
-      {[0, 1, 2, 3].map((item) => (
-        <div key={item} className="h-[260px] rounded-card bg-white shadow-fc-card" />
-      ))}
-    </div>
-  );
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/layanan">, "searchParams">) {

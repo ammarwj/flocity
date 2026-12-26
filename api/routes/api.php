@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\EntityLinkController;
 use App\Http\Controllers\Api\EntityLocationController;
 use App\Http\Controllers\Api\EntityMediaController;
 use App\Http\Controllers\Api\EntityMemberController;
+use App\Http\Controllers\Api\EntityPageController;
 use App\Http\Controllers\Api\EntityPromoController;
 use App\Http\Controllers\Api\EntityQrController;
 use App\Http\Controllers\Api\EntityVerificationController;
@@ -219,6 +220,9 @@ Route::get('/entities/{slug}/public/articles', [PublicArticleController::class, 
     ->middleware('throttle:public-articles');
 Route::get('/entities/{slug}/public/articles/{articleSlug}', [PublicArticleController::class, 'show'])
     ->middleware('throttle:public-articles');
+// Sub halaman profil, publik. Daftarnya ikut di `/entities/{slug}/public`.
+Route::get('/entities/{slug}/public/pages/{pageSlug}', [EntityPageController::class, 'showPublic'])
+    ->middleware('throttle:public-articles');
 /**
  * Formulir kustom entitas — PUBLIK/ANONIM (Phase 4 Tahap 5). Hanya dua
  * rute: susunan field dan kirim. TIDAK ADA rute publik yang membaca
@@ -359,6 +363,18 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::put('/cta', [EntityCustomCtaController::class, 'update'])
         ->middleware('throttle:entity-write');
     Route::delete('/cta', [EntityCustomCtaController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+
+    // Sub halaman profil (fitur paket `subpages`). `reorder` sebelum `{pageUlid}`.
+    // Simpan memakai POST karena multipart.
+    Route::get('/pages', [EntityPageController::class, 'index']);
+    Route::post('/pages', [EntityPageController::class, 'store'])
+        ->middleware('throttle:entity-upload');
+    Route::put('/pages/reorder', [EntityPageController::class, 'reorder'])
+        ->middleware('throttle:entity-write');
+    Route::post('/pages/{pageUlid}', [EntityPageController::class, 'update'])
+        ->middleware('throttle:entity-upload');
+    Route::delete('/pages/{pageUlid}', [EntityPageController::class, 'destroy'])
         ->middleware('throttle:entity-write');
 
     // Banner promo (fitur paket `promo_features`). POST karena multipart.

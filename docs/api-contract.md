@@ -392,6 +392,11 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | P | `GET /api/directory?category=` | mencakup kategori utama **dan** kategori tambahan yang dicakup paket |
 | A | `PUT /api/entities/{ulid}/cta` | `entity.profile.manage` + paket `custom_cta` (403 `feature`). Badan `{label (maks 30), url (http/https)}`; url tanpa skema diberi `https://`. Tampil sebagai `cta` di profil publik, `null` kalau paket tidak mencakup |
 | A | `DELETE /api/entities/{ulid}/cta` | `entity.profile.manage`, paket apa pun |
+| A | `GET /api/entities/{ulid}/pages` | `entity.profile.manage`. Semua sub halaman tersimpan + `meta` (`enabled` = paket mencakup, `max`) |
+| A | `POST /api/entities/{ulid}/pages` dan `POST …/pages/{pageUlid}` (multipart) | `entity.profile.manage` + paket `subpages` (403 `feature`), `throttle:entity-upload`. `title` (maks 60), `body` **teks biasa**, `image` opsional, `remove_image`. Paling banyak `pages.max_per_entity` (422). `slug` dibuat sekali dan tidak berubah |
+| A | `PUT /api/entities/{ulid}/pages/reorder` | sama. Badan `{items: [ulid, ...]}`, wajib seluruh halaman; **sebelum** `{pageUlid}` |
+| A | `DELETE /api/entities/{ulid}/pages/{pageUlid}` | `entity.profile.manage`, paket apa pun |
+| P | `GET /api/entities/{slug}/public/pages/{pageSlug}` | isi satu halaman; **404** kalau paket tidak mencakup. Menunya (`pages`: `{slug, title}`) ikut di profil publik dan direktori |
 | A | `POST /api/entities/{ulid}/promo` (multipart) | `entity.profile.manage` + paket `promo_features` (403 `feature`), `throttle:entity-upload`. Satu banner per entitas, membuat dan mengubah sama. `title` (maks 80), `url` opsional, `starts_on`/`ends_on` (`Y-m-d`, hari terakhir ikut berlaku, zona tampilan), `image` opsional, `remove_image`. Dashboard: `promo` (dengan `phase`: `scheduled`/`running`/`ended`) dan `can_set_promo`. Publik: `promo` (`{title, url, image, ends_on}`), `null` di luar tanggal atau paket tidak mencakup |
 | A | `DELETE /api/entities/{ulid}/promo` | `entity.profile.manage`, paket apa pun; gambarnya ikut dihapus |
 | A | `PUT /api/entities/{ulid}/catalog/layout` | `entity.catalog.manage`. Badan `{layout: "list"\|"grid"}`; juga sebelum `{itemUlid}` |

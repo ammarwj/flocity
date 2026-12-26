@@ -83,6 +83,7 @@ export type DirectoryEntity = {
   /** Opsional dan boleh `null`, sama dengan di `PublicEntity`. */
   logo?: PublicImage | null;
   cover?: PublicImage | null;
+  pages?: PageLink[];
   published_at: string;
 };
 
@@ -109,6 +110,15 @@ export type PublicPromo = { title: string; url: string | null; image: PublicImag
 
 /** Banner promo di dashboard; `phase` dijawab server. */
 export type EntityPromo = PublicPromo & { starts_on: string; phase: "scheduled" | "running" | "ended" };
+
+/** Sub halaman profil. `body` teks biasa: baris kosong memisahkan paragraf. */
+export type PageLink = { slug: string; title: string };
+export type EntityPage = PageLink & {
+  id: string;
+  body: string;
+  image: PublicImage | null;
+  updated_at: string;
+};
 
 export type CustomCta = { label: string; url: string };
 
@@ -154,6 +164,8 @@ export type PublicEntity = {
   cover?: PublicImage | null;
   /** Tombol khusus; `null` juga kalau paket tidak mencakupnya. */
   cta?: CustomCta | null;
+  /** Menu sub halaman; kosong juga kalau paket tidak mencakupnya. */
+  pages?: PageLink[];
   /** Banner promo; `null` di luar tanggalnya atau kalau paket tidak mencakupnya. */
   promo?: PublicPromo | null;
   published_at: string;

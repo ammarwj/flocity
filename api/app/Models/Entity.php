@@ -117,6 +117,11 @@ class Entity extends Model
         return $this->hasOne(EntityDetail::class);
     }
 
+    public function entityPages(): HasMany
+    {
+        return $this->hasMany(EntityPage::class);
+    }
+
     public function entityPromo(): HasOne
     {
         return $this->hasOne(EntityPromo::class);

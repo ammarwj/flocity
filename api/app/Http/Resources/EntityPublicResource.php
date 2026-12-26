@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Entity;
+use App\Models\EntityPage;
 use App\Models\MediaFile;
 use App\Services\EntityFormService;
 use App\Support\ExtraCategories;
@@ -111,6 +112,9 @@ class EntityPublicResource extends JsonResource
             'cta' => $this->whenLoaded('entityDetail', fn () => FeatureResolver::enabled($this->resource, 'custom_cta')
                 ? $this->entityDetail?->custom_cta
                 : null),
+            // Menu sub halaman; isinya di `/public/pages/{slug}`.
+            'pages' => $this->whenLoaded('entityPages', fn () => EntityPage::visibleFor($this->resource)
+                ->map(fn (EntityPage $page) => ['slug' => $page->slug, 'title' => $page->title])),
             'promo' => $this->whenLoaded('entityPromo', fn () => $this->publicPromo()),
             /*
              * Katalog produk & layanan (Phase 4 Tahap 2). Field BARU —

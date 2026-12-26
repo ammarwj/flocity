@@ -18,6 +18,7 @@ import {
   ClipboardListIcon,
   CreditCardIcon,
   FileTextIcon,
+  FilesIcon,
   FlagIcon,
   GaugeIcon,
   ImageIcon,
@@ -112,6 +113,7 @@ function entityGroups(ulid: string): NavGroup[] {
       items: [
         { href: `${base}/katalog`, label: "Katalog", icon: PackageIcon },
         { href: `${base}/artikel`, label: "Artikel", icon: NewspaperIcon },
+        { href: `${base}/halaman`, label: "Halaman", icon: FilesIcon },
         { href: `${base}/formulir`, label: "Formulir", icon: ClipboardListIcon },
       ],
     },

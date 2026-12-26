@@ -26,6 +26,9 @@ use Illuminate\Http\Request;
  */
 class DirectoryController extends Controller
 {
+    /** Hanya untuk menu dan sitemap: isi halamannya (`body`) tidak ikut dibaca. */
+    private const PAGE_MENU = 'entityPages:id,entity_id,slug,title,sort_order';
+
     /**
      * GET /api/directory — `?q=`, `?category=`, `?province=`,
      * `?regency=`, `?page=`, `?per_page=` (kontrak §6). `q` lewat
@@ -42,7 +45,7 @@ class DirectoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Entity::published()->with(['primaryCategory', 'categories', 'entityVerification', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile']);
+        $query = Entity::published()->with(['primaryCategory', 'categories', 'entityVerification', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', self::PAGE_MENU]);
 
         if ($q = QueryParam::string($request, 'q')) {
             $query->matching($q);
@@ -89,7 +92,7 @@ class DirectoryController extends Controller
     {
         $entity = Entity::published()
             ->where('slug', $slug)
-            ->with(['primaryCategory', 'categories', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail', 'entityPromo.mediaFile'])
+            ->with(['primaryCategory', 'categories', 'entityVerification', 'entityLocation.province', 'entityLocation.regency', 'entityLocation.district', 'entityLocation.village', 'entityLinks', 'entityMedia.mediaFile', 'entityCatalogItems.mediaFile', 'entityForms', 'entityDetail', 'entityPromo.mediaFile', self::PAGE_MENU])
             ->first();
 
         if ($entity) {

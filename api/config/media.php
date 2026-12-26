@@ -16,6 +16,7 @@ return [
         'catalog' => 1200,
         'article' => 1600,
         'promo' => 1920,
+        'page' => 1600,
         // Banner iklan dikirim ke browser apa adanya, tanpa next/image.
         'ad' => 1920,
     ],

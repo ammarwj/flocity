@@ -49,6 +49,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const pageEntries: MetadataRoute.Sitemap = entities.flatMap((entity) =>
+    (entity.pages ?? []).map((page) => ({
+      url: `${baseUrl}/${entity.category.slug}/${entity.slug}/halaman/${page.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    }))
+  );
+
   // `last_verified_at` sebagai `lastModified` — layanan yang baru
   // diverifikasi admin memang "berubah" dari sudut pandang crawler,
   // walau nama/alamatnya sama (§0.9, §0.10: tanggal verifikasi
@@ -67,5 +75,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...entityEntries, ...serviceEntries, ...articleEntries];
+  return [...staticEntries, ...entityEntries, ...pageEntries, ...serviceEntries, ...articleEntries];
 }

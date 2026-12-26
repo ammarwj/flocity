@@ -77,6 +77,20 @@ export async function forwardAuthed(
   return NextResponse.json({ ok: true, data: payload.data });
 }
 
+/** Baca badan multipart permintaan; badan rusak = 422 yang jelas, bukan 500. */
+export async function readFormBody(
+  request: Request
+): Promise<{ ok: true; body: FormData } | { ok: false; response: NextResponse }> {
+  try {
+    return { ok: true, body: await request.formData() };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ ok: false, message: "Isi permintaan tidak valid." }, { status: 422 }),
+    };
+  }
+}
+
 /** Baca badan JSON permintaan; badan rusak = 422 yang jelas, bukan 500. */
 export async function readJsonBody(
   request: Request

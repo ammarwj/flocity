@@ -8,6 +8,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProfileMenu } from "@/components/entity/profile-menu";
 import { PromoBanner } from "@/components/entity/promo-banner";
 import { CatalogList } from "@/components/entity/catalog-list";
 import { ArticleList } from "@/components/entity/article-list";
@@ -267,6 +268,8 @@ export default async function EntityProfilePage(
                 </div>
               )}
             </div>
+
+            <ProfileMenu entity={entity} className="mt-8" />
           </div>
         </div>
 

@@ -16,6 +16,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { isNotFound } from "@/lib/api/client";
+import { entityPreviewImages } from "@/lib/og/entity-preview";
 import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicPage } from "@/lib/api/pages";
 import { cn } from "@/lib/cn";
@@ -66,7 +67,7 @@ export async function generateMetadata(
       siteName: "Flocity",
       locale: "id_ID",
       type: "website",
-      images: page.image ? [{ url: page.image.url }] : undefined,
+      images: page.image ? [{ url: page.image.url }] : entityPreviewImages(entity),
     },
   };
 }

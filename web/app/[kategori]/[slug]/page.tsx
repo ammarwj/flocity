@@ -16,6 +16,7 @@ import { EntityLogo } from "@/components/entity/entity-logo";
 import { FormList } from "@/components/entity/form-list";
 import { RichText } from "@/components/entity/rich-text";
 import { GalleryMosaic } from "@/components/entity/gallery-mosaic";
+import { ShareButton } from "@/components/entity/share-button";
 import { ContactPanel } from "@/components/entity/contact-panel";
 import { ContactDock, ContactDockSpacer, dockActions } from "@/components/entity/contact-dock";
 import { linkHref } from "@/lib/entity-links";
@@ -26,6 +27,7 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicArticles } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
+import { entityPreviewImages } from "@/lib/og/entity-preview";
 import type { PublicEntity } from "@/lib/api/types";
 import { openingHoursSchema } from "@/lib/opening-hours";
 import { siteUrl } from "@/lib/site-url";
@@ -98,6 +100,7 @@ export async function generateMetadata(
       siteName: "Flocity",
       locale: "id_ID",
       type: "website",
+      images: entityPreviewImages(entity),
     },
   };
 }
@@ -117,12 +120,14 @@ export default async function EntityProfilePage(
   const clientIp = await getClientIp();
   const articlesPreview = await getPublicArticles(entity.slug, 1, clientIp);
 
+  const shareUrl = siteUrl(`${entity.category.slug}/${entity.slug}`);
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: entity.name,
     description: entity.short_description ?? undefined,
-    url: siteUrl(`${entity.category.slug}/${entity.slug}`),
+    url: shareUrl,
     address: entity.location
       ? {
           "@type": "PostalAddress",
@@ -182,11 +187,12 @@ export default async function EntityProfilePage(
 
             <ProfileCover entity={entity} />
 
-            <div className="relative -mt-14 pl-8 max-[900px]:-mt-10 max-[900px]:pl-4">
+            <div className="relative -mt-14 flex items-end justify-between pl-8 max-[900px]:-mt-10 max-[900px]:pl-4">
               <EntityLogo
                 entity={entity}
                 className="size-28 rounded-card border-4 border-fc-surface text-[44px] shadow-fc-float max-[900px]:size-20 max-[900px]:text-[32px]"
               />
+              <ShareButton title={entity.name} url={shareUrl} className="min-[900px]:hidden" />
             </div>
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
@@ -242,41 +248,40 @@ export default async function EntityProfilePage(
                 yang menempel di bawah layar — dua baris tombol identik dalam
                 satu layar ponsel hanya memakan tempat.
               */}
-              {(actions.length > 0 || websiteHref || entity.cta) && (
-                <div className="flex flex-wrap gap-2.5 max-[900px]:hidden">
-                  {entity.cta && (
-                    <Button render={<a href={entity.cta.url} target="_blank" rel="noopener noreferrer nofollow ugc" />}>
-                      {entity.cta.label}
-                    </Button>
-                  )}
-                  {actions.map((action, index) => (
-                    <Button
-                      key={action.label}
-                      variant={index === 0 && !entity.cta ? "default" : "outline"}
-                      render={
-                        <a
-                          href={action.href}
-                          data-track={action.track}
-                          target={action.external ? "_blank" : undefined}
-                          rel={action.external ? "noopener noreferrer" : undefined}
-                        />
-                      }
-                    >
-                      <action.icon aria-hidden />
-                      {action.label === "Arah" ? "Petunjuk arah" : action.label}
-                    </Button>
-                  ))}
-                  {websiteHref && (
-                    <Button
-                      variant="outline"
-                      render={<a href={websiteHref} target="_blank" rel="noopener noreferrer" />}
-                    >
-                      <Globe aria-hidden />
-                      Situs web
-                    </Button>
-                  )}
-                </div>
-              )}
+              <div className="flex flex-wrap gap-2.5 max-[900px]:hidden">
+                {entity.cta && (
+                  <Button render={<a href={entity.cta.url} target="_blank" rel="noopener noreferrer nofollow ugc" />}>
+                    {entity.cta.label}
+                  </Button>
+                )}
+                {actions.map((action, index) => (
+                  <Button
+                    key={action.label}
+                    variant={index === 0 && !entity.cta ? "default" : "outline"}
+                    render={
+                      <a
+                        href={action.href}
+                        data-track={action.track}
+                        target={action.external ? "_blank" : undefined}
+                        rel={action.external ? "noopener noreferrer" : undefined}
+                      />
+                    }
+                  >
+                    <action.icon aria-hidden />
+                    {action.label === "Arah" ? "Petunjuk arah" : action.label}
+                  </Button>
+                ))}
+                {websiteHref && (
+                  <Button
+                    variant="outline"
+                    render={<a href={websiteHref} target="_blank" rel="noopener noreferrer" />}
+                  >
+                    <Globe aria-hidden />
+                    Situs web
+                  </Button>
+                )}
+                <ShareButton title={entity.name} url={shareUrl} />
+              </div>
             </div>
 
             <ProfileMenu entity={entity} className="mt-8" />

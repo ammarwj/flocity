@@ -9,6 +9,7 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicArticles } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
+import { entityPreviewImages } from "@/lib/og/entity-preview";
 
 /**
  * Daftar artikel entitas — `flocity.id/<kategori>/<slug>/artikel`
@@ -39,6 +40,13 @@ export async function generateMetadata(
     title: `Artikel ${entity.name}`,
     description: `Daftar artikel yang diterbitkan ${entity.name} di Flocity.`,
     alternates: { canonical: canonicalPath },
+    openGraph: {
+      url: canonicalPath,
+      siteName: "Flocity",
+      locale: "id_ID",
+      type: "website",
+      images: entityPreviewImages(entity),
+    },
     // Daftar artikel per entitas adalah permukaan agregasi tipis — nilai
     // SEO-nya ada di HALAMAN ARTIKEL itu sendiri (yang punya metadata
     // lengkap + structured data sendiri), bukan di sini. `noindex` di

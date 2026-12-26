@@ -10,6 +10,7 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicArticle } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
+import { entityPreviewImages } from "@/lib/og/entity-preview";
 import type { PublicEntity } from "@/lib/api/types";
 import { formatTanggal } from "@/lib/utils";
 import { siteUrl } from "@/lib/site-url";
@@ -90,7 +91,7 @@ export async function generateMetadata(
       locale: "id_ID",
       type: "article",
       publishedTime: article.published_at,
-      images: article.cover ? [{ url: article.cover.url }] : undefined,
+      images: article.cover ? [{ url: article.cover.url }] : entityPreviewImages(entity),
     },
   };
 }

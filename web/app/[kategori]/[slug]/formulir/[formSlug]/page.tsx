@@ -16,6 +16,7 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicForm } from "@/lib/api/public-forms";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
+import { entityPreviewImages } from "@/lib/og/entity-preview";
 
 /**
  * Halaman formulir publik — `flocity.id/<kategori>/<slug>/formulir/<formSlug>`
@@ -57,6 +58,13 @@ export async function generateMetadata(
     title: `${form.name} - ${entity.name}`,
     description: form.description ?? `Isi formulir ${form.name} untuk ${entity.name}.`,
     alternates: { canonical: canonicalPath },
+    openGraph: {
+      url: canonicalPath,
+      siteName: "Flocity",
+      locale: "id_ID",
+      type: "website",
+      images: entityPreviewImages(entity),
+    },
     robots: { index: false, follow: true },
   };
 }

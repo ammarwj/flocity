@@ -9,6 +9,7 @@ import {
   ProfileReadiness,
   type ReadinessItem,
 } from "@/components/dashboard/profile-readiness";
+import { ShareButton } from "@/components/entity/share-button";
 import { getCurrentUser } from "@/lib/api/auth";
 import { getEntity, getEntityLinks, getEntityLocation } from "@/lib/api/entities";
 import { siteUrl } from "@/lib/site-url";
@@ -157,14 +158,17 @@ function PublicPageStatus({ entity }: { entity: EntityDashboard }) {
       {address && (
         <div className="mt-4">
           {entity.is_published ? (
-            <Link
-              href={path!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center break-all text-fc-body font-medium text-fc-primary hover:underline"
-            >
-              {address}
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link
+                href={path!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center break-all text-fc-body font-medium text-fc-primary hover:underline"
+              >
+                {address}
+              </Link>
+              <ShareButton title={entity.name} url={address} />
+            </div>
           ) : (
             <>
               <p className="break-all text-fc-body text-fc-ink-soft">{address}</p>

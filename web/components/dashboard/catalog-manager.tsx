@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ChevronDownIcon,
@@ -34,9 +33,11 @@ import {
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
 import { LayoutPicker } from "@/components/dashboard/layout-picker";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import { CatalogRowBody, CatalogTileBody, catalogLayoutFor } from "@/components/entity/catalog-list";
 import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
+import type { PlanUpgrade } from "@/lib/plan-upgrade";
 import type {
   CatalogCtaType,
   CatalogItem,
@@ -149,12 +150,11 @@ type ApiErrorPayload = {
  * dan pratinjau di editor mengikutinya dengan komponen yang sama dengan
  * `CatalogList`.
  *
- * Gate proaktif TERBATAS dengan sengaja: kontrak `EntityDashboard` belum
- * punya flag katalog, jadi tombol tulis tampil optimis dan menyembunyikan
- * dirinya REAKTIF begitu server membalas 403: `feature` terisi → batas
- * paket (banner + tautan paket); `feature` kosong → bukan izin
- * (`entity.catalog.manage`), seluruh kontrol tulis disembunyikan untuk
- * sisa sesi. Tidak pernah dikelabukan jadi disabled saja.
+ * Gate proaktif: `canManage` (izin) dan `limit` (batas paket), keduanya
+ * dari server, menentukan apakah tombol tambah ADA. Batas paket hanya
+ * menutup TAMBAH; ubah, hapus, dan urutkan tetap terbuka, sama dengan API.
+ * Gate reaktif tetap ada kalau keadaannya berubah sesudah halaman dibuka:
+ * 403 dengan `feature` = batas paket, 403 polos = bukan izin.
  *
  * Gambar dipilih di editor dan diunggah SESUDAH item tersimpan (endpoint
  * gambar butuh id item). Kalau simpan berhasil tetapi unggah gagal, item
@@ -165,6 +165,9 @@ export function CatalogManager({
   initialItems,
   initialLayout,
   canManage,
+  limit,
+  planName,
+  upgrade,
   tint,
 }: {
   ulid: string;
@@ -172,6 +175,10 @@ export function CatalogManager({
   /** `undefined` = API belum mengenal pilihan ini; pemilihnya tidak tampil. */
   initialLayout?: ProfileLayout;
   canManage: boolean;
+  /** Batas paket dari server; 0 = paket tidak mencakup modul ini. */
+  limit: number;
+  planName?: string | null;
+  upgrade: PlanUpgrade | null;
   tint?: string | null;
 }) {
   const [layout, setLayout] = useState<ProfileLayout>(initialLayout ?? "list");
@@ -193,11 +200,13 @@ export function CatalogManager({
   const [deletePending, setDeletePending] = useState(false);
 
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
-  const [forbidden, setForbidden] = useState(false);
+  const [forbidden, setForbidden] = useState(!canManage);
   const [reorderPending, setReorderPending] = useState(false);
 
   const shouldReduceMotion = useReducedMotion();
-  const canWrite = !forbidden && !limitMessage;
+  const canWrite = !forbidden;
+  const atLimit = limitMessage !== null || items.length >= limit;
+  const canCreate = canWrite && !atLimit;
 
   // Object URL pratinjau dilepas saat diganti dan saat unmount.
   useEffect(() => {
@@ -361,6 +370,7 @@ export function CatalogManager({
     }
 
     setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+    setLimitMessage(null);
     toast.success("Item dihapus");
     setDeleteTarget(null);
   }
@@ -405,12 +415,12 @@ export function CatalogManager({
         <div className="max-w-[540px]">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Produk & layanan</h2>
           <p className="mt-1 text-fc-body-sm text-fc-muted">
-            {items.length === 0
+            {items.length === 0 || limit === 0
               ? "Tampil di profil publik Anda lengkap dengan harganya."
               : `${items.length} item, tampil di profil publik dengan urutan ini. Flocity hanya menampilkan harga; pembayaran dan stok tetap di tangan Anda.`}
           </p>
         </div>
-        {canWrite && items.length > 0 && (
+        {canCreate && items.length > 0 && (
           <Button type="button" onClick={openCreate} className="self-start md:shrink-0">
             <PlusIcon />
             Tambah item
@@ -425,16 +435,22 @@ export function CatalogManager({
         </p>
       )}
 
-      {limitMessage && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-float bg-fc-sponsor-bg px-4 py-3">
-          <p className="flex-1 text-fc-body-sm text-fc-sponsor-ink">{limitMessage}</p>
-          <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-            Lihat paket
-          </Button>
+      {atLimit && !forbidden && (
+        <div className="mt-5">
+          <PlanLimitNote
+            entityId={ulid}
+            moduleName="Katalog"
+            unit="item katalog"
+            planName={planName}
+            limit={limit}
+            used={items.length}
+            upgrade={upgrade}
+            message={limitMessage}
+          />
         </div>
       )}
 
-      {initialLayout && canManage && !forbidden && items.length > 0 && (
+      {initialLayout && !forbidden && limit > 0 && items.length > 0 && (
         <div className="mt-6">
           <LayoutPicker
             ulid={ulid}
@@ -452,18 +468,20 @@ export function CatalogManager({
       )}
 
       {items.length === 0 ? (
-        <div className="mt-6 rounded-card bg-fc-bg-hero px-7 py-8 max-[900px]:px-5">
-          <p className="max-w-[48ch] text-fc-body text-fc-ink-soft">
-            Belum ada produk atau layanan. Mulai dari yang paling sering ditanyakan pengunjung,
-            misalnya menu andalan atau tarif layanan utama.
-          </p>
-          {canWrite && (
-            <Button type="button" onClick={openCreate} className="mt-5">
-              <PlusIcon />
-              Tambah item pertama
-            </Button>
-          )}
-        </div>
+        limit > 0 && (
+          <div className="mt-6 rounded-card bg-fc-bg-hero px-7 py-8 max-[900px]:px-5">
+            <p className="max-w-[48ch] text-fc-body text-fc-ink-soft">
+              Belum ada produk atau layanan. Mulai dari yang paling sering ditanyakan pengunjung,
+              misalnya menu andalan atau tarif layanan utama.
+            </p>
+            {canCreate && (
+              <Button type="button" onClick={openCreate} className="mt-5">
+                <PlusIcon />
+                Tambah item pertama
+              </Button>
+            )}
+          </div>
+        )
       ) : (
         <ul className="mt-4">
           {items.map((item, index) => (

@@ -3,7 +3,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ExternalLinkIcon, ImageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { RichTextEditor } from "@/components/dashboard/lazy-rich-text-editor";
@@ -22,7 +21,9 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { formatTanggal } from "@/lib/utils";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
+import type { PlanUpgrade } from "@/lib/plan-upgrade";
 import { LayoutPicker } from "@/components/dashboard/layout-picker";
+import { PlanLimitNote } from "@/components/dashboard/plan-limit-note";
 import type { Article, ProfileLayout } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -59,12 +60,10 @@ type ApiErrorPayload = {
  * Route Handler `app/api/entities/[ulid]/articles/**` lewat `fetch`
  * biasa, bukan Server Action.
  *
- * Gate proaktif TERBATAS dengan sengaja, sama alasan `CatalogManager`:
- * `EntityDashboard` belum punya flag `can_manage_articles` untuk
- * entitas yang belum punya satu artikel pun, jadi tombol "Tulis artikel"
- * tampil optimis dan menyembunyikan dirinya REAKTIF begitu server
- * membalas 403 polos (bukan batas paket). Begitu minimal satu artikel
- * ada, `can_edit`/`can_publish` PER BARIS dari `EntityArticleResource`
+ * Gate proaktif sama dengan `CatalogManager`: `canManage` (izin) dan
+ * `limit` (batas paket) dari server menentukan apakah tombol "Tulis
+ * artikel" ADA; penolakan 403 tetap ditangani reaktif. Untuk artikel yang
+ * sudah ada, `can_edit`/`can_publish` PER BARIS dari `EntityArticleResource`
  * menggerbangi tombol "Ubah"/"Hapus"/"Terbitkan"/"Batalkan terbit" —
  * dua baris dengan role identik bisa berbeda kalau ownernya memberi izin
  * berbeda, dan itu sudah dibaca di sini, tidak dihitung ulang.
@@ -76,6 +75,9 @@ export function ArticleManager({
   initialArticles,
   initialLayout,
   canManage,
+  limit,
+  planName,
+  upgrade,
   categorySlug,
   entitySlug,
 }: {
@@ -84,6 +86,10 @@ export function ArticleManager({
   /** `undefined` = API belum mengenal pilihan ini; pemilihnya tidak tampil. */
   initialLayout?: ProfileLayout;
   canManage: boolean;
+  /** Batas paket dari server; 0 = paket tidak mencakup modul ini. */
+  limit: number;
+  planName?: string | null;
+  upgrade: PlanUpgrade | null;
   categorySlug: string | null;
   entitySlug: string;
 }) {
@@ -103,13 +109,14 @@ export function ArticleManager({
   const [deletePending, setDeletePending] = useState(false);
 
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
-  const [forbidden, setForbidden] = useState(false);
+  const [forbidden, setForbidden] = useState(!canManage);
   const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const shouldReduceMotion = useReducedMotion();
-  const canCreate = !forbidden && !limitMessage;
+  const atLimit = limitMessage !== null || articles.length >= limit;
+  const canCreate = !forbidden && !atLimit;
 
   function openCreate() {
     setEditing(null);
@@ -202,6 +209,7 @@ export function ArticleManager({
     }
 
     setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+    setLimitMessage(null);
     toast.success("Artikel dihapus");
     setDeleteTarget(null);
   }
@@ -283,16 +291,20 @@ export function ArticleManager({
         </div>
       )}
 
-      {limitMessage && (
-        <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-danger-bg px-4 py-3">
-          <p className="text-fc-body-sm text-fc-danger-cta">{limitMessage}</p>
-          <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
-            Lihat paket
-          </Button>
-        </div>
+      {atLimit && !forbidden && (
+        <PlanLimitNote
+          entityId={ulid}
+          moduleName="Artikel"
+          unit="artikel"
+          planName={planName}
+          limit={limit}
+          used={articles.length}
+          upgrade={upgrade}
+          message={limitMessage}
+        />
       )}
 
-      {initialLayout && canManage && !forbidden && articles.length > 0 && (
+      {initialLayout && !forbidden && limit > 0 && articles.length > 0 && (
         <LayoutPicker
           ulid={ulid}
           section="articles"
@@ -303,10 +315,12 @@ export function ArticleManager({
       )}
 
       {articles.length === 0 ? (
-        <p className="text-fc-body text-fc-muted">
-          Belum ada artikel ditulis. Tulis artikel pertama Anda untuk menampilkannya di profil
-          publik.
-        </p>
+        limit > 0 && (
+          <p className="text-fc-body text-fc-muted">
+            Belum ada artikel ditulis.
+            {canCreate && " Tulis artikel pertama Anda untuk menampilkannya di profil publik."}
+          </p>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {articles.map((article) => (

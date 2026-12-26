@@ -47,7 +47,7 @@ export function formatWib(iso: string): string {
   }).format(new Date(iso))} WIB`;
 }
 
-export type AdStateTone = "ok" | "default" | "outline";
+export type AdStateTone = "ok" | "default" | "outline" | "sponsor";
 
 /**
  * Kalimat keadaan iklan dari FLAG API (`is_live`, `schedule_phase`,
@@ -55,12 +55,16 @@ export type AdStateTone = "ok" | "default" | "outline";
  * adalah `is_live`, titik. Cabang lain hanya menamai kombinasi yang
  * membuat iklan TIDAK tayang, supaya admin tahu kenapa.
  */
-export function adState(ad: Pick<AdminAdvertisement, "is_live" | "schedule_phase" | "status">): {
+export function adState(
+  ad: Pick<AdminAdvertisement, "is_live" | "schedule_phase" | "status" | "owner_entity">
+): {
   label: string;
   tone: AdStateTone;
 } {
   if (ad.is_live) return { label: "Tayang", tone: "ok" };
   const status: AdStatus = ad.status;
+  if (status === "rejected") return { label: "Ditolak", tone: "outline" };
+  if (status === "draft" && ad.owner_entity) return { label: "Menunggu persetujuan", tone: "sponsor" };
   if (status === "draft") return { label: "Draft, belum disetujui", tone: "outline" };
   if (status === "paused") return { label: "Dijeda", tone: "outline" };
   if (ad.schedule_phase === "scheduled") return { label: "Terjadwal", tone: "default" };

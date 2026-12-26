@@ -464,6 +464,11 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `GET/POST/PUT/DELETE /api/admin/advertisements[/{ulid}]` | `ads.manage` |
 | A | `POST /api/admin/advertisements/{ulid}/image` | `ads.manage` + `throttle:ads-admin-upload` |
 | A | `POST /api/admin/advertisements/{ulid}/publish` dan `/pause` | **`ads.publish`** — sumbu terpisah |
+| A | `POST /api/admin/advertisements/{ulid}/reject` | `ads.publish`. `{reason}` (maks 300). Hanya banner pemilik entitas yang `draft`; status jadi `rejected` |
+| A | `GET /api/admin/advertisements?status=review` | banner pemilik yang menunggu persetujuan. `meta.awaiting_review` selalu ada |
+| A | `GET /api/entities/{ulid}/advertisements` | `entity.profile.manage`. Banner sponsor milik entitas; `state` dijawab server, `meta` = `limit` dan `used` |
+| A | `POST /api/entities/{ulid}/advertisements` dan `POST …/{adUlid}` (multipart) | `entity.profile.manage` + jatah paket `sponsor_banners` (403 `feature`, dihitung dari banner yang belum berakhir). `title`, `placement`, `starts_on`, `ends_on`, `file`. Tujuan selalu profil entitas itu. Banner baru dan perubahan judul, tempat, atau gambar menunggu persetujuan; tanggal saja tidak |
+| A | `DELETE /api/entities/{ulid}/advertisements/{adUlid}` | `entity.profile.manage`, paket apa pun |
 | A | `GET /api/admin/advertisements/{ulid}/stats` | `ads.manage` |
 | P | `GET /api/ads?placement=…` | slot yang tayang, **selalu** ber-`label`. `throttle:ads-public` |
 | P | `GET /api/ads/{ulid}/click` | redirect; tujuan **selalu** dari database |

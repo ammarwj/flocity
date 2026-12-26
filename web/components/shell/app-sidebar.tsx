@@ -115,6 +115,7 @@ function entityGroups(ulid: string): NavGroup[] {
         { href: `${base}/artikel`, label: "Artikel", icon: NewspaperIcon },
         { href: `${base}/halaman`, label: "Halaman", icon: FilesIcon },
         { href: `${base}/formulir`, label: "Formulir", icon: ClipboardListIcon },
+        { href: `${base}/iklan`, label: "Iklan", icon: MegaphoneIcon },
       ],
     },
     {

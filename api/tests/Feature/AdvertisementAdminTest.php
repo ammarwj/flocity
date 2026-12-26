@@ -75,6 +75,7 @@ class AdvertisementAdminTest extends TestCase
             ['postJson', "/api/admin/advertisements/{$ad->ulid}/image"],
             ['postJson', "/api/admin/advertisements/{$ad->ulid}/publish"],
             ['postJson', "/api/admin/advertisements/{$ad->ulid}/pause"],
+            ['postJson', "/api/admin/advertisements/{$ad->ulid}/reject"],
             ['getJson', "/api/admin/advertisements/{$ad->ulid}/stats"],
         ];
 

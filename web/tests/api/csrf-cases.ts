@@ -173,6 +173,27 @@ export const CSRF_CASES: Case[] = [
     params: { ulid: "e1", pageUlid: "p1" },
   },
   {
+    name: "entities/[ulid]/banners POST",
+    modulePath: "@/app/api/entities/[ulid]/banners/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/banners",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/banners/[bannerUlid] POST",
+    modulePath: "@/app/api/entities/[ulid]/banners/[bannerUlid]/route",
+    method: "POST",
+    url: "https://flocity.id/api/entities/e1/banners/b1",
+    params: { ulid: "e1", bannerUlid: "b1" },
+  },
+  {
+    name: "entities/[ulid]/banners/[bannerUlid] DELETE",
+    modulePath: "@/app/api/entities/[ulid]/banners/[bannerUlid]/route",
+    method: "DELETE",
+    url: "https://flocity.id/api/entities/e1/banners/b1",
+    params: { ulid: "e1", bannerUlid: "b1" },
+  },
+  {
     name: "entities/[ulid]/promo POST",
     modulePath: "@/app/api/entities/[ulid]/promo/route",
     method: "POST",

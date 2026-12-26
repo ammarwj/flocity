@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
  * `AdvertisementSingleWriterTest` memindai `api/app/` untuk memastikan
  * tidak ada penulis lain.
  *
- * Status yang ditulis hanya `draft`, `active`, `paused`. "Sedang
+ * Status yang ditulis hanya `draft`, `active`, `paused`, `rejected`. "Sedang
  * berjalan"/"selesai" diturunkan dari tanggal (`Advertisement::scopeLive`).
  */
 class AdvertisementPublishingService
@@ -56,6 +56,21 @@ class AdvertisementPublishingService
     }
 
     /**
+     * Admin menolak banner buatan pemilik entitas. Alasannya ditampilkan ke
+     * pemilik dan hilang begitu ia mengirim ulang atau bannernya disetujui.
+     */
+    public function reject(Advertisement $ad, User $actor, string $note): void
+    {
+        if ($ad->owner_entity_id === null || $ad->status !== 'draft') {
+            throw ValidationException::withMessages([
+                'status' => ['Hanya banner dari pemilik entitas yang menunggu persetujuan yang bisa ditolak.'],
+            ]);
+        }
+
+        $this->transition($ad, 'rejected', $actor, 'advertisement.rejected', ['reason' => $note], $note);
+    }
+
+    /**
      * Dipanggil saat pengelola (`ads.manage`) mengubah KONTEN iklan yang
      * sedang `active` (judul, tujuan, penempatan, banner). Tanpa ini
      * `ads.manage` bisa mengganti tujuan iklan yang sudah disetujui
@@ -74,12 +89,12 @@ class AdvertisementPublishingService
     /**
      * @param  array<string, mixed>  $extra
      */
-    private function transition(Advertisement $ad, string $to, User $actor, string $action, array $extra = []): void
+    private function transition(Advertisement $ad, string $to, User $actor, string $action, array $extra = [], ?string $note = null): void
     {
         $from = $ad->status;
 
         // `forceFill()` — `status` sengaja di luar `$fillable`.
-        $ad->forceFill(['status' => $to])->save();
+        $ad->forceFill(['status' => $to, 'review_note' => $note])->save();
 
         AuditLog::record(
             actorId: $actor->id,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,10 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
     <div className="fc-page">
       <PageHeader
         title={ad.title}
-        description={[ad.advertiser?.name, PLACEMENT_LABEL[ad.placement]].filter(Boolean).join(", ")}
+        description={[
+          ad.owner_entity ? `Banner dari pemilik ${ad.owner_entity.name}` : ad.advertiser?.name,
+          PLACEMENT_LABEL[ad.placement],
+        ].filter(Boolean).join(", ")}
         actions={
           <Button variant="outline" render={<Link href="/admin/iklan" />}>
             Kembali ke Iklan
@@ -95,10 +99,23 @@ export default async function EditAdvertisementPage(props: PageProps<"/admin/ikl
             {stats && <AdvertisementStats stats={stats} />}
           </>
         ) : (
+          <>
+          {ad.image && (
+            // Penerbit harus melihat gambarnya sebelum menyetujui.
+            <Image
+              src={ad.image.url}
+              alt={`Banner ${ad.title}`}
+              width={ad.image.width}
+              height={ad.image.height}
+              unoptimized
+              className="h-auto w-full rounded-card"
+            />
+          )}
           <p className="rounded-card bg-fc-surface p-6 text-fc-body text-fc-muted shadow-fc-card">
             Anda bisa menayangkan atau menjeda iklan ini, tetapi mengubah isi, banner, dan melihat
             statistiknya ditangani admin lain.
           </p>
+          </>
         )}
       </div>
     </div>

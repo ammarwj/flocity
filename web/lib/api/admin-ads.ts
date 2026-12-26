@@ -5,6 +5,7 @@ import type { ApiResource } from "@/lib/api/types";
 import type {
   AdminAdvertisement,
   AdminAdvertisementInput,
+  AdminAdvertisementList,
   AdminAdvertisementStats,
   AdminAdvertiser,
   AdminAdvertiserInput,
@@ -63,8 +64,8 @@ export async function listAdvertisements(params: {
   placement?: string;
   advertiser?: string;
   page?: number;
-} = {}): Promise<AdminCollection<AdminAdvertisement>> {
-  return apiFetchAuthed<AdminCollection<AdminAdvertisement>>(
+} = {}): Promise<AdminAdvertisementList> {
+  return apiFetchAuthed<AdminAdvertisementList>(
     `/api/admin/advertisements${buildQuery({
       status: params.status,
       placement: params.placement,
@@ -116,6 +117,10 @@ export async function pauseAdvertisement(ulid: string): Promise<AdminAdvertiseme
     { method: "POST" }
   );
   return res.data;
+}
+
+export async function rejectAdvertisement(ulid: string, reason: string): Promise<void> {
+  await apiFetchAuthed(`/api/admin/advertisements/${ulid}/reject`, { method: "POST", body: { reason } });
 }
 
 export async function getAdvertisementStats(ulid: string): Promise<AdminAdvertisementStats> {

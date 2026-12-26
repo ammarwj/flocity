@@ -123,6 +123,7 @@ class PlanSeeder extends Seeder
                     'advanced_analytics' => true,
                     'custom_cta' => true,
                     'multi_category' => 3,
+                    'sponsor_banners' => 1,
                     // Phase 4 Tahap 1 — usulan, lihat catatan di atas kelas.
                     'catalog_max_items' => 20,
                     'articles_max' => 10,
@@ -150,6 +151,7 @@ class PlanSeeder extends Seeder
                     'advanced_analytics' => true,
                     'custom_cta' => true,
                     'multi_category' => 5,
+                    'sponsor_banners' => 3,
                     'subpages' => true,
                     'promo_features' => true,
                     'category_priority' => true,

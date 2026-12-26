@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { PauseIcon, RadioIcon, TrashIcon } from "lucide-react";
+import { PauseIcon, RadioIcon, TrashIcon, XIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field-error";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +21,7 @@ import {
   deleteAdvertisementAction,
   pauseAdvertisementAction,
   publishAdvertisementAction,
+  rejectAdvertisementAction,
 } from "@/app/admin/iklan/actions";
 import { adState, formatWib } from "@/lib/ads-format";
 import type { AdminAdvertisement } from "@/lib/api/admin-types";
@@ -55,7 +59,7 @@ export function AdvertisementActions({ ad }: { ad: AdminAdvertisement }) {
       setErrors(fieldMessages.length > 0 ? fieldMessages : [result.message ?? "Gagal mengubah status iklan."]);
       return;
     }
-    toast.success(kind === "publish" ? "Ditayangkan" : "Dijeda");
+    toast.success(kind === "pause" ? "Dijeda" : ad.can_reject ? "Disetujui" : "Ditayangkan");
   }
 
   return (
@@ -76,6 +80,10 @@ export function AdvertisementActions({ ad }: { ad: AdminAdvertisement }) {
         </div>
       </dl>
 
+      {ad.status === "rejected" && ad.review_note && (
+        <p className="text-fc-body-sm text-fc-ink-soft">Alasan penolakan: {ad.review_note}</p>
+      )}
+
       {errors.length > 0 && (
         <ul role="alert" className="flex flex-col gap-1 rounded-float bg-fc-danger-bg px-4 py-3 text-fc-body-sm text-fc-danger-cta">
           {errors.map((message) => (
@@ -94,16 +102,72 @@ export function AdvertisementActions({ ad }: { ad: AdminAdvertisement }) {
           ) : (
             <Button type="button" disabled={pending !== null} onClick={() => run("publish")}>
               <RadioIcon />
-              {pending === "publish" ? "Menayangkan..." : "Tayangkan"}
+              {pending === "publish" ? "Menyimpan..." : ad.can_reject ? "Setujui dan tayangkan" : "Tayangkan"}
             </Button>
           )
         ) : (
           <span className="text-fc-body-sm text-fc-muted">Penayangan iklan ini ditangani admin lain.</span>
         )}
 
+        {ad.can_reject && <RejectAdvertisementButton ulid={ad.ulid} title={ad.title} />}
         {ad.can_manage && <DeleteAdvertisementButton ulid={ad.ulid} title={ad.title} />}
       </div>
     </div>
+  );
+}
+
+function RejectAdvertisementButton({ ulid, title }: { ulid: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [reason, setReason] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function handleConfirm() {
+    setPending(true);
+    const result = await rejectAdvertisementAction(ulid, reason.trim());
+    setPending(false);
+    if (!result.success) {
+      const messages = Object.values(result.errors).flat();
+      setErrors(messages.length > 0 ? messages : [result.message ?? "Gagal menolak banner."]);
+      return;
+    }
+    setOpen(false);
+    toast.success("Ditolak");
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button type="button" variant="outline" className="min-h-11" />}>
+        <XIcon />
+        Tolak
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Tolak {title}?</DialogTitle>
+          <DialogDescription>Pemilik melihat alasannya dan bisa memperbaiki lalu mengirim ulang.</DialogDescription>
+        </DialogHeader>
+        <div>
+          <Label htmlFor="reject-reason">Alasan</Label>
+          <Textarea
+            id="reject-reason"
+            value={reason}
+            maxLength={300}
+            onChange={(event) => setReason(event.target.value)}
+            className="mt-2"
+            aria-invalid={errors.length > 0}
+          />
+          <FieldError messages={errors} />
+        </div>
+        <DialogFooter className="-mx-0 -mb-0 rounded-none border-0 bg-transparent p-0">
+          <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+            Batal
+          </Button>
+          <Button type="button" variant="danger" disabled={pending} onClick={handleConfirm}>
+            {pending ? "Menyimpan..." : "Tolak"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

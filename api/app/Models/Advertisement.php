@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
 use App\Models\Concerns\StoresDatesInUtc;
+use App\Support\FeatureResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ERD §8 `advertisements`.
@@ -66,6 +68,12 @@ class Advertisement extends Model
         return $this->belongsTo(Entity::class, 'target_entity_id');
     }
 
+    /** Terisi = banner buatan pemilik entitas ini; NULL = iklan admin. */
+    public function ownerEntity(): BelongsTo
+    {
+        return $this->belongsTo(Entity::class, 'owner_entity_id');
+    }
+
     public function stats(): HasMany
     {
         return $this->hasMany(AdvertisementStat::class);
@@ -77,6 +85,7 @@ class Advertisement extends Model
      * punya tujuan yang masih hidup (URL, atau entitas yang MASIH
      * `published` — iklan yang mengarah ke 404 tidak boleh tayang).
      * Iklan kedaluwarsa berhenti tayang karena tanggal, tanpa job apa pun.
+     * Banner buatan pemilik entitas juga harus masih dalam jatah paketnya.
      */
     public function scopeLive(Builder $query, ?Carbon $now = null): Builder
     {
@@ -91,7 +100,33 @@ class Advertisement extends Model
             ->where(function (Builder $q): void {
                 $q->whereNotNull('advertisements.target_url')
                     ->orWhereHas('targetEntity', fn (Builder $e) => $e->where('status', 'published'));
-            });
+            })
+            ->where(fn (Builder $q) => $q
+                ->whereNull('advertisements.owner_entity_id')
+                ->orWhere(fn (Builder $owned) => $this->withinPlan($owned, $now)));
+    }
+
+    /**
+     * Turun paket menyisakan banner yang paling lama dibuat; sisanya
+     * berhenti tayang tanpa dihapus. Yang dihitung hanya yang sedang
+     * berjalan, jadi banner terjadwal tidak memakan tempat.
+     */
+    private function withinPlan(Builder $query, Carbon $now): void
+    {
+        $limit = FeatureResolver::limitSubquery('sponsor_banners', 'advertisements.owner_entity_id');
+        $earlier = DB::table('advertisements as earlier')
+            ->selectRaw('count(*)')
+            ->whereColumn('earlier.owner_entity_id', 'advertisements.owner_entity_id')
+            ->whereColumn('earlier.id', '<', 'advertisements.id')
+            ->whereNull('earlier.deleted_at')
+            ->where('earlier.status', 'active')
+            ->where('earlier.starts_at', '<=', $now)
+            ->where('earlier.ends_at', '>', $now);
+
+        $query->whereRaw(
+            "({$earlier->toSql()}) < ({$limit->toSql()})",
+            [...$earlier->getBindings(), ...$limit->getBindings()],
+        );
     }
 
     /**

@@ -7,6 +7,7 @@ import {
   deleteAdvertisement,
   pauseAdvertisement,
   publishAdvertisement,
+  rejectAdvertisement,
   updateAdvertisement,
 } from "@/lib/api/admin-ads";
 import { ApiError, isNotFound } from "@/lib/api/client";
@@ -130,6 +131,16 @@ export async function deleteAdvertisementAction(ulid: string): Promise<{ message
 export async function publishAdvertisementAction(ulid: string): Promise<AdFormState> {
   try {
     await publishAdvertisement(ulid);
+  } catch (error) {
+    return fail(error);
+  }
+  touchAds(ulid);
+  return { errors: {}, message: null, success: true };
+}
+
+export async function rejectAdvertisementAction(ulid: string, reason: string): Promise<AdFormState> {
+  try {
+    await rejectAdvertisement(ulid, reason);
   } catch (error) {
     return fail(error);
   }

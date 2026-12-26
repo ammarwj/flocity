@@ -17,7 +17,7 @@ import { AdvertisementFilters } from "@/components/admin/advertisement-filters";
 import { listAdvertisements } from "@/lib/api/admin-ads";
 import { ApiError } from "@/lib/api/client";
 import { adState, formatWib, PLACEMENT_LABEL } from "@/lib/ads-format";
-import type { AdminAdvertisement, AdminCollection } from "@/lib/api/admin-types";
+import type { AdminAdvertisementList } from "@/lib/api/admin-types";
 import { PageHeader } from "@/components/shell/page-header";
 
 /** Halaman di balik login: isinya tergantung siapa yang masuk (lihat `/admin/layanan`). */
@@ -29,7 +29,7 @@ async function loadAds(
   status: string | undefined,
   placement: string | undefined,
   page: number
-): Promise<AdminCollection<AdminAdvertisement> | "forbidden"> {
+): Promise<AdminAdvertisementList | "forbidden"> {
   try {
     return await listAdvertisements({ status, placement, page });
   } catch (error) {
@@ -63,7 +63,7 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
     <div className="fc-page">
       <PageHeader
         title="Iklan"
-        description="Iklan dikelola manual: tidak ada tagihan di sistem ini. Setiap iklan tampil dengan label di halaman publik, di slot terpisah dari hasil pencarian."
+        description="Iklan yang Anda tambahkan dan banner dari pemilik entitas. Banner pemilik baru tayang setelah disetujui."
         actions={
           <>
             <Button variant="outline" render={<Link href="/admin/iklan/pengiklan" />}>
@@ -76,6 +76,18 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
           </>
         }
       />
+
+      {result.meta.awaiting_review > 0 && status !== "review" && (
+        <div className="mt-7 flex flex-wrap items-center gap-3 rounded-float bg-fc-sponsor-bg px-4 py-3">
+          <p className="flex-1 basis-60 text-fc-body-sm text-fc-sponsor-ink">
+            <span className="tabular-nums">{result.meta.awaiting_review}</span> banner dari pemilik entitas menunggu
+            persetujuan.
+          </p>
+          <Button variant="outline" render={<Link href="/admin/iklan?status=review" />}>
+            Periksa
+          </Button>
+        </div>
+      )}
 
       <div className="mt-7">
         <AdvertisementFilters status={status ?? ""} placement={placement ?? ""} />
@@ -108,7 +120,9 @@ export default async function AdminAdvertisementsPage(props: PageProps<"/admin/i
                   <TableRow key={ad.ulid}>
                     <TableCell>
                       <p className="font-medium text-fc-ink">{ad.title}</p>
-                      <p className="text-fc-body-sm text-fc-muted">{ad.advertiser?.name}</p>
+                      <p className="text-fc-body-sm text-fc-muted">
+                        {ad.owner_entity ? `Dari pemilik ${ad.owner_entity.name}` : ad.advertiser?.name}
+                      </p>
                     </TableCell>
                     <TableCell className="text-fc-body-sm text-fc-muted">{PLACEMENT_LABEL[ad.placement]}</TableCell>
                     <TableCell>

@@ -51,6 +51,12 @@ class AdvertisementResource extends JsonResource
                 'name' => $this->advertiser->name,
                 'is_active' => $this->advertiser->is_active,
             ]),
+            // Terisi = dibuat pemilik entitas ini, bukan oleh admin.
+            'owner_entity' => $this->whenLoaded('ownerEntity', fn () => $this->ownerEntity ? [
+                'ulid' => $this->ownerEntity->ulid,
+                'name' => $this->ownerEntity->name,
+            ] : null),
+            'review_note' => $this->review_note,
             'image' => $media ? [
                 'url' => Storage::disk($media->disk)->url($media->path),
                 'width' => $media->width,
@@ -59,6 +65,8 @@ class AdvertisementResource extends JsonResource
             ] : null,
             'can_manage' => (bool) $user?->hasPlatformPermission('ads.manage'),
             'can_publish' => (bool) $user?->hasPlatformPermission('ads.publish'),
+            'can_reject' => $this->owner_entity_id !== null && $this->status === 'draft'
+                && (bool) $user?->hasPlatformPermission('ads.publish'),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

@@ -55,6 +55,7 @@ class FeatureSeeder extends Seeder
             ['key' => 'promo_features', 'name' => 'Fitur promosi khusus', 'type' => 'boolean', 'unit' => null],
             ['key' => 'category_priority', 'name' => 'Prioritas penempatan kategori', 'type' => 'boolean', 'unit' => null],
             ['key' => 'priority_support', 'name' => 'Dukungan pengelolaan profil prioritas', 'type' => 'boolean', 'unit' => null],
+            ['key' => 'sponsor_banners', 'name' => 'Banner sponsor', 'type' => 'limit', 'unit' => 'banner'],
             // Phase 4 Tahap 1 (docs/phase4-progress.md §0.3). Angka di
             // PlanSeeder adalah USULAN, belum keputusan produk — lihat
             // komentar di sana.

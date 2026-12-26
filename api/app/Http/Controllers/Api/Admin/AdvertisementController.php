@@ -14,6 +14,7 @@ use App\Services\AdvertisementImageService;
 use App\Services\AdvertisementPublishingService;
 use App\Support\DisplayTime;
 use App\Support\QueryParam;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AdvertisementController extends Controller
 {
-    private const WITH = ['advertiser', 'mediaFile', 'targetEntity'];
+    private const WITH = ['advertiser', 'mediaFile', 'targetEntity', 'ownerEntity'];
 
     public function index(Request $request)
     {
@@ -39,7 +40,8 @@ class AdvertisementController extends Controller
         $query = Advertisement::query()->with(self::WITH);
 
         if ($status = QueryParam::string($request, 'status')) {
-            $query->where('status', $status);
+            // `review` bukan status tersimpan: banner pemilik yang menunggu diperiksa.
+            $status === 'review' ? $this->awaitingReview($query) : $query->where('status', $status);
         }
 
         if ($placement = QueryParam::string($request, 'placement')) {
@@ -50,7 +52,13 @@ class AdvertisementController extends Controller
             $query->whereHas('advertiser', fn ($q) => $q->where('ulid', $advertiser));
         }
 
-        return AdvertisementResource::collection($query->orderByDesc('id')->paginate(20));
+        return AdvertisementResource::collection($query->orderByDesc('id')->paginate(20))
+            ->additional(['meta' => ['awaiting_review' => $this->awaitingReview(Advertisement::query())->count()]]);
+    }
+
+    private function awaitingReview(Builder $query): Builder
+    {
+        return $query->whereNotNull('owner_entity_id')->where('status', 'draft')->where('ends_at', '>', now());
     }
 
     public function store(StoreAdvertisementRequest $request)
@@ -182,6 +190,20 @@ class AdvertisementController extends Controller
         $this->authorize('publish', $advertisement);
 
         $publishing->publish($advertisement, $request->user());
+
+        return new AdvertisementResource($advertisement->refresh()->load(self::WITH));
+    }
+
+    public function reject(Request $request, Advertisement $advertisement, AdvertisementPublishingService $publishing)
+    {
+        $this->authorize('publish', $advertisement);
+
+        $note = $request->validate(
+            ['reason' => ['required', 'string', 'max:300']],
+            ['reason.required' => 'Alasan wajib diisi.', 'reason.max' => 'Alasan maksimal 300 karakter.'],
+        )['reason'];
+
+        $publishing->reject($advertisement, $request->user(), $note);
 
         return new AdvertisementResource($advertisement->refresh()->load(self::WITH));
     }

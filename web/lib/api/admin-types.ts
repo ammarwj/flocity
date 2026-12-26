@@ -342,8 +342,8 @@ export type AdminPublicServiceReport = {
 
 export type AdPlacement = "home" | "directory" | "profile";
 
-/** Yang ditulis penerbit: `draft`, `active`, `paused`. "Berjalan/selesai" bukan status — lihat `schedule_phase`. */
-export type AdStatus = "draft" | "active" | "paused";
+/** Yang ditulis penerbit: `draft`, `active`, `paused`, `rejected`. "Berjalan/selesai" bukan status — lihat `schedule_phase`. */
+export type AdStatus = "draft" | "active" | "paused" | "rejected";
 
 /** GET/POST/PUT /api/admin/advertisers — cerminan `AdvertiserResource`. */
 export type AdminAdvertiser = {
@@ -375,11 +375,20 @@ export type AdminAdvertisement = {
   target_url: string | null;
   target_entity?: { ulid: string; slug: string; name: string; status: string } | null;
   advertiser?: { ulid: string; name: string; is_active: boolean };
+  /** Terisi = banner buatan pemilik entitas ini, bukan admin. */
+  owner_entity?: { ulid: string; name: string } | null;
+  review_note: string | null;
   image: { url: string; width: number; height: number; size_bytes: number } | null;
   can_manage: boolean;
   can_publish: boolean;
+  can_reject: boolean;
   created_at: string;
   updated_at: string;
+};
+
+/** `awaiting_review`: banner pemilik entitas yang menunggu diperiksa, di luar filter. */
+export type AdminAdvertisementList = AdminCollection<AdminAdvertisement> & {
+  meta: { awaiting_review: number };
 };
 
 export type AdminAdvertisementInput = {

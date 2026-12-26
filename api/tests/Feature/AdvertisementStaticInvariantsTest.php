@@ -177,6 +177,7 @@ class AdvertisementStaticInvariantsTest extends TestCase
         $expected = [
             'DELETE api/admin/advertisements/{advertisement}',
             'DELETE api/admin/advertisers/{advertiser}',
+            'DELETE api/entities/{ulid}/advertisements/{adUlid}',
             'GET api/ads',
             'GET api/ads/{ulid}/click',
             'GET api/admin/advertisements',
@@ -189,7 +190,11 @@ class AdvertisementStaticInvariantsTest extends TestCase
             'POST api/admin/advertisements/{advertisement}/image',
             'POST api/admin/advertisements/{advertisement}/pause',
             'POST api/admin/advertisements/{advertisement}/publish',
+            'POST api/admin/advertisements/{advertisement}/reject',
             'POST api/admin/advertisers',
+            'GET api/entities/{ulid}/advertisements',
+            'POST api/entities/{ulid}/advertisements',
+            'POST api/entities/{ulid}/advertisements/{adUlid}',
             'PUT api/admin/advertisements/{advertisement}',
             'PUT api/admin/advertisers/{advertiser}',
         ];

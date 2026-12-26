@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Auth\ImpersonationController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CheckoutQuoteController;
 use App\Http\Controllers\Api\DirectoryController;
+use App\Http\Controllers\Api\EntityAdvertisementController;
 use App\Http\Controllers\Api\EntityAnalyticsController;
 use App\Http\Controllers\Api\EntityArticleController;
 use App\Http\Controllers\Api\EntityCatalogController;
@@ -379,6 +380,15 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::delete('/pages/{pageUlid}', [EntityPageController::class, 'destroy'])
         ->middleware('throttle:entity-write');
 
+    // Banner sponsor buatan pemilik (jatah paket `sponsor_banners`), tayang sesudah disetujui admin.
+    Route::get('/advertisements', [EntityAdvertisementController::class, 'index']);
+    Route::post('/advertisements', [EntityAdvertisementController::class, 'store'])
+        ->middleware('throttle:entity-upload');
+    Route::post('/advertisements/{adUlid}', [EntityAdvertisementController::class, 'update'])
+        ->middleware('throttle:entity-upload');
+    Route::delete('/advertisements/{adUlid}', [EntityAdvertisementController::class, 'destroy'])
+        ->middleware('throttle:entity-write');
+
     // Banner promo (fitur paket `promo_features`). POST karena multipart.
     Route::post('/promo', [EntityPromoController::class, 'save'])
         ->middleware('throttle:entity-upload');
@@ -717,6 +727,7 @@ Route::prefix('admin')->middleware(['auth:api', 'platform.staff'])->group(functi
     Route::delete('/advertisements/{advertisement:ulid}', [AdminAdvertisementController::class, 'destroy'])->middleware('throttle:ads-admin-write');
     Route::post('/advertisements/{advertisement:ulid}/image', [AdminAdvertisementController::class, 'image'])->middleware('throttle:ads-admin-upload');
     Route::post('/advertisements/{advertisement:ulid}/publish', [AdminAdvertisementController::class, 'publish'])->middleware('throttle:ads-admin-write');
+    Route::post('/advertisements/{advertisement:ulid}/reject', [AdminAdvertisementController::class, 'reject'])->middleware('throttle:ads-admin-write');
     Route::post('/advertisements/{advertisement:ulid}/pause', [AdminAdvertisementController::class, 'pause'])->middleware('throttle:ads-admin-write');
     Route::get('/advertisements/{advertisement:ulid}/stats', [AdminAdvertisementController::class, 'stats']);
 });

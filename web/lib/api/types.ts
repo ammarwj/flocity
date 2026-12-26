@@ -123,6 +123,30 @@ export type EntityPage = PageLink & {
   updated_at: string;
 };
 
+/** Banner sponsor milik entitas. `state` dan kedua angkanya dijawab server. */
+export type EntityBanner = {
+  id: string;
+  label: string;
+  title: string;
+  placement: "home" | "directory" | "profile";
+  state:
+    | "live"
+    | "scheduled"
+    | "review"
+    | "rejected"
+    | "paused"
+    | "ended"
+    | "unpublished"
+    | "blocked"
+    | "over_plan";
+  review_note: string | null;
+  starts_on: string;
+  ends_on: string;
+  image: PublicImage | null;
+  impressions: number;
+  clicks: number;
+};
+
 export type CustomCta = { label: string; url: string };
 
 export type PublicEntity = {

@@ -8,6 +8,7 @@ import {
   ProfileReadiness,
   type ReadinessItem,
 } from "@/components/dashboard/profile-readiness";
+import { getCurrentUser } from "@/lib/api/auth";
 import { getEntity, getEntityLinks, getEntityLocation } from "@/lib/api/entities";
 import { siteUrl } from "@/lib/site-url";
 import { formatTanggal } from "@/lib/utils";
@@ -63,9 +64,10 @@ async function EntityOverviewContent({
   // Lokasi dan kontak dibaca paralel: keduanya hanya dipakai untuk
   // menjawab "sudah terisi atau belum", jadi tidak ada alasan menunggu
   // berurutan.
-  const [location, links] = await Promise.all([
+  const [location, links, user] = await Promise.all([
     getEntityLocation(entity.id),
     getEntityLinks(entity.id),
+    getCurrentUser(),
   ]);
 
   return (
@@ -85,7 +87,9 @@ async function EntityOverviewContent({
           </span>
         }
         actions={
-          entity.can_publish && <PublishToggle ulid={entity.id} isPublished={entity.is_published} />
+          entity.can_publish && (
+            <PublishToggle ulid={entity.id} isPublished={entity.is_published} email={user.email} />
+          )
         }
       />
 
@@ -141,7 +145,9 @@ function PublicPageStatus({ entity }: { entity: EntityDashboard }) {
       <p className="mt-3 max-w-[540px] text-fc-lead font-semibold text-fc-ink">
         {entity.is_published
           ? "Halaman ini terbuka untuk umum dan muncul di direktori."
-          : "Halaman ini belum bisa dibuka siapa pun selain pengelolanya."}
+          : entity.status === "suspended"
+            ? "Halaman ini ditangguhkan admin Flocity. Hubungi kami untuk menayangkannya lagi."
+            : "Halaman ini belum bisa dibuka siapa pun selain pengelolanya."}
       </p>
 
       {address && (
@@ -158,10 +164,12 @@ function PublicPageStatus({ entity }: { entity: EntityDashboard }) {
           ) : (
             <>
               <p className="break-all text-fc-body text-fc-ink-soft">{address}</p>
-              <p className="mt-1 text-fc-body-sm text-fc-muted">
-                Alamat ini aktif begitu halaman diterbitkan, dan tetap sama walau nama
-                entitas berubah.
-              </p>
+              {entity.status !== "suspended" && (
+                <p className="mt-1 text-fc-body-sm text-fc-muted">
+                  Alamat ini aktif begitu halaman diterbitkan, dan tetap sama walau nama
+                  entitas berubah.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -325,6 +333,7 @@ function readinessItems(
 function statusLabel(status: string): string {
   if (status === "draft") return "Draf";
   if (status === "unpublished") return "Tidak dipublikasikan";
+  if (status === "suspended") return "Ditangguhkan";
   return status;
 }
 

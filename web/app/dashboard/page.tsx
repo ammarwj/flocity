@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listEntities } from "@/lib/api/entities";
 import { getCurrentUser } from "@/lib/api/auth";
+import { ChangeEmailButton } from "@/components/auth/change-email";
 import { ResendVerificationButton } from "@/components/auth/resend-verification-button";
 import { InvitationList } from "@/components/dashboard/invitation-list";
 import { listPendingInvitations } from "@/lib/api/invitations";
@@ -76,10 +77,14 @@ async function EmailNotice() {
         <p className="text-fc-body font-semibold text-fc-ink">Email Anda belum dikonfirmasi</p>
         <p className="mt-0.5 text-fc-body-sm text-fc-ink-soft">
           Buka email dari Flocity yang dikirim ke {user.email}, lalu tekan &quot;Konfirmasi email&quot;.
-          Tidak menemukannya?
+          Email harus dikonfirmasi sebelum Anda memublikasikan profil.
         </p>
       </div>
-      <ResendVerificationButton variant="outline" />
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <ChangeEmailButton />
+        {/* `key`: status "sudah dikirim" milik alamat lama tidak ikut ke alamat baru. */}
+        <ResendVerificationButton key={user.email} variant="outline" />
+      </div>
     </div>
   );
 }
@@ -222,7 +227,11 @@ function EntityTile({ entity }: { entity: EntityDashboard }) {
               aria-hidden
               className={`size-2 rounded-full ${entity.is_published ? "bg-fc-ok-ink" : "bg-fc-step"}`}
             />
-            {entity.is_published ? "Tampil di direktori" : "Draf, belum terlihat warga"}
+            {entity.is_published
+              ? "Tampil di direktori"
+              : entity.status === "suspended"
+                ? "Ditangguhkan admin"
+                : "Draf, belum terlihat warga"}
           </span>
           {entity.verification_status === "verified" && <Badge variant="ok">Terverifikasi</Badge>}
         </div>

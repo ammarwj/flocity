@@ -15,6 +15,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -185,14 +186,25 @@ class AuthController extends Controller
             return response()->json(['message' => 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.'], 403);
         }
 
-        $user = User::findOrFail($id);
+        // Dikunci bersama `AccountController::changeEmail()`: tanpa itu,
+        // tautan alamat lama bisa mengonfirmasi alamat baru yang disimpan
+        // di antara pemeriksaan hash dan penulisan.
+        $matches = DB::transaction(function () use ($id, $hash): bool {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
 
-        if (! hash_equals($hash, sha1($user->getEmailForVerification()))) {
+            if (! hash_equals($hash, sha1($user->getEmailForVerification()))) {
+                return false;
+            }
+
+            if (! $user->hasVerifiedEmail()) {
+                $user->markEmailAsVerified();
+            }
+
+            return true;
+        });
+
+        if (! $matches) {
             return response()->json(['message' => 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.'], 403);
-        }
-
-        if (! $user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
         }
 
         return response()->json(['message' => 'Email berhasil diverifikasi.']);

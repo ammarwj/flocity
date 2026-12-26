@@ -12,6 +12,7 @@ use App\Models\Entity;
 use App\Models\EntityMember;
 use App\Models\EntityRole;
 use App\Services\EntitySlugService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -155,16 +156,21 @@ class EntityController extends Controller
      * (kontrak §6). Publikasi WAJIB masuk audit log beserta aktornya
      * (CLAUDE.md "Audit log"; kontrak §8).
      */
-    public function publish(Request $request, Entity $entity): EntityResource
+    public function publish(Request $request, Entity $entity): EntityResource|JsonResponse
     {
         $this->authorize('publish', $entity);
 
-        $oldStatus = $entity->status;
+        // Yang menayangkan harus bisa dihubungi (keputusan user 2026-12-26).
+        // Hanya di sini: menyunting draf dan profil yang sudah tayang tidak
+        // terpengaruh. Web membaca `code`, bukan pesannya.
+        if (! $request->user()->hasVerifiedEmail()) {
+            return response()->json([
+                'message' => 'Konfirmasi email Anda dulu untuk memublikasikan profil.',
+                'code' => 'email_verification_required',
+            ], 403);
+        }
 
-        $entity->update([
-            'status' => 'published',
-            'published_at' => $entity->published_at ?? now(),
-        ]);
+        $oldStatus = $this->changePublication($entity, 'published');
 
         AuditLog::record(
             actorId: $request->user()->id,
@@ -180,6 +186,33 @@ class EntityController extends Controller
     }
 
     /**
+     * Mengembalikan status sebelumnya. Entitas yang ditangguhkan admin
+     * ditolak di DUA arah: "batalkan publikasi" yang lolos akan mengganti
+     * `suspended` jadi `unpublished`, dan sesudah itu publikasi terbuka lagi.
+     * Baris dikunci supaya penangguhan yang datang bersamaan tidak tertimpa.
+     */
+    private function changePublication(Entity $entity, string $status): string
+    {
+        return DB::transaction(function () use ($entity, $status): string {
+            $locked = Entity::query()->lockForUpdate()->findOrFail($entity->id);
+
+            if ($locked->status === 'suspended') {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Profil ini sedang ditangguhkan admin Flocity.',
+                    'code' => 'entity_suspended',
+                ], 403));
+            }
+
+            $oldStatus = $locked->status;
+            $locked->update($status === 'published'
+                ? ['status' => $status, 'published_at' => $locked->published_at ?? now()]
+                : ['status' => $status]);
+
+            return $oldStatus;
+        });
+    }
+
+    /**
      * POST /api/entities/{ulid}/unpublish (kontrak §6). Sama gerbang
      * wewenang dengan publish — `entity.publish` adalah izin "mengatur
      * status publikasi" (dua arah), bukan dua izin terpisah.
@@ -188,9 +221,7 @@ class EntityController extends Controller
     {
         $this->authorize('publish', $entity);
 
-        $oldStatus = $entity->status;
-
-        $entity->update(['status' => 'unpublished']);
+        $oldStatus = $this->changePublication($entity, 'unpublished');
 
         AuditLog::record(
             actorId: $request->user()->id,

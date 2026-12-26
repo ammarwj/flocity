@@ -251,6 +251,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by('user:'.$request->user()?->getAuthIdentifier());
         });
 
+        // Mengirim email ke alamat pilihan pengguna dan memeriksa kata sandi,
+        // jadi batasnya per jam, bukan per menit.
+        RateLimiter::for('account-email', function (Request $request) {
+            return Limit::perHour(10)->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
         RateLimiter::for('account-profile', function (Request $request) {
             return Limit::perMinute(20)->by('user:'.$request->user()?->getAuthIdentifier());
         });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Account;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Account\ChangeEmailRequest;
 use App\Http\Requests\Account\ChangePasswordRequest;
 use App\Http\Requests\Account\SetInitialPasswordRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
@@ -24,8 +25,7 @@ use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 class AccountController extends Controller
 {
     /**
-     * PUT /account/profile. Hanya nama (email tidak bisa diubah, lihat
-     * UpdateProfileRequest).
+     * PUT /account/profile. Hanya nama (email: `changeEmail`).
      */
     public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
@@ -35,6 +35,48 @@ class AccountController extends Controller
         $user->forceFill(['name' => $request->validated('name')])->save();
 
         return response()->json([
+            'user' => new AuthUserResource($user),
+        ]);
+    }
+
+    /**
+     * PUT /account/email. Hanya selama email belum dikonfirmasi: untuk
+     * membetulkan salah ketik saat mendaftar. Tautan konfirmasi lama mati
+     * sendiri karena hash-nya dihitung dari alamat lama.
+     *
+     * Email dikirim di dalam transaksi supaya kegagalan mengirim tidak
+     * meninggalkan akun dengan alamat baru tanpa tautan.
+     */
+    public function changeEmail(ChangeEmailRequest $request): JsonResponse
+    {
+        $user = DB::transaction(function () use ($request): User {
+            // Dikunci: tautan lama bisa dibuka tepat saat alamat diganti.
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+
+            if ($user->hasVerifiedEmail()) {
+                abort(409, 'Email ini sudah dikonfirmasi dan tidak bisa diganti.');
+            }
+
+            $from = $user->email;
+            $user->forceFill(['email' => $request->validated('email')])->save();
+
+            AuditLog::record(
+                actorId: $user->id,
+                actorType: 'user',
+                action: 'auth.email_changed',
+                subjectType: 'users',
+                subjectId: $user->id,
+                changes: ['from' => $from, 'to' => $user->email],
+                ipHash: ($ip = $request->ip()) ? hash('sha256', $ip) : null,
+            );
+
+            $user->sendEmailVerificationNotification();
+
+            return $user;
+        });
+
+        return response()->json([
+            'message' => 'Email diganti. Tautan konfirmasi sudah dikirim.',
             'user' => new AuthUserResource($user),
         ]);
     }

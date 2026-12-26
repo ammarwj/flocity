@@ -22,13 +22,16 @@ export class ApiError extends Error {
    */
   readonly feature: string | undefined;
   readonly limit: number | undefined;
+  /** Penanda mesin dari API, mis. `email_verification_required`. */
+  readonly code: string | undefined;
 
   constructor(
     status: number,
     message: string,
     errors?: Record<string, string[]>,
     feature?: string,
-    limit?: number
+    limit?: number,
+    code?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -36,6 +39,7 @@ export class ApiError extends Error {
     this.errors = errors;
     this.feature = feature;
     this.limit = limit;
+    this.code = code;
   }
 }
 

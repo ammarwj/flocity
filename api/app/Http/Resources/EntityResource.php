@@ -117,7 +117,8 @@ class EntityResource extends JsonResource
             // Flag turunan — klien tidak menyusun ulang aturan server
             // (CLAUDE.md "UI & design system"; kontrak §4).
             'can_edit' => $user->hasEntityPermission($this->resource, 'entity.profile.manage'),
-            'can_publish' => $user->hasEntityPermission($this->resource, 'entity.publish'),
+            'can_publish' => $this->status !== 'suspended'
+                && $user->hasEntityPermission($this->resource, 'entity.publish'),
             'can_upload_photo' => $user->hasEntityPermission($this->resource, 'entity.gallery.manage')
                 && $galleryUsed < $galleryLimit,
             'can_manage_members' => $user->hasEntityPermission($this->resource, 'entity.members.manage'),

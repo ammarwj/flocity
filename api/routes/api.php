@@ -95,6 +95,7 @@ Route::prefix('auth')->group(function (): void {
  */
 Route::prefix('account')->middleware('auth:api')->group(function (): void {
     Route::put('/profile', [AccountController::class, 'updateProfile'])->middleware('throttle:account-profile');
+    Route::put('/email', [AccountController::class, 'changeEmail'])->middleware(['not.impersonating', 'throttle:account-email']);
     Route::put('/password', [AccountController::class, 'changePassword'])->middleware(['not.impersonating', 'throttle:account-password']);
     Route::post('/initial-password', [AccountController::class, 'setInitialPassword'])->middleware(['not.impersonating', 'throttle:account-password']);
 });

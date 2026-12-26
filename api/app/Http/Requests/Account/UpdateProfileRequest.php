@@ -5,9 +5,9 @@ namespace App\Http\Requests\Account;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Hanya `name`. Email sengaja tidak bisa diubah (keputusan user
- * 2026-12-20): mengganti email butuh verifikasi alamat baru dan
- * pemberitahuan ke alamat lama, dan itu belum dibangun. Field `email`
+ * Hanya `name`. Email yang SUDAH dikonfirmasi sengaja tidak bisa diubah
+ * (keputusan user 2026-12-20): itu butuh pemberitahuan ke alamat lama, dan
+ * belum dibangun. Yang belum dikonfirmasi lewat ChangeEmailRequest. Field `email`
  * yang menumpang di payload diabaikan, bukan ditolak, karena controller
  * hanya membaca `validated()`.
  */

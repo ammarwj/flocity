@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ConfirmEmailDialog } from "@/components/auth/confirm-email-dialog";
 import { Button } from "@/components/ui/button";
 import {
   publishEntityAction,
@@ -21,9 +22,18 @@ import {
  * Nama aksi konsisten: "Publikasikan" → toast "Dipublikasikan",
  * "Batalkan publikasi" → toast "Publikasi dibatalkan".
  */
-export function PublishToggle({ ulid, isPublished }: { ulid: string; isPublished: boolean }) {
+export function PublishToggle({
+  ulid,
+  isPublished,
+  email,
+}: {
+  ulid: string;
+  isPublished: boolean;
+  email: string;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   async function handleClick() {
     setPending(true);
@@ -32,7 +42,11 @@ export function PublishToggle({ ulid, isPublished }: { ulid: string; isPublished
         await unpublishEntityAction(ulid);
         toast.success("Publikasi dibatalkan");
       } else {
-        await publishEntityAction(ulid);
+        const result = await publishEntityAction(ulid);
+        if (!result.ok) {
+          setNeedsEmail(true);
+          return;
+        }
         toast.success("Dipublikasikan");
       }
       router.refresh();
@@ -46,13 +60,16 @@ export function PublishToggle({ ulid, isPublished }: { ulid: string; isPublished
   }
 
   return (
-    <Button
-      variant={isPublished ? "outline" : "accent"}
-      size="lg"
-      disabled={pending}
-      onClick={handleClick}
-    >
-      {pending ? "Memproses..." : isPublished ? "Batalkan Publikasi" : "Publikasikan"}
-    </Button>
+    <>
+      <Button
+        variant={isPublished ? "outline" : "accent"}
+        size="lg"
+        disabled={pending}
+        onClick={handleClick}
+      >
+        {pending ? "Memproses..." : isPublished ? "Batalkan Publikasi" : "Publikasikan"}
+      </Button>
+      <ConfirmEmailDialog email={email} open={needsEmail} onOpenChange={setNeedsEmail} />
+    </>
   );
 }

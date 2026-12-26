@@ -339,6 +339,13 @@ export const CSRF_CASES: Case[] = [
     url: "https://flocity.id/api/account/initial-password",
   },
 
+  {
+    name: "account/email PUT (ganti email yang belum dikonfirmasi)",
+    modulePath: "@/app/api/account/email/route",
+    method: "PUT",
+    url: "https://flocity.id/api/account/email",
+  },
+
   // --- Checkout (Phase 2) -----------------------------------------------
   {
     name: "entities/[ulid]/checkout POST",

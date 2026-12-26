@@ -207,8 +207,8 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | POST | `/api/entities` | **A** pembuatnya jadi `owner` |
 | GET | `/api/entities/{ulid}` | **A** |
 | PUT | `/api/entities/{ulid}` | **A** |
-| POST | `/api/entities/{ulid}/publish` | **A** butuh `entity.publish` |
-| POST | `/api/entities/{ulid}/unpublish` | **A** |
+| POST | `/api/entities/{ulid}/publish` | **A** butuh `entity.publish`. Email pemanggil belum dikonfirmasi: 403 + `code: email_verification_required`. Ditangguhkan admin: 403 + `code: entity_suspended` |
+| POST | `/api/entities/{ulid}/unpublish` | **A** ditangguhkan admin: 403 + `code: entity_suspended` |
 | GET | `/api/entities/{ulid}/qr` | **A** `?format=svg` (default). **Body biner, bukan JSON** — satu-satunya di Phase 1. PNG belum bisa: `imagick` tidak ada di Dockerfile |
 | POST | `/api/entities/{ulid}/media` | **A** upload → WebP, maks 10MB, ditegakkan server. Diperkecil ke batas `config/media.php` (logo 512, cover 1920, galeri 1600 px), rasio tetap; `width`/`height` di response adalah ukuran tersimpan |
 | DELETE | `/api/entities/{ulid}/media/{mediaUlid}` | **A** |
@@ -222,6 +222,7 @@ Tanda: **P** publik tanpa token, **A** butuh token.
 | GET | `/api/invitation-links/{token}` | **P** tautan dari email: entitas, pengundang, email, `needs_password`. Salah/kedaluwarsa/terpakai: 404 sama |
 | POST | `/api/invitation-links/{token}/complete` | **P** akun hasil undangan buat kata sandi + terima + token login. Akun lama: 409 |
 | POST | `/api/invitation-links/{token}/accept` | **A** akun lama menerima lewat tautan; tautan email lain 404 |
+| PUT | `/api/account/email` | **A** `email` + `current_password`, hanya selama email belum dikonfirmasi (sudah: 409). Mengirim tautan konfirmasi ke alamat baru |
 | POST | `/api/account/initial-password` | **A** hanya akun `must_change_password`; akun biasa 409 |
 | POST | `/api/entities/{ulid}/checkout` | **A** butuh `entity.subscription.manage` — Phase 2 Tahap 4. Entitas orang lain → **403**, bukan 404. Staf platform ber-`entities.manage` **juga 403**: `SubscriptionPolicy` sengaja tanpa `before()`, membelanjakan uang entitas bukan wewenang moderasi |
 

@@ -82,21 +82,24 @@ export async function apiFetchAuthed<T>(
     let errors: Record<string, string[]> | undefined;
     let feature: string | undefined;
     let limit: number | undefined;
+    let code: string | undefined;
     try {
       const parsed = (await res.json()) as {
         message?: string;
         errors?: Record<string, string[]>;
         feature?: string;
         limit?: number;
+        code?: string;
       };
       if (parsed?.message) message = parsed.message;
       errors = parsed?.errors;
       feature = parsed?.feature;
       limit = parsed?.limit;
+      code = parsed?.code;
     } catch {
       // Badan bukan JSON — pakai message generik di atas.
     }
-    throw new ApiError(res.status, message, errors, feature, limit);
+    throw new ApiError(res.status, message, errors, feature, limit, code);
   }
 
   if (res.status === 204) return undefined as T;

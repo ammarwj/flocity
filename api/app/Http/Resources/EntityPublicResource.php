@@ -127,6 +127,9 @@ class EntityPublicResource extends JsonResource
                         ? Storage::disk($item->mediaFile->disk)->url($item->mediaFile->path)
                         : null,
                 ])),
+            // Bentuk katalog dan artikel pilihan pengelola: `list` atau `grid`.
+            'catalog_layout' => $this->catalog_layout,
+            'article_layout' => $this->article_layout,
             /*
              * Formulir kustom (Phase 4 Tahap 5). Field BARU. HANYA
              * identitas formulir (slug, nama, deskripsi) — susunan field

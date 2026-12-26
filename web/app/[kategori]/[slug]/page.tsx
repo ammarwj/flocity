@@ -256,12 +256,18 @@ export default async function EntityProfilePage(
 
           <div className="flex min-w-0 flex-col gap-14 max-[900px]:gap-10 min-[900px]:col-start-1 min-[900px]:row-start-1">
             <GalleryMosaic items={gallery} entityName={entity.name} />
-            <CatalogList items={entity.catalog} />
+            <CatalogList
+              items={entity.catalog}
+              layout={entity.catalog_layout}
+              tint={entity.category.tint}
+            />
             <ArticleList
               items={articles}
               total={articlesPreview.meta.total}
               categorySlug={entity.category.slug}
               entitySlug={entity.slug}
+              layout={entity.article_layout}
+              tint={entity.category.tint}
             />
             {!hasMainContent && (
               <p className="max-w-[60ch] text-fc-body text-fc-muted">

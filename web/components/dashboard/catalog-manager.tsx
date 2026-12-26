@@ -33,13 +33,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field-error";
-import { CatalogRowBody } from "@/components/entity/catalog-list";
+import { LayoutPicker } from "@/components/dashboard/layout-picker";
+import { CatalogRowBody, CatalogTileBody, catalogLayoutFor } from "@/components/entity/catalog-list";
 import { cn } from "@/lib/cn";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
 import type {
   CatalogCtaType,
   CatalogItem,
   CatalogItemType,
+  ProfileLayout,
   PublicCatalogItem,
 } from "@/lib/api/types";
 
@@ -142,10 +144,10 @@ type ApiErrorPayload = {
  * `app/api/entities/[ulid]/catalog/**` lewat `fetch` biasa, bukan Server
  * Action — lihat docblock `app/api/entities/[ulid]/catalog/route.ts`.
  *
- * Bentuknya papan menu, sama dengan profil publik: baris daftar dan
- * pratinjau di editor dirender `CatalogRowBody` yang juga dipakai
- * `CatalogList`. Pemilik mengatur apa yang dilihat pengunjung, dalam
- * bentuk yang dilihat pengunjung.
+ * Daftar di sini selalu berbentuk baris, karena di sinilah urutan diatur.
+ * Bentuk di profil publik (`list` atau `grid`) dipilih lewat `LayoutPicker`,
+ * dan pratinjau di editor mengikutinya dengan komponen yang sama dengan
+ * `CatalogList`.
  *
  * Gate proaktif TERBATAS dengan sengaja: kontrak `EntityDashboard` belum
  * punya flag katalog, jadi tombol tulis tampil optimis dan menyembunyikan
@@ -158,7 +160,21 @@ type ApiErrorPayload = {
  * gambar butuh id item). Kalau simpan berhasil tetapi unggah gagal, item
  * tetap ada tanpa gambar dan pesannya mengatakan persis itu.
  */
-export function CatalogManager({ ulid, initialItems }: { ulid: string; initialItems: CatalogItem[] }) {
+export function CatalogManager({
+  ulid,
+  initialItems,
+  initialLayout,
+  canManage,
+  tint,
+}: {
+  ulid: string;
+  initialItems: CatalogItem[];
+  /** `undefined` = API belum mengenal pilihan ini; pemilihnya tidak tampil. */
+  initialLayout?: ProfileLayout;
+  canManage: boolean;
+  tint?: string | null;
+}) {
+  const [layout, setLayout] = useState<ProfileLayout>(initialLayout ?? "list");
   const [items, setItems] = useState<CatalogItem[]>(
     [...initialItems].sort((a, b) => a.sort_order - b.sort_order)
   );
@@ -376,6 +392,11 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
     setItems(reordered.map((item, i) => ({ ...item, sort_order: i })));
   }
 
+  const preview = previewItem();
+  const previewLayout = catalogLayoutFor(
+    [...items.filter((item) => item.id !== editing?.id), preview],
+    layout
+  );
   const currentImage = stagedPreview ?? editing?.image?.url ?? null;
 
   return (
@@ -385,7 +406,7 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Produk & layanan</h2>
           <p className="mt-1 text-fc-body-sm text-fc-muted">
             {items.length === 0
-              ? "Tampil di profil publik Anda seperti papan menu: nama dan harga."
+              ? "Tampil di profil publik Anda lengkap dengan harganya."
               : `${items.length} item, tampil di profil publik dengan urutan ini. Flocity hanya menampilkan harga; pembayaran dan stok tetap di tangan Anda.`}
           </p>
         </div>
@@ -410,6 +431,23 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
           <Button variant="outline" size="sm" className="min-h-11" render={<Link href="/paket" />}>
             Lihat paket
           </Button>
+        </div>
+      )}
+
+      {initialLayout && canManage && !forbidden && items.length > 0 && (
+        <div className="mt-6">
+          <LayoutPicker
+            ulid={ulid}
+            section="catalog"
+            gridLabel="Foto"
+            value={layout}
+            onChange={setLayout}
+            hint={
+              layout === "grid" && catalogLayoutFor(items, layout) === "list"
+                ? "Belum ada item berfoto, jadi profil masih menampilkan daftar. Tambahkan foto ke salah satu item."
+                : undefined
+            }
+          />
         </div>
       )}
 
@@ -679,11 +717,17 @@ export function CatalogManager({ ulid, initialItems }: { ulid: string; initialIt
               >
                 <div className="min-[901px]:sticky min-[901px]:top-6">
                   <p className="text-fc-body-sm font-semibold text-fc-ink-soft">Tampil di profil seperti ini</p>
-                  <ul inert className="mt-3 rounded-float bg-fc-surface px-4 shadow-fc-card">
-                    <li className="flex gap-4 py-4">
-                      <CatalogRowBody item={previewItem()} />
-                    </li>
-                  </ul>
+                  {previewLayout === "grid" ? (
+                    <div inert className="mt-3 max-w-60">
+                      <CatalogTileBody item={preview} tint={tint} />
+                    </div>
+                  ) : (
+                    <ul inert className="mt-3 rounded-float bg-fc-surface px-4 shadow-fc-card">
+                      <li className="flex gap-4 py-4">
+                        <CatalogRowBody item={preview} />
+                      </li>
+                    </ul>
+                  )}
                   {form.cta !== "none" && form.ctaTarget.trim() !== "" && (
                     <p className="mt-3 text-fc-body-sm [overflow-wrap:anywhere] text-fc-muted">
                       Tombol membuka {urlFromTarget(form.cta, form.ctaTarget)}

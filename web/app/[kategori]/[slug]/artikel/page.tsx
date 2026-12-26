@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
+import { ArticleItems } from "@/components/entity/article-list";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { Pagination } from "@/components/ui/pagination";
@@ -9,7 +9,6 @@ import { getPublicEntity } from "@/lib/api/directory";
 import { getPublicArticles } from "@/lib/api/public-articles";
 import { getClientIp } from "@/lib/client-ip";
 import { isNotFound } from "@/lib/api/client";
-import { formatTanggal } from "@/lib/utils";
 
 /**
  * Daftar artikel entitas — `flocity.id/<kategori>/<slug>/artikel`
@@ -112,44 +111,13 @@ export default async function EntityArticleIndexPage(
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-4.5">
-                {result.data.map((article) => (
-                  <article
-                    key={article.id}
-                    className="overflow-hidden rounded-card bg-fc-surface shadow-fc-card"
-                  >
-                    <Link
-                      href={`/${entity.category.slug}/${entity.slug}/artikel/${article.slug}`}
-                      className="block"
-                    >
-                      <div className="relative h-[130px] w-full bg-fc-tint-default">
-                        {article.cover ? (
-                          <Image
-                            src={article.cover.url}
-                            alt={article.title}
-                            fill
-                            sizes="(min-width: 900px) 25vw, 50vw"
-                            className="object-cover"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="flex flex-col gap-2 p-5">
-                        <p className="text-fc-body-sm text-fc-muted">
-                          {formatTanggal(article.published_at)}
-                        </p>
-                        <h2 className="text-fc-h3-card font-semibold text-fc-ink">
-                          {article.title}
-                        </h2>
-                        {article.excerpt && (
-                          <p className="line-clamp-2 text-fc-body-sm text-fc-muted">
-                            {article.excerpt}
-                          </p>
-                        )}
-                      </div>
-                    </Link>
-                  </article>
-                ))}
-              </div>
+              <ArticleItems
+                items={result.data}
+                basePath={`/${entity.category.slug}/${entity.slug}/artikel`}
+                layout={entity.article_layout}
+                tint={entity.category.tint}
+                heading="h2"
+              />
 
               <div className="mt-6">
                 <Pagination

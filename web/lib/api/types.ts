@@ -98,6 +98,9 @@ export type EntityLocationPublic = {
   village: string | null;
 };
 
+/** Bentuk katalog dan daftar artikel di profil publik, dipilih pengelola. */
+export type ProfileLayout = "list" | "grid";
+
 /** GET /api/entities/{slug}/public — 404 kalau belum terpublikasi. */
 export type PublicEntity = {
   id: string;
@@ -118,6 +121,9 @@ export type PublicEntity = {
    * kalau array ini kosong (bukan heading tanpa isi).
    */
   catalog: PublicCatalogItem[];
+  /** Opsional: API lama belum mengirimnya, dan itu berarti `list`. */
+  catalog_layout?: ProfileLayout;
+  article_layout?: ProfileLayout;
   /**
    * Phase 4 Tahap 5 — IDENTITAS formulir saja (id, slug, nama, deskripsi),
    * sudah dipotong batas paket server-side. Susunan field dibaca lewat
@@ -220,6 +226,9 @@ export type EntityDashboard = {
    */
   can_manage_catalog: boolean;
   can_manage_articles: boolean;
+  /** Opsional: API lama belum mengirimnya; pemilihnya lalu tidak tampil. */
+  catalog_layout?: ProfileLayout;
+  article_layout?: ProfileLayout;
   gallery_limit: number;
   gallery_used: number;
   /**

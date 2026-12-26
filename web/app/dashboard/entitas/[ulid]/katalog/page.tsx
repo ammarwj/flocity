@@ -28,10 +28,16 @@ async function EntityCatalogContent({
     <div className="fc-page">
       <PageHeader
         title="Katalog"
-        description="Produk dan layanan yang tampil di profil publik, seperti papan menu."
+        description="Produk dan layanan yang tampil di profil publik."
       />
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
-        <CatalogManager ulid={entity.id} initialItems={items} />
+        <CatalogManager
+          ulid={entity.id}
+          initialItems={items}
+          initialLayout={entity.catalog_layout}
+          canManage={entity.can_manage_catalog}
+          tint={entity.category?.tint}
+        />
       </div>
     </div>
   );

@@ -21,7 +21,8 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { formatTanggal } from "@/lib/utils";
 import { FC_ACTION_TRANSITION } from "@/lib/motion";
-import type { Article } from "@/lib/api/types";
+import { LayoutPicker } from "@/components/dashboard/layout-picker";
+import type { Article, ProfileLayout } from "@/lib/api/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -78,14 +79,20 @@ type ApiErrorPayload = {
 export function ArticleManager({
   ulid,
   initialArticles,
+  initialLayout,
+  canManage,
   categorySlug,
   entitySlug,
 }: {
   ulid: string;
   initialArticles: Article[];
+  /** `undefined` = API belum mengenal pilihan ini; pemilihnya tidak tampil. */
+  initialLayout?: ProfileLayout;
+  canManage: boolean;
   categorySlug: string | null;
   entitySlug: string;
 }) {
+  const [layout, setLayout] = useState<ProfileLayout>(initialLayout ?? "list");
   const [articles, setArticles] = useState<Article[]>(
     [...initialArticles].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -288,6 +295,16 @@ export function ArticleManager({
             Lihat paket
           </Button>
         </div>
+      )}
+
+      {initialLayout && canManage && !forbidden && articles.length > 0 && (
+        <LayoutPicker
+          ulid={ulid}
+          section="articles"
+          gridLabel="Kartu"
+          value={layout}
+          onChange={setLayout}
+        />
       )}
 
       {articles.length === 0 ? (

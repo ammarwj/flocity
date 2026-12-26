@@ -124,6 +124,20 @@ export const CSRF_CASES: Case[] = [
     params: { ulid: "e1" },
   },
   {
+    name: "entities/[ulid]/catalog/layout PUT",
+    modulePath: "@/app/api/entities/[ulid]/catalog/layout/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/catalog/layout",
+    params: { ulid: "e1" },
+  },
+  {
+    name: "entities/[ulid]/articles/layout PUT",
+    modulePath: "@/app/api/entities/[ulid]/articles/layout/route",
+    method: "PUT",
+    url: "https://flocity.id/api/entities/e1/articles/layout",
+    params: { ulid: "e1" },
+  },
+  {
     name: "entities/[ulid]/catalog/reorder PUT",
     modulePath: "@/app/api/entities/[ulid]/catalog/reorder/route",
     method: "PUT",

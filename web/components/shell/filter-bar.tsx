@@ -26,6 +26,14 @@ export function FilterBar({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2.5">{children}</div>;
 }
 
+/** Satu segmen. Dipakai juga `LayoutPicker`, yang menyimpan alih-alih menyaring. */
+export function segmentClass(active: boolean): string {
+  return cn(
+    "inline-flex min-h-11 items-center justify-center rounded-pill px-5 text-fc-body-sm font-medium whitespace-nowrap transition-colors",
+    active ? "bg-fc-bg-hero text-fc-primary" : "text-fc-ink-soft hover:text-fc-primary"
+  );
+}
+
 /**
  * Kontrol bersegmen untuk dimensi utama dengan 2 sampai 4 pilihan. Segmen
  * aktif memakai tint, bukan `primary` solid: "Semua" bukan aksi dan tidak
@@ -58,10 +66,7 @@ export function FilterSegments({
             href={option.href}
             scroll={false}
             aria-current={active ? "true" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center justify-center rounded-pill px-5 text-fc-body-sm font-medium whitespace-nowrap transition-colors",
-              active ? "bg-fc-bg-hero text-fc-primary" : "text-fc-ink-soft hover:text-fc-primary"
-            )}
+            className={segmentClass(active)}
           >
             {option.label}
           </Link>

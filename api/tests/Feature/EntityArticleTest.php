@@ -751,4 +751,46 @@ class EntityArticleTest extends TestCase
 
         $this->getJson("/api/entities/{$entity->slug}/public/articles")->assertStatus(404);
     }
+
+    // --- Bentuk daftar artikel di profil publik ------------------------------
+
+    public function test_layout_changes_articles_of_that_entity_only_and_not_its_catalog(): void
+    {
+        [$owner, $entity] = $this->ownerWithEntity();
+        [, $other] = $this->ownerWithEntity();
+        $url = "/api/entities/{$entity->ulid}/articles/layout";
+
+        $this->getJson("/api/entities/{$entity->slug}/public")->assertOk()->assertJsonPath('data.article_layout', 'list');
+
+        $this->actingAs($owner, 'api')->putJson($url, ['layout' => 'grid'])
+            ->assertOk()
+            ->assertJsonPath('data.article_layout', 'grid');
+
+        $this->getJson("/api/entities/{$entity->slug}/public")
+            ->assertJsonPath('data.article_layout', 'grid')
+            ->assertJsonPath('data.catalog_layout', 'list');
+        $this->getJson("/api/entities/{$other->slug}/public")->assertJsonPath('data.article_layout', 'list');
+
+        $this->actingAs($owner, 'api')->putJson($url, ['layout' => 'carousel'])->assertStatus(422)->assertJsonValidationErrors('layout');
+        $this->assertSame('grid', $entity->fresh()->article_layout);
+    }
+
+    /** Izin menerbitkan saja tidak cukup; pemilik entitas lain ditolak. */
+    public function test_layout_requires_manage_permission_on_that_entity(): void
+    {
+        [, $entity] = $this->ownerWithEntity();
+        [$otherOwner] = $this->ownerWithEntity();
+        $publisher = $this->addOperator($entity, ['entity.articles.publish']);
+        $writer = $this->addOperator($entity, ['entity.articles.manage']);
+
+        $put = fn (User $user) => $this->actingAs($user, 'api')
+            ->putJson("/api/entities/{$entity->ulid}/articles/layout", ['layout' => 'grid']);
+
+        $put($publisher)->assertStatus(403);
+        $put($otherOwner)->assertStatus(403);
+        $this->assertSame('list', $entity->fresh()->article_layout);
+
+        $put($writer)->assertOk();
+        $this->assertSame('grid', $entity->fresh()->article_layout);
+    }
 }

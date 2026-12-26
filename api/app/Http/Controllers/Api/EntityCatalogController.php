@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Catalog\ReorderRequest;
 use App\Http\Requests\Catalog\StoreRequest;
 use App\Http\Requests\Catalog\UpdateRequest;
+use App\Http\Requests\Entity\UpdateLayoutRequest;
 use App\Http\Requests\Media\StoreEntityMediaRequest;
 use App\Http\Resources\CatalogItemResource;
 use App\Models\Entity;
@@ -191,6 +192,23 @@ class EntityCatalogController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    /**
+     * `PUT /api/entities/{ulid}/catalog/layout`: bentuk katalog di profil
+     * publik. Satu-satunya penulis `entities.catalog_layout`. Tanpa gate
+     * paket: ini hanya mengubah cara tampil item yang sudah boleh tampil.
+     */
+    public function updateLayout(UpdateLayoutRequest $request, string $ulid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('updateLayout', [EntityCatalogItem::class, $entity]);
+
+        $entity->catalog_layout = $request->validated('layout');
+        $entity->save();
+
+        return response()->json(['data' => ['catalog_layout' => $entity->catalog_layout]]);
     }
 
     /**

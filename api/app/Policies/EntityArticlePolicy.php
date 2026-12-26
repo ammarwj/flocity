@@ -46,6 +46,11 @@ class EntityArticlePolicy
         return $user->hasEntityPermission($entity, 'entity.articles.manage');
     }
 
+    public function updateLayout(User $user, Entity $entity): bool
+    {
+        return $user->hasEntityPermission($entity, 'entity.articles.manage');
+    }
+
     public function update(User $user, EntityArticle $article): bool
     {
         return $user->hasEntityPermission($article->entity, 'entity.articles.manage');

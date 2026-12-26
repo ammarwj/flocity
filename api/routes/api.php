@@ -331,7 +331,7 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
 
     /*
      * Phase 4 Tahap 2 — katalog produk & layanan (docs/phase4-progress.md).
-     * `reorder` WAJIB didaftarkan SEBELUM `{itemUlid}` — keduanya PUT
+     * `reorder` (dan `layout`) WAJIB didaftarkan SEBELUM `{itemUlid}` — keduanya PUT
      * di segmen yang sama, dan Laravel mencocokkan route sesuai urutan
      * pendaftaran; terbalik akan membuat `reorder` dicocokkan sebagai
      * `{itemUlid} = "reorder"` dan tidak pernah sampai ke method yang
@@ -341,6 +341,8 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::post('/catalog', [EntityCatalogController::class, 'store'])
         ->middleware('throttle:entity-write');
     Route::put('/catalog/reorder', [EntityCatalogController::class, 'reorder'])
+        ->middleware('throttle:entity-write');
+    Route::put('/catalog/layout', [EntityCatalogController::class, 'updateLayout'])
         ->middleware('throttle:entity-write');
     Route::put('/catalog/{itemUlid}', [EntityCatalogController::class, 'update'])
         ->middleware('throttle:entity-write');
@@ -358,6 +360,9 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
      */
     Route::get('/articles', [EntityArticleController::class, 'index']);
     Route::post('/articles', [EntityArticleController::class, 'store'])
+        ->middleware('throttle:entity-write');
+    // Sebelum `{articleUlid}`, alasan yang sama dengan `catalog/layout`.
+    Route::put('/articles/layout', [EntityArticleController::class, 'updateLayout'])
         ->middleware('throttle:entity-write');
     Route::put('/articles/{articleUlid}', [EntityArticleController::class, 'update'])
         ->middleware('throttle:entity-write');

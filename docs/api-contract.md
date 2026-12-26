@@ -386,14 +386,16 @@ Diverifikasi dari `api/routes/api.php`, bukan dari rencana. **P** publik tanpa t
 | A | `GET/POST /api/entities/{ulid}/catalog` | `entity.catalog.manage` + `catalog`/`catalog_max_items` |
 | A | `PUT/DELETE /api/entities/{ulid}/catalog/{itemUlid}` | sama |
 | A | `PUT /api/entities/{ulid}/catalog/reorder` | sama. **Didaftarkan SEBELUM `{itemUlid}`** — kalau tidak, `reorder` dicocokkan sebagai ulid item |
+| A | `PUT /api/entities/{ulid}/catalog/layout` | `entity.catalog.manage`. Badan `{layout: "list"\|"grid"}`; juga sebelum `{itemUlid}` |
 | A | `POST /api/entities/{ulid}/catalog/{itemUlid}/image` | sama + `throttle:entity-upload` |
-| P | katalog ikut di `GET /api/entities/{slug}/public` | dipotong `PlanVisibleSlice` |
+| P | katalog + `catalog_layout` ikut di `GET /api/entities/{slug}/public` | dipotong `PlanVisibleSlice` |
 
 ### Artikel (Tahap 3)
 
 | | Path | Catatan |
 |---|---|---|
 | A | `GET/POST /api/entities/{ulid}/articles`, `PUT/DELETE …/{articleUlid}` | `entity.articles.manage` |
+| A | `PUT /api/entities/{ulid}/articles/layout` | `entity.articles.manage`. Badan `{layout: "list"\|"grid"}`; **sebelum** `{articleUlid}`. `article_layout` ikut di `GET /api/entities/{slug}/public` |
 | A | `POST …/articles/{articleUlid}/publish` dan `/unpublish` | `entity.articles.publish` — **sumbu terpisah**. Didaftarkan **sebelum** `{articleUlid}` generik |
 | A | `POST …/articles/{articleUlid}/image` | `throttle:entity-upload` |
 | P | `GET /api/entities/{slug}/public/articles` | hanya `published`, berhalaman, `throttle:public-articles` |

@@ -62,4 +62,9 @@ class EntityCatalogItemPolicy
     {
         return $user->hasEntityPermission($entity, 'entity.catalog.manage');
     }
+
+    public function updateLayout(User $user, Entity $entity): bool
+    {
+        return $user->hasEntityPermission($entity, 'entity.catalog.manage');
+    }
 }

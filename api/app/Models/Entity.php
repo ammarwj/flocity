@@ -30,6 +30,19 @@ class Entity extends Model
         'status', 'published_at', 'created_by',
     ];
 
+    /** Bentuk katalog dan artikel di profil publik; cerminan CHECK di database. */
+    public const PROFILE_LAYOUTS = ['list', 'grid'];
+
+    /**
+     * Sengaja di luar `$fillable`: penulisnya satu per kolom,
+     * `updateLayout()` di `EntityCatalogController` dan
+     * `EntityArticleController`, bukan formulir profil.
+     */
+    protected $attributes = [
+        'catalog_layout' => 'list',
+        'article_layout' => 'list',
+    ];
+
     protected function casts(): array
     {
         return [

@@ -6,6 +6,7 @@ use App\Exceptions\FeatureLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Article\StoreRequest;
 use App\Http\Requests\Article\UpdateRequest;
+use App\Http\Requests\Entity\UpdateLayoutRequest;
 use App\Http\Requests\Media\StoreEntityMediaRequest;
 use App\Http\Resources\EntityArticleResource;
 use App\Models\Entity;
@@ -72,6 +73,23 @@ class EntityArticleController extends Controller
         $article->setRelation('entity', $entity);
 
         return $article;
+    }
+
+    /**
+     * `PUT /api/entities/{ulid}/articles/layout`: bentuk daftar artikel di
+     * profil publik. Satu-satunya penulis `entities.article_layout`. Tanpa
+     * gate paket: ini hanya mengubah cara tampil artikel yang sudah terbit.
+     */
+    public function updateLayout(UpdateLayoutRequest $request, string $ulid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('updateLayout', [EntityArticle::class, $entity]);
+
+        $entity->article_layout = $request->validated('layout');
+        $entity->save();
+
+        return response()->json(['data' => ['article_layout' => $entity->article_layout]]);
     }
 
     public function index(string $ulid): JsonResponse

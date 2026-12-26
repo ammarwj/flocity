@@ -34,6 +34,8 @@ async function EntityArticleContent({
         <ArticleManager
           ulid={entity.id}
           initialArticles={articles}
+          initialLayout={entity.article_layout}
+          canManage={entity.can_manage_articles}
           categorySlug={entity.category?.slug ?? null}
           entitySlug={entity.slug}
         />

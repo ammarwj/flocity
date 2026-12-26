@@ -162,6 +162,8 @@ Mengikuti mekanisme session/token Laravel. Dicatat di sini karena PRD §9.1 meny
 | `short_description` | TEXT NULL | paket Free |
 | `status` | TEXT CHECK (`draft`,`published`,`unpublished`,`suspended`) | |
 | `published_at` | TIMESTAMPTZ NULL | |
+| `catalog_layout` | VARCHAR(10) CHECK (`list`,`grid`) DEFAULT `list` | bentuk katalog di profil publik, dipilih pengelola |
+| `article_layout` | VARCHAR(10) CHECK (`list`,`grid`) DEFAULT `list` | bentuk daftar artikel di profil publik, dipilih pengelola |
 | `created_by` | BIGINT NOT NULL → `users` | |
 | `deleted_at` | TIMESTAMPTZ NULL | |
 

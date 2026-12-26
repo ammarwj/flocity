@@ -158,6 +158,8 @@ class EntityResource extends JsonResource
 
             'gallery_limit' => $isMember ? $galleryLimit : 0,
             'gallery_used' => $isMember ? $galleryUsed : 0,
+            'catalog_layout' => $this->catalog_layout,
+            'article_layout' => $this->article_layout,
             'catalog_limit' => $isMember ? $catalogLimit : 0,
             'catalog_used' => $isMember ? $catalogUsed : 0,
             'articles_limit' => $isMember ? $articlesLimit : 0,

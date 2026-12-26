@@ -260,6 +260,62 @@ class EntityCatalogTest extends TestCase
         $this->assertContains($toForeign->status(), [403, 404]);
     }
 
+    // --- Bentuk katalog di profil publik ------------------------------------
+
+    public function test_layout_changes_public_profile_of_that_entity_only(): void
+    {
+        [$owner, $entity] = $this->ownerWithEntity();
+        [, $other] = $this->ownerWithEntity();
+        $url = "/api/entities/{$entity->ulid}/catalog/layout";
+
+        $this->getJson("/api/entities/{$entity->slug}/public")->assertOk()->assertJsonPath('data.catalog_layout', 'list');
+
+        $this->actingAs($owner, 'api')->putJson($url, ['layout' => 'grid'])
+            ->assertOk()
+            ->assertJsonPath('data.catalog_layout', 'grid');
+
+        $this->getJson("/api/entities/{$entity->slug}/public")->assertJsonPath('data.catalog_layout', 'grid');
+        $this->getJson("/api/entities/{$other->slug}/public")->assertJsonPath('data.catalog_layout', 'list');
+
+        $this->actingAs($owner, 'api')->putJson($url, ['layout' => 'carousel'])->assertStatus(422)->assertJsonValidationErrors('layout');
+        $this->assertSame('grid', $entity->fresh()->catalog_layout);
+    }
+
+    /** Dua operator ber-role sama: hanya yang diberi izin yang bisa; pemilik entitas lain ditolak. */
+    public function test_layout_requires_catalog_permission_on_that_entity(): void
+    {
+        [, $entity] = $this->ownerWithEntity();
+        [$otherOwner] = $this->ownerWithEntity();
+        $role = EntityRole::firstOrCreate(['slug' => 'operator'], ['name' => 'Operator']);
+
+        [$plain, $granted] = array_map(function () use ($entity, $role): EntityMember {
+            return EntityMember::create([
+                'entity_id' => $entity->id,
+                'user_id' => User::factory()->create()->id,
+                'entity_role_id' => $role->id,
+                'accepted_at' => now(),
+            ]);
+        }, [0, 1]);
+
+        DB::table('entity_member_permissions')->insert([
+            'entity_member_id' => $granted->id,
+            'permission_id' => $this->permission('entity.catalog.manage')->id,
+            'effect' => 'grant',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $put = fn (User $user) => $this->actingAs($user, 'api')
+            ->putJson("/api/entities/{$entity->ulid}/catalog/layout", ['layout' => 'grid']);
+
+        $put(User::findOrFail($plain->user_id))->assertStatus(403);
+        $put($otherOwner)->assertStatus(403);
+        $this->assertSame('list', $entity->fresh()->catalog_layout);
+
+        $put(User::findOrFail($granted->user_id))->assertOk();
+        $this->assertSame('grid', $entity->fresh()->catalog_layout);
+    }
+
     // --- Downgrade menyembunyikan, tidak menghapus -------------------------
 
     public function test_downgrade_hides_items_from_public_but_keeps_rows_and_restores_on_upgrade(): void

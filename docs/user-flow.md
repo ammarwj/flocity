@@ -449,7 +449,7 @@ PRD §7.4. Dua janji yang tidak boleh dilanggar: **diberi tahu sebelum**, dan **
 > **Paket Advance berakhir dalam 3 hari**
 > Setelah 8 Januari 2027, Kopi Nusantara kembali ke paket Free. Yang berubah:
 > - 24 foto galeri Anda tidak lagi tampil di profil publik
-> - Tombol WhatsApp tidak lagi tampil
+> - Formulir kontak tidak lagi tampil
 > - Katalog produk tidak lagi tampil
 > **Semua data Anda tetap tersimpan** dan kembali tampil kalau Anda berlangganan lagi.
 > [Perpanjang sekarang]
@@ -471,7 +471,7 @@ PRD §7.4. Dua janji yang tidak boleh dilanggar: **diberi tahu sebelum**, dan **
    Foto yang disembunyikan **tetap terlihat di dashboard**, ditandai redup dengan label "Tidak tampil di paket Free". Logo tetap tampil — ia bagian paket Free (PRD §2.1 A), bukan bagian galeri.
 
    Kalau paket tujuan punya kuota galeri yang lebih kecil tapi bukan nol (misalnya Advance 30 → Basic 10), pemilik memilih **foto mana** yang masuk kuota — bukan sistem yang memilih diam-diam. Tanpa ini, downgrade terasa seperti kehilangan.
-7. Profil publik: foto di luar kuota, tombol WhatsApp, dan katalog tidak dirender. **Tidak ada** pesan "fitur ini tidak tersedia" di halaman publik — pengunjung tidak perlu tahu paket pemiliknya.
+7. Profil publik: foto di luar kuota, formulir kontak, dan katalog tidak dirender. **Tidak ada** pesan "fitur ini tidak tersedia" di halaman publik — pengunjung tidak perlu tahu paket pemiliknya.
 
 **Yang tidak boleh terjadi:** tidak ada `DELETE` yang dijalankan sebagai akibat downgrade (invarian "downgrade menyembunyikan, tidak menghapus", `CLAUDE.md`). Profil tidak di-unpublish. Status verifikasi tidak dicabut — Verified datang dari keputusan petugas atas dokumen, tidak pernah dari paket (PRD §8.4).
 

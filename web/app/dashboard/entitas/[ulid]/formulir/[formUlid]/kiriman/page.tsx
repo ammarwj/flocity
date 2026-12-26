@@ -52,12 +52,12 @@ async function FormSubmissionsContent({
       />
       <div className="mt-7 rounded-card bg-fc-surface p-7 shadow-fc-card max-[900px]:p-5">
         <Link
-          href={`/dashboard/entitas/${entity.id}/formulir/${form.id}`}
+          href={`/dashboard/entitas/${entity.id}/formulir${form.kind === "contact" ? "" : `/${form.id}`}`}
           className="inline-flex min-h-11 items-center text-fc-body-sm font-medium text-fc-primary hover:underline"
         >
-          Kembali ke {form.name}
+          {form.kind === "contact" ? "Semua formulir" : `Kembali ke ${form.name}`}
         </Link>
-        <p className="text-fc-lead font-semibold text-fc-ink">Kiriman: {form.name}</p>
+        <p className="text-fc-lead font-semibold text-fc-ink">{form.kind === "contact" ? "Pesan dari formulir kontak" : `Kiriman: ${form.name}`}</p>
 
         {!submissions ? (
           <p className="mt-4 max-w-[640px] text-fc-body text-fc-muted">

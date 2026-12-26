@@ -32,6 +32,13 @@ use Illuminate\Validation\ValidationException;
  */
 class EntityFormService
 {
+    /** Isian formulir kontak, semuanya wajib. */
+    private const CONTACT_FIELDS = [
+        ['name', 'Nama'],
+        ['text', 'Nomor WhatsApp atau email'],
+        ['textarea', 'Pesan'],
+    ];
+
     public function create(Entity $entity, User $actor, array $attributes): EntityForm
     {
         $limit = FeatureResolver::limit($entity, 'custom_forms');
@@ -44,7 +51,7 @@ class EntityFormService
             );
         }
 
-        if ($entity->entityForms()->count() >= $limit) {
+        if ($entity->entityForms()->where('kind', EntityForm::CUSTOM)->count() >= $limit) {
             throw new FeatureLimitException(
                 "Paket Anda mencakup {$limit} formulir. Hapus satu formulir atau tingkatkan paket untuk menambah.",
                 'custom_forms',
@@ -69,8 +76,75 @@ class EntityFormService
         return $form;
     }
 
+    /**
+     * Menyalakan/mematikan formulir kontak (fitur paket `contact_form`).
+     * Dibuat saat pertama dinyalakan; dimatikan = `is_active` false, jadi
+     * kiriman lama tetap terbaca. Mematikan boleh di paket apa pun.
+     */
+    public function setContactForm(Entity $entity, User $actor, bool $active): EntityForm
+    {
+        if ($active && ! FeatureResolver::enabled($entity, 'contact_form')) {
+            throw new FeatureLimitException(
+                'Paket Anda tidak mencakup formulir kontak. Tingkatkan paket untuk mengaktifkannya.',
+                'contact_form',
+                0,
+            );
+        }
+
+        return DB::transaction(function () use ($entity, $actor, $active): EntityForm {
+            // Dua ketukan bersamaan tidak membuat dua formulir.
+            Entity::whereKey($entity->id)->lockForUpdate()->first();
+
+            $form = $entity->entityForms()->where('kind', EntityForm::CONTACT)->first();
+
+            if (! $form) {
+                abort_unless($active, 404);
+
+                $form = new EntityForm([
+                    'name' => 'Kirim pesan',
+                    'success_message' => 'Pesan Anda sudah terkirim.',
+                ]);
+                $form->entity_id = $entity->id;
+                $form->kind = EntityForm::CONTACT;
+                $form->slug = $this->uniqueSlug('Kirim pesan', $entity->id);
+                $form->save();
+
+                foreach (self::CONTACT_FIELDS as $index => [$type, $label]) {
+                    $form->fields()->create([
+                        'type' => $type, 'label' => $label, 'is_required' => true, 'sort_order' => $index,
+                    ]);
+                }
+            }
+
+            $form->update(['is_active' => $active]);
+
+            AuditLog::record(
+                actorId: $actor->id,
+                actorType: 'user',
+                action: $active ? 'entity_form.contact_enabled' : 'entity_form.contact_disabled',
+                subjectType: 'entity_form',
+                subjectId: $form->id,
+                changes: ['entity_id' => $entity->id],
+            );
+
+            return $form;
+        });
+    }
+
+    /** Formulir kontak isiannya tetap: hanya bisa dinyalakan atau dimatikan. */
+    private function refuseContact(EntityForm $form): void
+    {
+        if ($form->isContact()) {
+            throw ValidationException::withMessages([
+                'form' => ['Formulir kontak tidak bisa diubah atau dihapus. Matikan kalau tidak dipakai.'],
+            ]);
+        }
+    }
+
     public function update(EntityForm $form, User $actor, array $attributes): EntityForm
     {
+        $this->refuseContact($form);
+
         $form->update($attributes);
 
         AuditLog::record(
@@ -96,6 +170,8 @@ class EntityFormService
      */
     public function delete(EntityForm $form, User $actor): void
     {
+        $this->refuseContact($form);
+
         if ($form->submissions()->exists()) {
             throw ValidationException::withMessages([
                 'form' => ['Formulir ini sudah menerima kiriman dan tidak dapat dihapus. Nonaktifkan formulir agar tidak menerima kiriman baru.'],
@@ -129,6 +205,8 @@ class EntityFormService
      */
     public function syncFields(EntityForm $form, User $actor, array $items): void
     {
+        $this->refuseContact($form);
+
         $entity = $form->entity;
         $max = FeatureResolver::limit($entity, 'form_fields_max');
 
@@ -194,14 +272,22 @@ class EntityFormService
      * PENJAWAB TUNGGAL "formulir mana yang tampil/menerima kiriman".
      * Pemotongan `custom_forms` dihitung dari SEMUA formulir (urut `id`)
      * LALU disaring `is_active` — menonaktifkan satu formulir tidak
-     * boleh menaikkan formulir lain melewati batas paket.
+     * boleh menaikkan formulir lain melewati batas paket. Formulir kontak
+     * di luar hitungan itu dan tampil paling atas.
      *
      * @param  Collection<int, EntityForm>|Builder|Relation  $forms
      * @return Collection<int, EntityForm>
      */
     public static function publicSlice($forms, Entity $entity): Collection
     {
-        return PlanVisibleSlice::take($forms, $entity, 'custom_forms', ['id' => 'asc'])
+        $all = $forms instanceof Collection ? $forms : $forms->get();
+
+        $contact = FeatureResolver::enabled($entity, 'contact_form')
+            ? $all->where('kind', EntityForm::CONTACT)
+            : collect();
+
+        return $contact
+            ->concat(PlanVisibleSlice::take($all->where('kind', EntityForm::CUSTOM), $entity, 'custom_forms', ['id' => 'asc']))
             ->where('is_active', true)
             ->values();
     }
@@ -226,7 +312,10 @@ class EntityFormService
         }
 
         $form->setRelation('entity', $entity);
-        $form->setRelation('visibleFields', PlanVisibleSlice::take($form->fields()->get(), $entity, 'form_fields_max'));
+        $fields = $form->fields()->get();
+        $form->setRelation('visibleFields', $form->isContact()
+            ? $fields
+            : PlanVisibleSlice::take($fields, $entity, 'form_fields_max'));
 
         return $form;
     }

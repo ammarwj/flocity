@@ -84,14 +84,13 @@ class PlanSeeder extends Seeder
             ],
             'basic' => [
                 'name' => 'Basic',
-                'description' => 'Galeri, deskripsi lengkap, dan kontak WhatsApp.',
+                'description' => 'Galeri, deskripsi lengkap, dan formulir kontak.',
                 'price_monthly' => 20000,
                 'sort_order' => 2,
                 'is_default' => false,
                 'features' => [
                     'gallery_max_photos' => 10,
                     'full_description' => true,
-                    'whatsapp_button' => true,
                     'contact_form' => true,
                     'basic_analytics' => true,
                     'no_third_party_ads' => true,
@@ -112,7 +111,6 @@ class PlanSeeder extends Seeder
                 'features' => [
                     'gallery_max_photos' => 30,
                     'full_description' => true,
-                    'whatsapp_button' => true,
                     'contact_form' => true,
                     'basic_analytics' => true,
                     'no_third_party_ads' => true,
@@ -140,7 +138,6 @@ class PlanSeeder extends Seeder
                 'features' => [
                     'gallery_max_photos' => 100,
                     'full_description' => true,
-                    'whatsapp_button' => true,
                     'contact_form' => true,
                     'basic_analytics' => true,
                     'no_third_party_ads' => true,

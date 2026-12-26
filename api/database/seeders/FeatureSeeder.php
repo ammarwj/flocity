@@ -39,7 +39,6 @@ class FeatureSeeder extends Seeder
         $features = [
             ['key' => 'gallery_max_photos', 'name' => 'Jumlah foto galeri', 'type' => 'limit', 'unit' => 'foto'],
             ['key' => 'full_description', 'name' => 'Deskripsi lengkap', 'type' => 'boolean', 'unit' => null],
-            ['key' => 'whatsapp_button', 'name' => 'Tombol WhatsApp', 'type' => 'boolean', 'unit' => null],
             ['key' => 'contact_form', 'name' => 'Formulir kontak sederhana', 'type' => 'boolean', 'unit' => null],
             ['key' => 'basic_analytics', 'name' => 'Statistik kunjungan dasar', 'type' => 'boolean', 'unit' => null],
             ['key' => 'no_third_party_ads', 'name' => 'Tanpa iklan pihak ketiga', 'type' => 'boolean', 'unit' => null],

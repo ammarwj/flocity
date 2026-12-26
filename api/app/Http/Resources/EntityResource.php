@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Entity;
+use App\Models\EntityForm;
 use App\Models\User;
 use App\Support\ExtraCategories;
 use App\Support\FeatureResolver;
@@ -74,8 +75,8 @@ class EntityResource extends JsonResource
         $formsLimit = FeatureResolver::limit($entity, 'custom_forms');
         $formsUsed = $this->whenLoaded(
             'entityForms',
-            fn () => $this->entityForms->count(),
-            fn () => $this->entityForms()->count()
+            fn () => $this->entityForms->where('kind', EntityForm::CUSTOM)->count(),
+            fn () => $this->entityForms()->where('kind', EntityForm::CUSTOM)->count()
         );
 
         $subscription = $entity->subscription;
@@ -168,6 +169,7 @@ class EntityResource extends JsonResource
             'articles_limit' => $isMember ? $articlesLimit : 0,
             'articles_used' => $isMember ? $articlesUsed : 0,
             'forms_limit' => $isMember ? $formsLimit : 0,
+            'has_contact_form' => $isMember && FeatureResolver::enabled($entity, 'contact_form'),
             'forms_used' => $isMember ? $formsUsed : 0,
             'form_fields_limit' => $isMember ? FeatureResolver::limit($entity, 'form_fields_max') : 0,
 

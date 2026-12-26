@@ -112,10 +112,15 @@ export function FormsManager({ entity, forms }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
-        <p className="max-w-[70ch] text-fc-body-sm text-fc-muted">
-          Formulir tampil di profil publik dan bisa diisi tanpa akun. Isian warga hanya terbaca oleh
-          pengelola yang berizin di entitas ini.
-        </p>
+        <div>
+          <h2 id="custom-forms-heading" className="text-fc-h3-card font-semibold text-fc-ink">
+            Formulir buatan sendiri
+          </h2>
+          <p className="mt-1 max-w-[70ch] text-fc-body-sm text-fc-muted">
+            Isiannya Anda tentukan, misalnya untuk pesanan atau pendaftaran. Isian warga hanya terbaca oleh
+            pengelola yang berizin di entitas ini.
+          </p>
+        </div>
         {canCreate && (
           <Button type="button" variant="outline" onClick={openCreate} className="self-start md:shrink-0">
             <PlusIcon />
@@ -127,7 +132,7 @@ export function FormsManager({ entity, forms }: Props) {
       {!planHasForms && (
         <div className="flex flex-wrap items-center gap-3 rounded-float bg-fc-bg-hero px-4 py-3">
           <p className="text-fc-body-sm text-fc-ink-soft">
-            Paket entitas ini tidak mencakup formulir.
+            Paket entitas ini tidak mencakup formulir buatan sendiri.
             {forms.length > 0 &&
               " Formulir yang sudah dibuat tidak menerima kiriman baru, dan kiriman lama tetap bisa dibaca."}
           </p>

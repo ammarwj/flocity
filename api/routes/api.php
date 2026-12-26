@@ -442,6 +442,8 @@ Route::middleware('auth:api')->prefix('entities/{ulid}')->group(function (): voi
     Route::get('/analytics', [EntityAnalyticsController::class, 'show'])
         ->middleware('throttle:analytics-read');
 
+    Route::put('/contact-form', [EntityFormController::class, 'contact'])
+        ->middleware('throttle:entity-write');
     Route::get('/forms', [EntityFormController::class, 'index']);
     Route::post('/forms', [EntityFormController::class, 'store'])
         ->middleware('throttle:entity-write');

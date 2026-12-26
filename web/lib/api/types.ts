@@ -313,6 +313,8 @@ export type EntityDashboard = {
   can_manage_forms: boolean;
   can_view_form_submissions: boolean;
   can_delete_form_submissions: boolean;
+  /** Paket mencakup formulir kontak sederhana. */
+  has_contact_form?: boolean;
   forms_limit: number;
   forms_used: number;
   form_fields_limit: number;
@@ -814,6 +816,8 @@ export type EntityFormField = PublicFormField & { sort_order: number };
 export type EntityForm = {
   id: string;
   slug: string;
+  /** `contact` = formulir kontak: isian tetap, di luar jatah formulir. */
+  kind?: "custom" | "contact";
   name: string;
   description: string | null;
   success_message: string | null;

@@ -325,7 +325,7 @@ Tanpa `updated_at` — append-only. Satu-satunya kolom yang pernah diperbarui ad
 `entity_products`: `id`, `entity_id`, `name`, `description`, `price BIGINT NULL`, `is_available BOOLEAN`, `sort_order`.
 `entity_services`: `id`, `entity_id`, `name`, `description`, `price BIGINT NULL`, `cta JSONB NULL`, `sort_order`.
 `entity_articles`: `id`, `ulid`, `entity_id`, `slug`, `title`, `cover_media_id NULL`, `body TEXT`, `status TEXT CHECK ('draft','published')`, `published_at`. `UNIQUE (entity_id, slug)`.
-`entity_forms`: `id`, `ulid`, `entity_id`, `name`, `is_active BOOLEAN`.
+`entity_forms`: `id`, `ulid`, `entity_id`, `name`, `is_active BOOLEAN`, `kind` (`custom` atau `contact`; `contact` = formulir kontak sederhana, paling banyak satu per entitas, di luar jatah `custom_forms`).
 `form_fields`: `id`, `form_id`, `type TEXT CHECK ('name','email','phone','text','textarea','radio','checkbox','date','file')`, `label`, `is_required BOOLEAN`, `options JSONB NULL`, `sort_order`.
 `form_submissions`: `id`, `ulid`, `form_id`, `entity_id`, `data JSONB NOT NULL`, `ip_hash TEXT NULL`, `submitted_at`.
 

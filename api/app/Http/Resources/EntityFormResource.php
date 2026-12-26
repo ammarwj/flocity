@@ -44,6 +44,7 @@ class EntityFormResource extends JsonResource
         return [
             'id' => $this->ulid,
             'slug' => $this->slug,
+            'kind' => $this->kind,
             'name' => $this->name,
             'description' => $this->description,
             'success_message' => $this->success_message,
@@ -60,7 +61,8 @@ class EntityFormResource extends JsonResource
             ])->values()),
             'submissions_count' => $canView ? $form->submissions()->count() : null,
 
-            'can_edit' => $user->hasEntityPermission($entity, 'entity.forms.manage'),
+            // Isian formulir kontak tetap; saklarnya lewat `/contact-form`.
+            'can_edit' => ! $form->isContact() && $user->hasEntityPermission($entity, 'entity.forms.manage'),
             'can_view_submissions' => $canView,
             'can_delete_submissions' => $user->entityMembershipFor($entity)?->isRole('owner') ?? false,
             'can_export_submissions' => $user->can('export', [FormSubmission::class, $form]),

@@ -11,6 +11,7 @@ use App\Models\Entity;
 use App\Models\EntityForm;
 use App\Services\EntityFormService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -65,6 +66,20 @@ class EntityFormController extends Controller
         $form->setRelation('entity', $entity);
 
         return (new EntityFormResource($form))->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /** Formulir kontak sederhana: satu saklar, `is_active`. */
+    public function contact(Request $request, string $ulid): JsonResponse
+    {
+        $entity = $this->resolveEntity($ulid);
+
+        $this->authorize('create', [EntityForm::class, $entity]);
+
+        $active = $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
+        $form = $this->forms->setContactForm($entity, $request->user(), (bool) $active);
+        $form->setRelation('entity', $entity);
+
+        return (new EntityFormResource($form->load('fields')))->response()->setStatusCode(Response::HTTP_OK);
     }
 
     public function update(UpdateFormRequest $request, string $ulid, string $formUlid): JsonResponse

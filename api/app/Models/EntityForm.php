@@ -18,6 +18,15 @@ class EntityForm extends Model
 {
     use HasUlid;
 
+    /** Dirancang pengelola sendiri, dihitung ke jatah `custom_forms`. */
+    public const CUSTOM = 'custom';
+
+    /** Formulir kontak: isian tetap, satu per entitas, fitur `contact_form`. */
+    public const CONTACT = 'contact';
+
+    // Di luar `$fillable`: hanya `EntityFormService` yang menentukan jenisnya.
+    protected $attributes = ['kind' => self::CUSTOM];
+
     protected $fillable = [
         'name',
         'description',
@@ -30,6 +39,11 @@ class EntityForm extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    public function isContact(): bool
+    {
+        return $this->kind === self::CONTACT;
     }
 
     public function entity(): BelongsTo

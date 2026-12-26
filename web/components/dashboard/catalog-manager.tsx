@@ -488,7 +488,7 @@ export function CatalogManager({
               )}
 
               <div className="flex min-w-0 gap-4 pt-1">
-                <CatalogRowBody item={toPublic(item)} />
+                <CatalogRowBody item={toPublic(item)} tint={tint} reservePhoto={items.some((other) => other.image)} />
               </div>
 
               {canWrite && (
@@ -724,7 +724,7 @@ export function CatalogManager({
                   ) : (
                     <ul inert className="mt-3 rounded-float bg-fc-surface px-4 shadow-fc-card">
                       <li className="flex gap-4 py-4">
-                        <CatalogRowBody item={preview} />
+                        <CatalogRowBody item={preview} tint={tint} reservePhoto={items.some((other) => other.image)} />
                       </li>
                     </ul>
                   )}

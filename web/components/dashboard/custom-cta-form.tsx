@@ -141,7 +141,7 @@ export function CustomCtaForm({ entity, offer }: { entity: EntityDashboard; offe
             used={saved ? 1 : 0}
             offer={offer}
             note={saved ? `Tombol "${saved.label}" tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan.` : undefined}
-            variant="outline"
+            compact
           />
           {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>

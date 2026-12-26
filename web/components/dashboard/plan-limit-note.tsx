@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PlanPickerDialog } from "@/components/dashboard/plan-picker-dialog";
+import { joinNames } from "@/lib/join-names";
+import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/utils";
 import type { PlanOffer } from "@/lib/plan-upgrade";
 
@@ -20,6 +22,7 @@ export function PlanLimitNote({
   message,
   note,
   variant,
+  compact = false,
 }: {
   entityId: string;
   /** Awal kalimat, mis. "Katalog". */
@@ -36,11 +39,17 @@ export function PlanLimitNote({
   note?: string;
   /** `outline` kalau halaman masih punya tombol utama lain. */
   variant?: "default" | "outline";
+  /**
+   * Satu kalimat, untuk halaman berisi beberapa ajakan sekaligus (Profil).
+   * Nama modul tidak diulang karena sudah jadi judul bagiannya; rincian per
+   * paket ada di modal.
+   */
+  compact?: boolean;
 }) {
   const title =
     message ??
     (limit === 0
-      ? `${moduleName} tidak termasuk ${planName ? `paket ${planName}` : "paket ini"}`
+      ? `${compact ? "Tidak" : `${moduleName} tidak`} termasuk ${planName ? `paket ${planName}` : "paket ini"}`
       : `Jatah ${limit} ${unit} di paket ini sudah terpakai`);
 
   const storedNote =
@@ -54,32 +63,42 @@ export function PlanLimitNote({
 
   return (
     // Diukur dari wadahnya, bukan layar: dipakai juga di kolom samping yang sempit.
-    <div className="@container rounded-float bg-fc-bg-hero px-5 py-4">
-      <div className="flex flex-col gap-4 @xl:flex-row @xl:items-center @xl:justify-between">
+    <div className={cn("@container rounded-float bg-fc-bg-hero", compact ? "px-4 py-3" : "px-5 py-4")}>
+      <div className={cn("flex flex-col @xl:flex-row @xl:items-center @xl:justify-between", compact ? "gap-3" : "gap-4")}>
         <div className="max-w-[70ch] text-fc-body-sm text-fc-ink-soft">
-          <p className="text-fc-body font-semibold text-fc-ink">{title}</p>
-          {offer.plans.length > 0 ? (
-            <>
-              <p className="mt-0.5">{limit === 0 ? "Tersedia di paket:" : "Jatah lebih besar ada di paket:"}</p>
-              <ul className="mt-1 list-disc pl-5">
-                {offer.plans.map((plan) => (
-                  <li key={plan.slug}>
-                    <span className="font-semibold text-fc-ink">{plan.name}</span>
-                    {plan.limit !== null && `, sampai ${plan.limit} ${unit}`}, {formatRupiah(plan.priceMonthly)} per bulan
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="mt-0.5">
-              {limit > 0 ? `Hapus satu ${unit} untuk menambah yang baru.` : "Lihat pilihan paket di halaman Langganan."}
+          {compact ? (
+            <p>
+              <span className="font-semibold text-fc-ink">{title}.</span>
+              {offer.plans.length > 0 &&
+                ` ${limit === 0 ? "Ada" : "Jatah lebih besar ada"} di ${joinNames(offer.plans.map((plan) => plan.name))}, mulai ${formatRupiah(offer.plans[0].priceMonthly)} per bulan.`}
             </p>
+          ) : (
+            <>
+              <p className="text-fc-body font-semibold text-fc-ink">{title}</p>
+              {offer.plans.length > 0 ? (
+                <>
+                  <p className="mt-0.5">{limit === 0 ? "Tersedia di paket:" : "Jatah lebih besar ada di paket:"}</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {offer.plans.map((plan) => (
+                      <li key={plan.slug}>
+                        <span className="font-semibold text-fc-ink">{plan.name}</span>
+                        {plan.limit !== null && `, sampai ${plan.limit} ${unit}`}, {formatRupiah(plan.priceMonthly)} per bulan
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="mt-0.5">
+                  {limit > 0 ? `Hapus satu ${unit} untuk menambah yang baru.` : "Lihat pilihan paket di halaman Langganan."}
+                </p>
+              )}
+            </>
           )}
           {limit === 0 && used > 0 && (
-            <p className="mt-2">{storedNote}</p>
+            <p className={compact ? "mt-1" : "mt-2"}>{storedNote}</p>
           )}
           {offer.access === "forbidden" && (
-            <p className="mt-2">Minta pemilik entitas untuk meningkatkan paketnya.</p>
+            <p className={compact ? "mt-1" : "mt-2"}>Minta pemilik entitas untuk meningkatkan paketnya.</p>
           )}
         </div>
         {choices.length > 0 ? (
@@ -94,7 +113,7 @@ export function PlanLimitNote({
               limit === 0 ? `tidak memuat ${moduleName.toLowerCase()}` : "jatahnya tidak lebih besar"
             }
             unit={unit}
-            variant={variant}
+            variant={compact ? "outline" : variant}
             plans={choices}
             quotes={offer.quotes}
           />

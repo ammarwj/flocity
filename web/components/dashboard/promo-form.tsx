@@ -279,7 +279,7 @@ export function PromoForm({ entity, offer }: { entity: EntityDashboard; offer: P
             used={saved ? 1 : 0}
             offer={offer}
             note={saved ? `Promo "${saved.title}" tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan.` : undefined}
-            variant="outline"
+            compact
           />
           {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>

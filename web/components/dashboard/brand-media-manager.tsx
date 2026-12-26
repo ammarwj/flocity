@@ -175,7 +175,7 @@ export function BrandMediaManager({ entity, coverOffer }: { entity: EntityDashbo
                   offer={coverOffer}
                   message={coverBlocked}
                   note="Cover Anda tetap tersimpan, tetapi profil memakai warna kategori sampai paket ditingkatkan."
-                  variant="outline"
+                  compact
                 />
               </div>
             ) : null

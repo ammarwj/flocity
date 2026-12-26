@@ -144,7 +144,7 @@ function ExtraCategories({
       used={saved.length + 1}
       offer={offer}
       message={message}
-      variant="outline"
+      compact
     />
   );
 

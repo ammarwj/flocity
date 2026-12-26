@@ -230,7 +230,8 @@ describe("batas paket diberitahukan sebelum formulir dibuka", () => {
           coverOffer: { ...offer, plans: offer.plans.map((p) => ({ ...p, limit: null })) },
         })
       );
-    expect(cover(false, false)).toContain("Cover khusus tidak termasuk paket Free");
+    expect(cover(false, false)).toContain("Tidak termasuk paket Free.");
+    expect(cover(false, false)).toContain("Ada di Paket X dan Paket Y, mulai Rp50.000 per bulan.");
     expect(cover(false, false)).toContain("Pilih paket");
     expect(cover(false, false)).not.toContain("tetap tersimpan");
     expect(cover(false, true)).toContain("tetap tersimpan");
@@ -263,7 +264,9 @@ describe("batas paket diberitahukan sebelum formulir dibuka", () => {
     for (const { Form, name, flag, saved } of cases) {
       const html = (over: object) =>
         renderToStaticMarkup(createElement(Form, { entity: entity(over as Partial<EntityDashboard>), offer: onOff }));
-      expect(html({ [flag]: false })).toContain(`${name} tidak termasuk paket Free`);
+      expect(html({ [flag]: false })).toContain("Tidak termasuk paket Free.");
+      // Ringkas: nama modul cukup sekali, sebagai judul bagiannya.
+      expect(html({ [flag]: false }).split(name)).toHaveLength(2);
       expect(html({ [flag]: false })).toContain("Pilih paket");
       expect(html({ [flag]: false })).not.toContain("tetap tersimpan");
       expect(html({ [flag]: false, ...saved })).toContain("tetap tersimpan");
@@ -281,7 +284,8 @@ describe("batas paket diberitahukan sebelum formulir dibuka", () => {
           categoryOffer: offer,
         })
       );
-    expect(profile(0, [])).toContain("hanya mencakup satu kategori");
+    expect(profile(0, [])).toContain("hanya mencakup satu kategori.");
+    expect(profile(0, [])).toContain("Jatah lebih besar ada di Paket X dan Paket Y");
     // Di dalam form profil: tombol modal tidak boleh ikut mengirim formulir.
     expect(profile(0, [])).toMatch(/<button[^>]*type="button"[^>]*>Pilih paket/);
     expect(profile(2, [])).not.toContain("Pilih paket");

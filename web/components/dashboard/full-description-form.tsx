@@ -118,7 +118,7 @@ export function FullDescriptionForm({ entity, offer }: { entity: EntityDashboard
             used={saved ? 1 : 0}
             offer={offer}
             note="Deskripsi Anda tetap tersimpan, tetapi tidak tampil sampai paket ditingkatkan."
-            variant="outline"
+            compact
           />
           {removeButton && <div className="mt-3">{removeButton}</div>}
         </div>

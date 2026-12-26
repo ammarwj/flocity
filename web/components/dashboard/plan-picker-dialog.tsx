@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { joinNames } from "@/lib/join-names";
 import { yearlySaving, yearlySavingText } from "@/lib/plan-pricing";
 import { formatRupiah } from "@/lib/utils";
 import type { PlanUpgrade } from "@/lib/plan-upgrade";
@@ -217,8 +218,4 @@ export function PlanPickerDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-function joinNames(names: string[]): string {
-  return new Intl.ListFormat("id-ID", { type: "conjunction" }).format(names);
 }

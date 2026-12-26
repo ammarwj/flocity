@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Invoice;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -48,6 +49,11 @@ class InvoiceResource extends JsonResource
             'issued_at' => $this->issued_at,
             'due_at' => $this->due_at,
             'paid_at' => $this->paid_at,
+            // Hanya di detail: `null` = metode belum dipilih.
+            'payment_method' => $this->whenLoaded(
+                'payments',
+                fn () => Payment::typeLabel($this->payments->sortByDesc('id')->first()?->payment_type),
+            ),
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Entity;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Support\DisplayTime;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -65,7 +66,8 @@ class InvoiceController extends Controller
 
         $this->authorize('view', $invoice);
 
-        return new InvoiceResource($invoice);
+        // `payments` dimuat supaya `payment_method` ikut di detail (tidak di daftar).
+        return new InvoiceResource($invoice->load('payments'));
     }
 
     /**
@@ -106,15 +108,6 @@ class InvoiceController extends Controller
          * ke nama yang dikenali pembeli. `raw_response` (nomor VA, dsb.)
          * sengaja tidak dibaca, lihat docblock di atas.
          */
-        $paymentTypeLabels = [
-            'bank_transfer' => 'Transfer bank (virtual account)',
-            'echannel' => 'Mandiri Bill Payment',
-            'permata' => 'Transfer bank (virtual account)',
-            'qris' => 'QRIS',
-            'gopay' => 'GoPay',
-            'shopeepay' => 'ShopeePay',
-            'credit_card' => 'Kartu kredit',
-        ];
         $paidType = $invoice->status === 'paid'
             ? $invoice->payments()->where('status', 'paid')->latest('paid_at')->value('payment_type')
             : null;
@@ -126,7 +119,7 @@ class InvoiceController extends Controller
                 'invoice' => $invoice,
                 'statusLabel' => $statusLabels[$invoice->status] ?? $invoice->status,
                 'billingPeriodLabel' => $invoice->billing_period_snapshot === 'yearly' ? 'tahunan' : 'bulanan',
-                'paymentMethodLabel' => $paidType ? ($paymentTypeLabels[$paidType] ?? 'Pembayaran online') : null,
+                'paymentMethodLabel' => Payment::typeLabel($paidType),
                 'paidAtShort' => $date($invoice->paid_at, 'd M Y'),
                 'periodStartShort' => $date($invoice->period_start, 'd M Y'),
                 'periodEndShort' => $date($invoice->period_end, 'd M Y'),

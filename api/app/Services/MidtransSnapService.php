@@ -6,6 +6,8 @@ use App\Models\Invoice;
 use App\Support\MidtransFinishUrl;
 use Midtrans\Config as MidtransConfig;
 use Midtrans\Snap;
+use Midtrans\Transaction;
+use Throwable;
 
 /**
  * SATU-SATUNYA tempat `MIDTRANS_SERVER_KEY` dibaca untuk memanggil
@@ -64,6 +66,38 @@ class MidtransSnapService
     }
 
     /**
+     * Status order ini menurut Midtrans, atau `null` kalau pembeli belum
+     * memilih metode (Midtrans baru mencatat transaksi sesudah itu dan
+     * membalas 404). Hanya untuk memutuskan langkah berikutnya; status
+     * invoice tetap ditulis webhook.
+     */
+    public function status(Invoice $invoice): ?string
+    {
+        $this->routeNotificationsHere();
+
+        try {
+            return (string) Transaction::status($invoice->number)->transaction_status;
+        } catch (Throwable $e) {
+            if ($e->getCode() === 404) {
+                return null;
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Batalkan order yang belum dibayar. Melempar kalau Midtrans menolak,
+     * misalnya karena order itu baru saja dibayar.
+     */
+    public function cancel(Invoice $invoice): void
+    {
+        $this->routeNotificationsHere();
+
+        Transaction::cancel($invoice->number);
+    }
+
+    /**
      * Body request Snap untuk satu invoice. Publik supaya bisa diuji tanpa
      * mengetuk Midtrans: `Snap::createTransaction()` static dan tidak bisa
      * di-mock, jadi isi yang dikirim diuji di sini.
@@ -80,10 +114,7 @@ class MidtransSnapService
                 'order_id' => $invoice->number,
                 'gross_amount' => $invoice->amount,
             ],
-            'custom_expiry' => [
-                'expiry_duration' => (int) config('midtrans.payment_expiry_duration', 24),
-                'unit' => (string) config('midtrans.payment_expiry_unit', 'hour'),
-            ],
+            'custom_expiry' => $this->expiry($invoice),
             'callbacks' => [
                 'finish' => $this->finishUrl($invoice),
             ],
@@ -96,6 +127,28 @@ class MidtransSnapService
         }
 
         return $params;
+    }
+
+    /**
+     * Token yang diterbitkan ulang memakai SISA waktu invoice, bukan jendela
+     * penuh yang baru: `due_at` tidak bergeser, dan kuota kode diskon hanya
+     * ditahan sampai saat itu.
+     *
+     * @return array{expiry_duration: int, unit: string}
+     */
+    private function expiry(Invoice $invoice): array
+    {
+        if ($invoice->issued_at?->lessThan(now()->subMinute()) && $invoice->due_at?->isFuture()) {
+            return [
+                'expiry_duration' => max(1, (int) floor(now()->diffInMinutes($invoice->due_at))),
+                'unit' => 'minute',
+            ];
+        }
+
+        return [
+            'expiry_duration' => (int) config('midtrans.payment_expiry_duration', 24),
+            'unit' => (string) config('midtrans.payment_expiry_unit', 'hour'),
+        ];
     }
 
     public function finishUrl(Invoice $invoice): string

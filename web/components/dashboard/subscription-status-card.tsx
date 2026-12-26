@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CancelDowngradeButton } from "@/components/dashboard/cancel-downgrade-button";
-import { formatTanggal } from "@/lib/utils";
-import type { EntitySubscription } from "@/lib/api/types";
+import { formatRupiah, formatTanggal } from "@/lib/utils";
+import type { CheckoutQuote, EntitySubscription } from "@/lib/api/types";
 
 /**
  * Tiga keadaan langganan, tiga tampilan berbeda (keputusan user
@@ -12,12 +12,17 @@ import type { EntitySubscription } from "@/lib/api/types";
  * terlambat"):
  *
  *   - **Belum pernah berlangganan** (`started_at === null`): paket
- *     default + tombol "Tingkatkan paket".
- *   - **Aktif**: tanggal habis + tombol "Turunkan paket".
+ *     default.
+ *   - **Aktif**: tanggal habis.
  *   - **Grace** (`status === "grace"`): peringatan jelas + tombol
  *     "Perpanjang sekarang" (ke checkout paket yang sama).
  *   - **Downgrade terjadwal** (`scheduled_plan` terisi): "paket Anda
  *     turun ke X pada tanggal Y" + tombol batalkan.
+ *
+ * Tidak ada tombol "Lihat paket"/"Ganti paket" di dua keadaan pertama
+ * (keluhan user 2026-12-26): pilihan naik dan turun ada tepat di bawah
+ * kartu ini, dan tombol ke `/paket` membawa pengguna keluar dashboard untuk
+ * melihat daftar yang sama lagi.
  *
  * Status dibaca SELURUHNYA dari `EntitySubscription` (`FeatureResolver`
  * di server) — tidak dihitung ulang dari tanggal di sini (CLAUDE.md
@@ -26,9 +31,12 @@ import type { EntitySubscription } from "@/lib/api/types";
 export function SubscriptionStatusCard({
   entityUlid,
   subscription,
+  renewalQuotes,
 }: {
   entityUlid: string;
   subscription: EntitySubscription;
+  /** Pilihan bayar untuk paket yang SAMA; dipakai saat masa tenggang. */
+  renewalQuotes: CheckoutQuote[];
 }) {
   const neverSubscribed = subscription.started_at === null;
 
@@ -44,9 +52,6 @@ export function SubscriptionStatusCard({
             Entitas ini belum pernah berlangganan paket berbayar.
           </p>
         </div>
-        <Button variant="accent" size="lg" className="self-start" render={<Link href="/paket" />}>
-          Lihat paket
-        </Button>
       </div>
     );
   }
@@ -64,9 +69,27 @@ export function SubscriptionStatusCard({
             berjalan sampai masa tenggang selesai. Perpanjang sekarang supaya tidak terputus.
           </p>
         </div>
-        <Button variant="accent" size="lg" className="self-start" render={<Link href="/paket" />}>
-          Perpanjang sekarang
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {renewalQuotes.map((quote, index) => (
+            <Button
+              key={quote.billing_period}
+              variant={index === 0 ? "accent" : "outline"}
+              render={
+                <Link
+                  href={`/dashboard/entitas/${entityUlid}/langganan/checkout?plan=${quote.plan.slug}&period=${quote.billing_period}`}
+                />
+              }
+            >
+              Perpanjang {quote.billing_period === "yearly" ? "tahunan" : "bulanan"} {formatRupiah(quote.amount_due)}
+            </Button>
+          ))}
+          {/* Paketnya sudah tidak dijual: pilih yang lain. */}
+          {renewalQuotes.length === 0 && (
+            <Button variant="accent" render={<Link href="/paket" />}>
+              Lihat paket
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
@@ -100,11 +123,6 @@ export function SubscriptionStatusCard({
         <p className="mt-1.5 text-fc-body text-fc-muted">
           Berlaku sampai {formatTanggal(subscription.ends_at)}.
         </p>
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="outline" size="lg" render={<Link href="/paket" />}>
-          Ganti paket
-        </Button>
       </div>
     </div>
   );

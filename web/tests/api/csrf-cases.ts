@@ -348,6 +348,13 @@ export const CSRF_CASES: Case[] = [
 
   // --- Checkout (Phase 2) -----------------------------------------------
   {
+    name: "invoices/[ulid]/payment POST (ganti metode bayar)",
+    modulePath: "@/app/api/invoices/[ulid]/payment/route",
+    method: "POST",
+    url: "https://flocity.id/api/invoices/i1/payment",
+    params: { ulid: "i1" },
+  },
+  {
     name: "entities/[ulid]/checkout POST",
     modulePath: "@/app/api/entities/[ulid]/checkout/route",
     method: "POST",

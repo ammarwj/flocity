@@ -2,29 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Script from "next/script";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SnapScript } from "@/components/dashboard/snap";
 import type { BillingPeriod, CheckoutResult } from "@/lib/api/types";
 
-declare global {
-  interface Window {
-    snap?: {
-      pay: (
-        token: string,
-        options: {
-          onSuccess: (result: unknown) => void;
-          onPending: (result: unknown) => void;
-          onError: (result: unknown) => void;
-          onClose: () => void;
-        }
-      ) => void;
-    };
-  }
-}
-
 /**
- * Satu-satunya `"use client"` di alur checkout (keputusan user
+ * Tombol bayar di alur checkout (keputusan user
  * 2026-12-09 poin 1, docs/phase2-progress.md Tahap 8). `snap.js` dimuat
  * di browser dengan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`; mengklik tombol
  * ini memanggil Route Handler kita (`app/api/entities/[ulid]/checkout`)
@@ -64,9 +48,6 @@ export function SnapCheckoutButton({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
-
-  const snapUrl = process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL;
-  const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
 
   const doneUrl = (invoiceUlid: string) =>
     `/dashboard/entitas/${entityUlid}/langganan/selesai?invoice=${invoiceUlid}`;
@@ -121,7 +102,7 @@ export function SnapCheckoutButton({
       },
       onClose: () => {
         // Ditutup tanpa menyelesaikan — invoice tetap `pending` di server,
-        // bisa dilanjutkan dari halaman Tagihan. Tidak ada klaim sukses.
+        // bisa dilanjutkan dari halaman status itu atau dari Tagihan.
         router.push(doneUrl(invoice.id));
       },
     });
@@ -129,19 +110,12 @@ export function SnapCheckoutButton({
 
   return (
     <>
-      {requiresPayment && snapUrl && clientKey && (
-        <Script
-          src={snapUrl}
-          data-client-key={clientKey}
-          onReady={() => setScriptReady(true)}
-          strategy="afterInteractive"
-        />
-      )}
+      {requiresPayment && <SnapScript onReady={() => setScriptReady(true)} />}
       <Button
         type="button"
         variant={variant}
         size="lg"
-        disabled={pending || (requiresPayment && (!snapUrl || !clientKey || !scriptReady))}
+        disabled={pending || (requiresPayment && !scriptReady)}
         onClick={handleClick}
       >
         {pending

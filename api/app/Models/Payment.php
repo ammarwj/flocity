@@ -34,6 +34,23 @@ class Payment extends Model
         'raw_response',
     ];
 
+    /** `payment_type` Midtrans → nama yang dikenali pembeli. */
+    private const TYPE_LABELS = [
+        'bank_transfer' => 'Transfer bank (virtual account)',
+        'echannel' => 'Mandiri Bill Payment',
+        'permata' => 'Transfer bank (virtual account)',
+        'qris' => 'QRIS',
+        'gopay' => 'GoPay',
+        'shopeepay' => 'ShopeePay',
+        'credit_card' => 'Kartu kredit',
+    ];
+
+    /** `null` = metode belum dipilih. */
+    public static function typeLabel(?string $type): ?string
+    {
+        return $type ? (self::TYPE_LABELS[$type] ?? 'Pembayaran online') : null;
+    }
+
     protected function casts(): array
     {
         return [

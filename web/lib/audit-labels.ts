@@ -36,6 +36,7 @@ const ACTION_LABELS: Record<string, string> = {
   "feature.created": "Buat fitur",
   "feature.updated": "Ubah fitur",
   "invoice.issued": "Terbitkan tagihan",
+  "invoice.payment_method_changed": "Ganti metode bayar",
   "invoice.settled_by_discount": "Lunas dengan kode diskon, tanpa pembayaran",
   "discount_code.created": "Buat kode diskon",
   "discount_code.updated": "Ubah kode diskon",

@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\FooterLinkController;
 use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\InvitationLinkController;
 use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\InvoicePaymentController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PlanController;
 use App\Http\Controllers\Api\ProfileEventController;
@@ -520,6 +521,13 @@ Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])
  * di controller, bukan oleh bentuk URL-nya.
  */
 Route::middleware('auth:api')->get('/invoices/{ulid}', [InvoiceController::class, 'show']);
+
+/**
+ * Lanjutkan pembayaran atau ganti metode bayar invoice yang masih
+ * menunggu. Limiter sama dengan `/checkout`: keduanya memanggil Midtrans.
+ */
+Route::middleware(['auth:api', 'throttle:subscription-write'])
+    ->post('/invoices/{ulid}/payment', [InvoicePaymentController::class, 'store']);
 
 /**
  * Unduh invoice sebagai PDF (keputusan user 2026-12-10, menutup

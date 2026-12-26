@@ -580,6 +580,8 @@ export type Invoice = {
   issued_at: string;
   due_at: string;
   paid_at: string | null;
+  /** Hanya di detail tagihan; `null` = metode belum dipilih. */
+  payment_method?: string | null;
 };
 
 /**

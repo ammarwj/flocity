@@ -4,8 +4,15 @@ import { Suspense } from "react";
 import { SubscriptionStatusCard } from "@/components/dashboard/subscription-status-card";
 import { DowngradePicker } from "@/components/dashboard/downgrade-picker";
 import { UpgradePicker } from "@/components/dashboard/upgrade-picker";
+import { PendingInvoiceNotice } from "@/components/dashboard/pending-invoice-notice";
+import { findPayableInvoice } from "@/lib/pending-invoice";
 import { getEntity } from "@/lib/api/entities";
-import { getCheckoutQuotes, getEntitySubscription, getSubscriptionHistory } from "@/lib/api/subscriptions";
+import {
+  getCheckoutQuotes,
+  getEntitySubscription,
+  getSubscriptionHistory,
+  listEntityInvoices,
+} from "@/lib/api/subscriptions";
 import { getPublicPlans } from "@/lib/api/plans";
 import { formatRupiah, formatTanggal } from "@/lib/utils";
 
@@ -30,12 +37,13 @@ async function EntitySubscriptionContent({
   params,
 }: Pick<PageProps<"/dashboard/entitas/[ulid]/langganan">, "params">) {
   const { ulid } = await params;
-  const [entity, subscription, history, plans, quotes] = await Promise.all([
+  const [entity, subscription, history, plans, quotes, invoices] = await Promise.all([
     getEntity(ulid),
     getEntitySubscription(ulid),
     getSubscriptionHistory(ulid),
     getPublicPlans(),
     getCheckoutQuotes(ulid),
+    listEntityInvoices(ulid),
   ]);
 
   // Hanya paket berbayar AKTIF dengan harga lebih rendah dari paket saat
@@ -50,6 +58,7 @@ async function EntitySubscriptionContent({
   // Kredit sama untuk semua pilihan upgrade (sisa nilai paket sekarang),
   // jadi cukup dibaca dari satu baris.
   const upgradeQuotes = quotes.filter((quote) => quote.is_upgrade);
+  const pendingInvoice = findPayableInvoice(invoices.data);
   const credit = upgradeQuotes.find((quote) => quote.credit_amount > 0);
 
   return (
@@ -58,8 +67,13 @@ async function EntitySubscriptionContent({
         title="Langganan"
         description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
       />
+      {pendingInvoice && <PendingInvoiceNotice entityUlid={entity.id} invoice={pendingInvoice} />}
       <div className="mt-7 grid gap-5 md:grid-cols-[1.3fr_1fr]">
-        <SubscriptionStatusCard entityUlid={entity.id} subscription={subscription} />
+        <SubscriptionStatusCard
+          entityUlid={entity.id}
+          subscription={subscription}
+          renewalQuotes={quotes.filter((quote) => quote.plan.slug === subscription.plan.slug && quote.available)}
+        />
 
         <div className="flex flex-col gap-3 rounded-card bg-fc-surface p-6 shadow-fc-card">
           <h2 className="text-fc-h3-card font-semibold text-fc-ink">Riwayat perubahan paket</h2>
@@ -93,7 +107,16 @@ async function EntitySubscriptionContent({
               <>Paket baru berlaku penuh mulai tanggal bayar. Rinciannya tampil lagi sebelum Anda membayar.</>
             )}
           </p>
-          <div className="mt-4">
+          {/* Tab baru: membandingkan fitur tidak boleh membuang pengguna dari sini. */}
+          <a
+            href="/paket#perbandingan"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex min-h-11 items-center text-fc-body-sm font-medium text-fc-primary hover:underline"
+          >
+            Bandingkan fitur paket
+          </a>
+          <div className="mt-2">
             <UpgradePicker entityUlid={entity.id} quotes={upgradeQuotes} />
           </div>
         </div>

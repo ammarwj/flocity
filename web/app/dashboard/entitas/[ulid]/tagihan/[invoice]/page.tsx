@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
+import Link from "next/link";
 import { Suspense } from "react";
 import { InvoiceStatusBadge } from "@/components/dashboard/invoice-status-badge";
 import { Button } from "@/components/ui/button";
@@ -74,8 +75,14 @@ async function InvoiceDetailContent({
           {invoice.paid_at && <Row label="Dibayar" value={formatTanggal(invoice.paid_at)} />}
         </dl>
 
-        <div className="mt-6 border-t border-fc-line pt-6">
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-fc-line pt-6">
+          {invoice.status === "pending" && (
+            <Button render={<Link href={`/dashboard/entitas/${ulid}/langganan/selesai?invoice=${invoice.id}`} />}>
+              Lanjutkan pembayaran
+            </Button>
+          )}
           <Button
+            variant={invoice.status === "pending" ? "outline" : "default"}
             render={<a href={`/api/invoices/${invoice.id}/pdf`} download={`tagihan-${invoice.number}.pdf`} />}
           >
             Unduh PDF

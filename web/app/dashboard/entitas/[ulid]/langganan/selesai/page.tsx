@@ -53,7 +53,8 @@ async function CheckoutDoneContent({
         description="Paket yang aktif untuk entitas ini dan pilihan untuk meningkatkannya."
       />
       <div className="mt-7 max-w-[640px]">
-        <InvoiceStatusPoller initialInvoice={invoice} />
+        {/* `key`: ganti metode memindahkan halaman ini ke tagihan pengganti. */}
+        <InvoiceStatusPoller key={invoice.id} entityUlid={ulid} initialInvoice={invoice} />
       </div>
     </div>
   );

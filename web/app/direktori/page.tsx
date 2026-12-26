@@ -12,6 +12,7 @@ import { EmptyResults } from "@/components/site/empty-results";
 import { EntityCard } from "@/components/directory/entity-card";
 import { getCategories } from "@/lib/api/categories";
 import { getProvinces } from "@/lib/api/regions";
+import { FeaturedInCategory } from "@/components/directory/featured-in-category";
 import { getDirectory } from "@/lib/api/directory";
 import { SponsoredSlot } from "@/components/ads/sponsored-slot";
 
@@ -74,6 +75,10 @@ export default function DirectoryPage(props: PageProps<"/direktori">) {
             tetap murni relevansi (keputusan user 2026-12-17). */}
         <Suspense fallback={null}>
           <SponsoredSlot placement="directory" className="pb-8" />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <FeaturedInCategory searchParams={props.searchParams} />
         </Suspense>
 
         <div className="mx-auto max-w-[1280px] px-16 pb-10 max-[900px]:px-6">

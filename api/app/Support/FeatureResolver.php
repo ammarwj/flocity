@@ -102,11 +102,27 @@ class FeatureResolver
      */
     public static function limitSubquery(string $featureKey, string $entityIdColumn): Builder
     {
+        return static::planFeatureSubquery('value', $featureKey, $entityIdColumn);
+    }
+
+    /**
+     * `enabled()` sebagai subquery, aturan dan peringatannya sama dengan
+     * `limitSubquery()`. NULL (fitur tidak terpasang di paket) = tidak.
+     *
+     * @param  string  $entityIdColumn  kolom query luar, ditulis di kode (bukan masukan pengguna)
+     */
+    public static function enabledSubquery(string $featureKey, string $entityIdColumn): Builder
+    {
+        return static::planFeatureSubquery('enabled', $featureKey, $entityIdColumn);
+    }
+
+    private static function planFeatureSubquery(string $column, string $featureKey, string $entityIdColumn): Builder
+    {
         $graceDays = (int) config('subscription.grace_days', 3);
 
         return DB::table('plan_features as limit_pivot')
             ->join('features as limit_feature', 'limit_feature.id', '=', 'limit_pivot.feature_id')
-            ->select('limit_pivot.value')
+            ->select("limit_pivot.{$column}")
             ->where('limit_feature.key', $featureKey)
             ->whereRaw(
                 "limit_pivot.plan_id = coalesce(

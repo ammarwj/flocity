@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { apiGet } from "@/lib/api/client";
 import type { ApiCollection, ApiResource, PublicEntity } from "@/lib/api/types";
-import type { DirectoryEntity } from "@/lib/api/types";
+import type { DirectoryEntity, SponsoredEntity } from "@/lib/api/types";
 
 export type DirectoryQuery = {
   q?: string;
@@ -32,6 +32,34 @@ function buildQuery(query: DirectoryQuery): string {
  */
 export async function getDirectory(query: DirectoryQuery): Promise<ApiCollection<DirectoryEntity>> {
   return apiGet<ApiCollection<DirectoryEntity>>(`/api/directory${buildQuery(query)}`);
+}
+
+async function fetchFeatured(
+  category: string,
+  province: string | null,
+  regency: string | null
+): Promise<SponsoredEntity[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("directory-featured");
+
+  const qs = buildQuery({ category, province: province ?? undefined, regency: regency ?? undefined });
+  const res = await apiGet<ApiResource<SponsoredEntity[]>>(`/api/directory/featured${qs}`);
+  return res.data;
+}
+
+/** "Pilihan di kategori ini". Gagal dimuat = kosong: baris tambahan tidak boleh menjatuhkan direktori. */
+export async function getFeaturedInCategory(
+  category: string,
+  province?: string,
+  regency?: string
+): Promise<SponsoredEntity[]> {
+  try {
+    return await fetchFeatured(category, province ?? null, regency ?? null);
+  } catch (error) {
+    console.error("Pilihan kategori gagal dimuat", String(error));
+    return [];
+  }
 }
 
 /**

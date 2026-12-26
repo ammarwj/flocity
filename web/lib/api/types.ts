@@ -87,6 +87,9 @@ export type DirectoryEntity = {
   published_at: string;
 };
 
+/** GET /api/directory/featured. Labelnya wajib tampil di kartunya. */
+export type SponsoredEntity = DirectoryEntity & { sponsor_label: string };
+
 export type EntityLink = {
   type: string;
   value: string;

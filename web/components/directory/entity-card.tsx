@@ -23,10 +23,13 @@ import { tintOrDefault } from "@/lib/tint-contrast";
 export function EntityCard({
   entity,
   activeCategory,
+  sponsorLabel,
 }: {
   entity: DirectoryEntity;
   /** Kategori yang sedang disaring: kalau cocok lewat kategori tambahan, kartunya menyebutkannya. */
   activeCategory?: string;
+  /** Dari API, untuk entitas yang tampil karena paketnya (PRD §5.5). */
+  sponsorLabel?: string;
 }) {
   const matchedExtra = entity.extra_categories?.find((category) => category.slug === activeCategory);
   const cover = entity.cover?.url;
@@ -61,6 +64,7 @@ export function EntityCard({
           )}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
+          {sponsorLabel && <Badge variant="sponsor">{sponsorLabel}</Badge>}
           <Badge>{entity.category.name}</Badge>
           {matchedExtra && <Badge>{matchedExtra.name}</Badge>}
           {entity.verification_status === "verified" && (

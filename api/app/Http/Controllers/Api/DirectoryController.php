@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EntityPublicResource;
+use App\Http\Resources\SponsoredEntityResource;
 use App\Models\Entity;
 use App\Models\EntitySlug;
 use App\Support\ExtraCategories;
+use App\Support\FeatureResolver;
 use App\Support\QueryParam;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
@@ -55,6 +58,47 @@ class DirectoryController extends Controller
             ExtraCategories::scopeInCategory($query, $category);
         }
 
+        $this->inRegion($query, $request);
+
+        $entities = $query->orderByDesc('published_at')->orderByDesc('id')->paginate(QueryParam::perPage($request));
+
+        return EntityPublicResource::collection($entities)->response();
+    }
+
+    /**
+     * GET /api/directory/featured?category=, `province`, `regency`: "Pilihan di
+     * kategori ini", entitas yang paketnya mencakup `category_priority`.
+     *
+     * Endpoint TERPISAH dari `index()`: urutan direktori dan pencarian tidak
+     * pernah dipengaruhi paket (keputusan user 2026-12-17). Tanpa kategori
+     * jawabannya kosong. Kalau yang berhak lebih banyak dari tempatnya,
+     * urutannya diacak ulang tiap jam, bukan yang terbaru yang selalu menang.
+     */
+    public function featured(Request $request)
+    {
+        $category = QueryParam::string($request, 'category');
+
+        if (! $category) {
+            return SponsoredEntityResource::collection([])->response();
+        }
+
+        $query = Entity::published()->with(['primaryCategory', 'categories', 'entityVerification', 'entityMedia.mediaFile']);
+        ExtraCategories::scopeInCategory($query, $category);
+        $this->inRegion($query, $request);
+
+        $enabled = FeatureResolver::enabledSubquery('category_priority', 'entities.id');
+
+        $entities = $query
+            ->whereRaw("coalesce(({$enabled->toSql()}), false)", $enabled->getBindings())
+            ->orderByRaw('md5(entities.ulid || ?)', [now()->format('YmdH')])
+            ->limit((int) config('directory.featured_per_category'))
+            ->get();
+
+        return SponsoredEntityResource::collection($entities)->response();
+    }
+
+    private function inRegion(Builder $query, Request $request): void
+    {
         $province = QueryParam::string($request, 'province');
         $regency = QueryParam::string($request, 'regency');
 
@@ -68,10 +112,6 @@ class DirectoryController extends Controller
                 }
             });
         }
-
-        $entities = $query->orderByDesc('published_at')->orderByDesc('id')->paginate(QueryParam::perPage($request));
-
-        return EntityPublicResource::collection($entities)->response();
     }
 
     /**
